@@ -58,6 +58,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    authService.logout().catch(() => {});
     setUser(null);
     setToken(null);
     localStorage.removeItem('trace_token');

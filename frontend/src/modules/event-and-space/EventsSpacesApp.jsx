@@ -51,8 +51,6 @@ const TAB_TO_PATH_MAP = {
 };
 
 const PATH_TO_TAB_MAP = {
-  '/': 'home',
-  '/home': 'home',
   '/events': 'home',
   '/events/home': 'home',
   '/events/upcoming': 'upcoming',
@@ -466,9 +464,32 @@ export default function App() {
       return;
     }
     try {
-      const response = await fetch('/api/auth/me', {
+      let response = await fetch('/api/auth/me', {
+        credentials: 'include',
         headers: { Authorization: `Bearer ${authToken}` },
       });
+      if (response.status === 401) {
+        const storedRefresh = localStorage.getItem('eventhub_refresh_token');
+        const refreshRes = await fetch('/api/auth/refresh', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(storedRefresh ? { refreshToken: storedRefresh } : {}),
+        });
+        const refreshData = await refreshRes.json().catch(() => null);
+        if (refreshRes.ok && refreshData?.success && refreshData?.data?.token) {
+          const freshToken = refreshData.data.token;
+          setToken(freshToken);
+          localStorage.setItem('eventhub_token', freshToken);
+          if (refreshData.data.refreshToken) {
+            localStorage.setItem('eventhub_refresh_token', refreshData.data.refreshToken);
+          }
+          response = await fetch('/api/auth/me', {
+            credentials: 'include',
+            headers: { Authorization: `Bearer ${freshToken}` },
+          });
+        }
+      }
       const result = await response.json();
       if (result.success && result.data) {
         setCurrentUser(result.data);
@@ -476,12 +497,14 @@ export default function App() {
         setToken(null);
         setCurrentUser(null);
         localStorage.removeItem('eventhub_token');
+        localStorage.removeItem('eventhub_refresh_token');
       }
     } catch (error) {
       console.error('Auth verification error:', error);
       setToken(null);
       setCurrentUser(null);
       localStorage.removeItem('eventhub_token');
+      localStorage.removeItem('eventhub_refresh_token');
     }
   };
 
@@ -495,6 +518,9 @@ export default function App() {
     setToken(data.token);
     setCurrentUser(data.user);
     localStorage.setItem('eventhub_token', data.token);
+    if (data.refreshToken) {
+      localStorage.setItem('eventhub_refresh_token', data.refreshToken);
+    }
     try {
       localStorage.setItem('eventhub_user', JSON.stringify(data.user));
     } catch (e) { }
@@ -508,9 +534,12 @@ export default function App() {
 
   const confirmLogout = () => {
     setShowLogoutConfirm(false);
+    fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+    fetch('/api/academy/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
     setToken(null);
     setCurrentUser(null);
     localStorage.removeItem('eventhub_token');
+    localStorage.removeItem('eventhub_refresh_token');
     localStorage.removeItem('eventhub_user');
     try {
       sessionStorage.removeItem('eventhub_admin_cached_bookings');
@@ -706,6 +735,7 @@ export default function App() {
       actions,
       onNavigate: handleNavigate,
     });
+    document.title = activeTab === 'venues-page' ? 'Spaces | TRACE Sri Lanka' : 'Events | TRACE Sri Lanka';
   }, [siteLayout, activeTab, currentUser]);
 
   useEffect(() => () => siteLayout?.resetLayout(), [siteLayout]);

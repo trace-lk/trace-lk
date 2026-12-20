@@ -1,49 +1,33 @@
-const jwt = require("jsonwebtoken");
 const User = require("../../modules/event-and-space/model/User");
+const {
+  getJwtSecret,
+  signAccessToken,
+  signRefreshToken,
+  verifyJwt,
+  getAccessTokenFromRequest,
+} = require("../auth/sessionCookies");
 
-const JWT_SECRET = process.env.JWT_SECRET;
-if (!JWT_SECRET) {
-  throw new Error("FATAL: JWT_SECRET environment variable is required.");
-}
+// Validate JWT_SECRET is present at load time
+getJwtSecret();
 
-const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
-const JWT_REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN || "14d";
+// Backwards-compatible aliases
+const signToken = signAccessToken;
+const verifyToken = verifyJwt;
 
-// Sign short-lived access JWT Token
-const signToken = (payload) => {
-  return jwt.sign({ ...payload, tokenType: "access" }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
-};
-
-// Sign refresh JWT Token
-const signRefreshToken = (payload) => {
-  return jwt.sign({ ...payload, tokenType: "refresh" }, JWT_SECRET, { expiresIn: JWT_REFRESH_EXPIRES_IN });
-};
-
-// Verify JWT Token
-const verifyToken = (token) => {
-  try {
-    return jwt.verify(token, JWT_SECRET);
-  } catch (error) {
-    return null;
-  }
-};
-
-// Middleware to protect routes
+// Middleware to protect routes (accepts Authorization Bearer or httpOnly access cookie)
 const protect = async (req, res, next) => {
-  let token;
-
-  if (req.headers.authorization && req.headers.authorization.startsWith("Bearer ")) {
-    const parts = req.headers.authorization.split(" ");
-    if (parts.length > 1 && parts[1] && parts[1] !== "null" && parts[1] !== "undefined") {
-      token = parts[1];
-    }
-  }
-
+  const token = getAccessTokenFromRequest(req);
   const decoded = token ? verifyToken(token) : null;
 
   if (decoded && decoded.id && decoded.tokenType !== "refresh") {
     try {
-      const user = await User.findById(decoded.id).select("-password").maxTimeMS(2500);
+      let user = await User.findById(decoded.id).select("-password").maxTimeMS(2500);
+      // Unified cross-module fallback: if token came from Academy collection, resolve by email
+      if (!user && decoded.email) {
+        user = await User.findOne({ email: String(decoded.email).toLowerCase().trim() })
+          .select("-password")
+          .maxTimeMS(2500);
+      }
       if (!user) {
         return res.status(401).json({ success: false, message: "Not authorized, user no longer exists" });
       }

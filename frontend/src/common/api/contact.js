@@ -9,6 +9,7 @@ const getBaseURL = () => {
 
 const contactApi = axios.create({
   baseURL: getBaseURL(),
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },

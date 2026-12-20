@@ -38,8 +38,8 @@ router.post("/login", authLimiter, loginUser);
 // POST /api/auth/refresh (Exchange refresh token for new access token)
 router.post("/refresh", authLimiter, refreshTokenUser);
 
-// POST /api/auth/logout (Revoke active tokens)
-router.post("/logout", protect, logoutUser);
+// POST /api/auth/logout (Revoke active tokens and clear auth cookies)
+router.post("/logout", logoutUser);
 
 // POST /api/auth/forgot-password (Request reset code)
 router.post("/forgot-password", authLimiter, forgotPassword);

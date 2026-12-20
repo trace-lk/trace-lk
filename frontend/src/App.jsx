@@ -65,12 +65,12 @@ const MODULE_LAYOUT_CONFIG = {
     defaultNav: { activeKey: 'projects', fixed: false },
   },
   academy: {
-    title: 'TRACE Sri Lanka | Innovation Academy',
+    title: 'Innovation Academy | TRACE Sri Lanka',
     wrapperClassName: 'tw-module academy-app',
     defaultNav: { activeKey: 'academy', fixed: false },
   },
   community: {
-    title: 'TRACE Community – Ecosystem Directory Platform',
+    title: 'Community | TRACE Sri Lanka',
     wrapperClassName: 'tw-module community-app',
     defaultNav: { activeKey: 'community', fixed: true },
   },
@@ -92,7 +92,7 @@ const MODULE_LAYOUT_CONFIG = {
     defaultNav: { activeKey: 'legal', fixed: false },
   },
   'events-spaces': {
-    title: 'TRACE EventHub & Spaces Tracker - Discover Tech Events & Book Hub Facilities in Sri Lanka',
+    title: 'Events | TRACE Sri Lanka',
     defaultNav: { activeKey: 'events', fixed: true },
   },
 };
@@ -119,11 +119,18 @@ export default function App() {
   // Keep page title accurate per module and remove any stray '#' on /community
   useEffect(() => {
     if (activeModule === 'admin') {
-      document.title = 'TRACE Admin Portal';
+      document.title = 'Admin Portal | TRACE Sri Lanka';
       return;
     }
     const config = MODULE_LAYOUT_CONFIG[activeModule] || MODULE_LAYOUT_CONFIG['events-spaces'];
-    document.title = config.title;
+    if (activeModule === 'events-spaces') {
+      const clean = (window.location.pathname || '').toLowerCase();
+      document.title = clean.startsWith('/spaces') || clean.startsWith('/venues')
+        ? 'Spaces | TRACE Sri Lanka'
+        : 'Events | TRACE Sri Lanka';
+    } else {
+      document.title = config.title;
+    }
     if (activeModule === 'community' && window.location.hash) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }

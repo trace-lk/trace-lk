@@ -1,28 +1,31 @@
-import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
 import { mockStore } from '../config/mockStore.js';
 import { sendPasswordResetEmail } from '../utils/emailService.js';
 import { connectDB } from '../config/db.js';
+import sessionCookies from '../../../common/auth/sessionCookies.js';
+
+const {
+  signAccessToken,
+  signRefreshToken,
+  verifyJwt,
+  setAuthCookies,
+  clearAuthCookies,
+  getRefreshTokenFromRequest,
+} = sessionCookies;
 
 const isDbConnected = () => mongoose.connection.readyState === 1;
 
-const generateToken = (user) => {
-  if (!process.env.JWT_SECRET) {
-    throw new Error('FATAL: JWT_SECRET environment variable is required.');
-  }
-  return jwt.sign(
-    {
-      id: user._id || user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-    },
-    process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
-  );
-};
+const buildTokenPayload = (user) => ({
+  id: user._id || user.id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+});
+
+const generateToken = (user) => signAccessToken(buildTokenPayload(user));
+const generateRefreshToken = (user) => signRefreshToken(buildTokenPayload(user));
 
 // @desc    Register a new user
 export const register = async (req, res, next) => {
@@ -88,9 +91,12 @@ export const register = async (req, res, next) => {
       } catch {}
 
       const token = generateToken(user);
+      const refreshToken = generateRefreshToken(user);
+      setAuthCookies(res, { accessToken: token, refreshToken });
       return res.status(201).json({
         success: true,
         token,
+        refreshToken,
         user: {
           id: user._id,
           _id: user._id,
@@ -129,10 +135,13 @@ export const register = async (req, res, next) => {
 
     mockStore.users.push(newUser);
     const token = generateToken(newUser);
+    const refreshToken = generateRefreshToken(newUser);
+    setAuthCookies(res, { accessToken: token, refreshToken });
 
     res.status(201).json({
       success: true,
       token,
+      refreshToken,
       user: {
         id: newUser.id,
         _id: newUser.id,
@@ -205,9 +214,12 @@ export const login = async (req, res, next) => {
       }
 
       const token = generateToken(user);
+      const refreshToken = generateRefreshToken(user);
+      setAuthCookies(res, { accessToken: token, refreshToken });
       return res.json({
         success: true,
         token,
+        refreshToken,
         user: {
           id: user._id,
           _id: user._id,
@@ -241,9 +253,12 @@ export const login = async (req, res, next) => {
     }
 
     const token = generateToken(user);
+    const refreshToken = generateRefreshToken(user);
+    setAuthCookies(res, { accessToken: token, refreshToken });
     res.json({
       success: true,
       token,
+      refreshToken,
       user: {
         id: user.id,
         _id: user.id,
@@ -265,27 +280,10 @@ export const login = async (req, res, next) => {
 // @desc    Get current user profile
 export const getMe = async (req, res, next) => {
   try {
-    const userId = req.user.id || req.user._id;
-
-    if (mongoose.connection.readyState !== 1) {
-      await connectDB();
+    if (req.user) {
+      return res.json({ success: true, user: req.user });
     }
-
-    if (isDbConnected()) {
-      const user = await User.findById(userId).select('-password');
-      if (user) {
-        return res.json({ success: true, user });
-      }
-    }
-
-    // In-memory fallback
-    const user = mockStore.users.find((u) => u._id === userId || u.id === userId);
-    if (!user) {
-      return res.status(404).json({ success: false, message: 'User profile not found' });
-    }
-
-    const { password, ...safeUser } = user;
-    res.json({ success: true, user: safeUser });
+    return res.status(401).json({ success: false, message: 'Not authorized' });
   } catch (error) {
     next(error);
   }
@@ -594,4 +592,80 @@ export const resetPassword = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+// @desc    Exchange valid refresh cookie/token for a new short-lived access token
+export const refreshSession = async (req, res, next) => {
+  try {
+    const incomingToken = getRefreshTokenFromRequest(req);
+    if (!incomingToken) {
+      return res.status(401).json({
+        success: false,
+        message: 'Refresh token is required.',
+      });
+    }
+
+    const decoded = verifyJwt(incomingToken);
+    if (!decoded || !decoded.id || (decoded.tokenType && decoded.tokenType !== 'refresh')) {
+      clearAuthCookies(res);
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid or expired refresh token.',
+      });
+    }
+
+    let user = null;
+    if (isDbConnected()) {
+      user = await User.findById(decoded.id).select('-password');
+      if (!user && decoded.email) {
+        user = await User.findOne({ email: String(decoded.email).toLowerCase().trim() }).select('-password');
+      }
+    } else if (process.env.NODE_ENV !== 'production') {
+      user = mockStore.users.find(
+        (u) =>
+          String(u._id || u.id) === String(decoded.id) ||
+          (decoded.email && u.email?.toLowerCase() === String(decoded.email).toLowerCase())
+      );
+    }
+
+    if (!user) {
+      clearAuthCookies(res);
+      return res.status(401).json({
+        success: false,
+        message: 'User account no longer exists.',
+      });
+    }
+
+    const token = generateToken(user);
+    const refreshToken = generateRefreshToken(user);
+    setAuthCookies(res, { accessToken: token, refreshToken });
+
+    return res.json({
+      success: true,
+      token,
+      refreshToken,
+      user: {
+        id: user._id || user.id,
+        _id: user._id || user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        phone: user.phone,
+        organization: user.organization,
+        bio: user.bio,
+        avatar: user.avatar,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Clear httpOnly auth cookies and end Academy session
+export const logout = async (req, res) => {
+  clearAuthCookies(res);
+  return res.json({
+    success: true,
+    message: 'Signed out successfully.',
+  });
 };

@@ -2,6 +2,12 @@ const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const User = require("../model/User");
 const { signToken, signRefreshToken, verifyToken } = require("../../../common/middleware/authMiddleware");
+const {
+  setAuthCookies,
+  clearAuthCookies,
+  getAccessTokenFromRequest,
+  getRefreshTokenFromRequest,
+} = require("../../../common/auth/sessionCookies");
 const crypto = require("crypto");
 const logger = require("../../../common/logger");
 const { parsePagination } = require("../../../common/pagination");
@@ -90,6 +96,7 @@ const signupUser = async (req, res) => {
     const tokenPayload = { id: user._id, email: user.email, role: user.role, tokenVersion: user.tokenVersion || 0 };
     const token = signToken(tokenPayload);
     const refreshToken = signRefreshToken(tokenPayload);
+    setAuthCookies(res, { accessToken: token, refreshToken });
 
     res.status(201).json({
       success: true,
@@ -155,6 +162,7 @@ const loginUser = async (req, res) => {
     const tokenPayload = { id: user._id, email: user.email, role: user.role, tokenVersion: user.tokenVersion || 0 };
     const token = signToken(tokenPayload);
     const refreshToken = signRefreshToken(tokenPayload);
+    setAuthCookies(res, { accessToken: token, refreshToken });
 
     res.json({
       success: true,
@@ -287,39 +295,44 @@ const changePassword = async (req, res) => {
   }
 };
 
-// POST /api/auth/refresh (Exchange valid refresh token for a new access token)
+// POST /api/auth/refresh (Exchange valid refresh cookie or token for a new short-lived access token)
 const refreshTokenUser = async (req, res) => {
   try {
-    const incomingToken =
-      req.body?.refreshToken ||
-      (req.headers.authorization && req.headers.authorization.startsWith("Bearer ")
-        ? req.headers.authorization.split(" ")[1]
-        : null);
+    const incomingToken = getRefreshTokenFromRequest(req);
 
     if (!incomingToken) {
       return res.status(401).json({ success: false, message: "Refresh token is required" });
     }
 
     const decoded = verifyToken(incomingToken);
-    if (!decoded || !decoded.id) {
+    if (!decoded || !decoded.id || (decoded.tokenType && decoded.tokenType !== "refresh")) {
       return res.status(401).json({ success: false, message: "Invalid or expired refresh token" });
     }
 
-    const user = await User.findById(decoded.id).select("-password");
+    let user = await User.findById(decoded.id).select("-password");
+    if (!user && decoded.email) {
+      user = await User.findOne({ email: String(decoded.email).toLowerCase().trim() }).select("-password");
+    }
     if (!user) {
+      clearAuthCookies(res);
       return res.status(401).json({ success: false, message: "User account no longer exists" });
     }
 
     if (typeof decoded.tokenVersion === "number" && (user.tokenVersion || 0) !== decoded.tokenVersion) {
+      clearAuthCookies(res);
       return res.status(401).json({ success: false, message: "Refresh token has been revoked" });
     }
 
     const tokenPayload = { id: user._id, email: user.email, role: user.role, tokenVersion: user.tokenVersion || 0 };
+    const newAccessToken = signToken(tokenPayload);
+    const newRefreshToken = signRefreshToken(tokenPayload);
+    setAuthCookies(res, { accessToken: newAccessToken, refreshToken: newRefreshToken });
+
     return res.json({
       success: true,
       data: {
-        token: signToken(tokenPayload),
-        refreshToken: signRefreshToken(tokenPayload),
+        token: newAccessToken,
+        refreshToken: newRefreshToken,
       },
     });
   } catch (error) {
@@ -327,14 +340,19 @@ const refreshTokenUser = async (req, res) => {
   }
 };
 
-// POST /api/auth/logout (Revoke all active JWTs for the current user by incrementing tokenVersion)
+// POST /api/auth/logout (Revoke active JWTs for the current user and clear httpOnly auth cookies)
 const logoutUser = async (req, res) => {
   try {
-    if (req.user?._id) {
-      await User.findByIdAndUpdate(req.user._id, { $inc: { tokenVersion: 1 } });
+    const token = getAccessTokenFromRequest(req) || getRefreshTokenFromRequest(req);
+    const decoded = token ? verifyToken(token) : null;
+    const targetId = req.user?._id || decoded?.id;
+    if (targetId && mongoose.connection.readyState === 1) {
+      await User.findByIdAndUpdate(targetId, { $inc: { tokenVersion: 1 } }).catch(() => {});
     }
+    clearAuthCookies(res);
     return res.json({ success: true, message: "Logged out and active tokens revoked" });
   } catch (error) {
+    clearAuthCookies(res);
     return res.status(500).json({ success: false, message: "Logout failed", error: error.message });
   }
 };
