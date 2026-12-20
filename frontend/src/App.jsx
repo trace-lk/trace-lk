@@ -4,6 +4,7 @@ import SiteLayout from './common/SiteLayout';
 
 const EventsSpacesApp = lazy(() => import('./modules/event-and-space/EventsSpacesApp'));
 const CommunityApp = lazy(() => import('./modules/Community/App.tsx'));
+const StartupDirectory = lazy(() => import('./modules/Community/directory/StartupDirectory.jsx'));
 const AcademyApp = lazy(() => import('./modules/Innovation-Academy/App.jsx'));
 const ProjectsApp = lazy(() => import('./modules/Projects/App.jsx'));
 const AboutUsApp = lazy(() => import('./modules/About-Us/App.jsx'));
@@ -31,6 +32,9 @@ const getActiveModule = (pathname) => {
   }
   if (clean === PRIVACY_HREF || clean === `${PRIVACY_HREF}/`) {
     return 'privacy';
+  }
+  if (/^\/community\/startups\/?$/.test(clean)) {
+    return 'startup-directory';
   }
   if (clean === '/community' || clean.startsWith('/community/')) {
     return 'community';
@@ -73,6 +77,11 @@ const MODULE_LAYOUT_CONFIG = {
     title: 'TRACE Community – Ecosystem Directory Platform',
     wrapperClassName: 'tw-module community-app',
     defaultNav: { activeKey: 'community', fixed: true },
+  },
+  'startup-directory': {
+    title: 'Startup Directory | TRACE Sri Lanka',
+    wrapperClassName: 'tw-module community-app',
+    defaultNav: { activeKey: 'community', fixed: false },
   },
   blog: {
     title: 'Blog & Latest News | TRACE Sri Lanka',
@@ -120,7 +129,7 @@ export default function App() {
     }
     const config = MODULE_LAYOUT_CONFIG[activeModule] || MODULE_LAYOUT_CONFIG['events-spaces'];
     document.title = config.title;
-    if (activeModule === 'community' && window.location.hash) {
+    if (activeModule === 'community' && window.location.hash && window.location.hash !== '#startups') {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
   }, [activeModule]);
@@ -138,6 +147,8 @@ export default function App() {
   let moduleElement;
   if (activeModule === 'community') {
     moduleElement = <CommunityApp />;
+  } else if (activeModule === 'startup-directory') {
+    moduleElement = <StartupDirectory />;
   } else if (activeModule === 'academy') {
     moduleElement = <AcademyApp />;
   } else if (activeModule === 'projects') {

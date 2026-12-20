@@ -13,7 +13,17 @@ const TOPICS = [
 const SUBMISSION_ERROR = 'We could not send your message. Please try again or email connect@trace.lk.';
 
 export default function ContactPage() {
-  const [topic, setTopic] = useState(TOPICS[0]);
+  const [topics] = useState(() => {
+    const startup = new URLSearchParams(window.location.search).get('startup')?.trim().slice(0, 120);
+    return startup ? [{
+      title: 'Startup inquiry',
+      description: startup,
+      message: `I would like more details about ${startup}.`,
+    }, ...TOPICS] : TOPICS;
+  });
+  const [topic, setTopic] = useState(topics[0]);
+  const [drafts, setDrafts] = useState({});
+  const draftKey = topic.message ? 'startup' : 'general';
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
@@ -48,6 +58,7 @@ export default function ContactPage() {
       }
 
       form.reset();
+      setDrafts((current) => ({ ...current, [draftKey]: '' }));
       setFeedback({ type: 'success', message: 'Thank you. TRACE has received your message.' });
     } catch (error) {
       setFeedback({ type: 'error', message: error.response?.data?.message || SUBMISSION_ERROR });
@@ -60,7 +71,7 @@ export default function ContactPage() {
     <main className="contact-page">
         <div className="contact-page-grid">
           <div className="contact-topic-list" role="group" aria-label="Inquiry topic">
-            {TOPICS.map((item) => (
+            {topics.map((item) => (
               <button
                 className="contact-topic"
                 key={item.title}
@@ -86,7 +97,15 @@ export default function ContactPage() {
               <fieldset disabled={isSubmitting}>
                 <input type="text" name="name" placeholder="Name" aria-label="Name" autoComplete="name" required />
                 <input type="email" name="email" placeholder="Email" aria-label="Email" autoComplete="email" required />
-                <textarea name="message" placeholder="Message" aria-label="Message" rows={5} required />
+                <textarea
+                  name="message"
+                  placeholder="Message"
+                  aria-label="Message"
+                  rows={5}
+                  value={drafts[draftKey] ?? topic.message ?? ''}
+                  onChange={(event) => setDrafts({ ...drafts, [draftKey]: event.target.value })}
+                  required
+                />
                 <button className="contact-submit" type="submit">
                   {isSubmitting ? 'Sending…' : 'Get in Touch'}
                 </button>
