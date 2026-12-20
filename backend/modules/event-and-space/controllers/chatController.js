@@ -4,6 +4,7 @@ const Registration = require("../model/Registration");
 const { getEventsCache } = require("./eventController");
 const { getVenuesCache } = require("./venueController");
 const logger = require("../../../common/logger");
+const { escapeRegex } = require("../../../common/securityUtils");
 
 /**
  * Helper to call Google Gemini API if GEMINI_API_KEY is defined in environment.
@@ -202,21 +203,24 @@ async function generateSmartFallbackResponse(userPrompt, upcomingEvents, allEven
     };
   }
 
-  // 6. Direct Database Regex Search on Event Collection
+  // 6. Direct Database Regex Search on Event Collection (regex-escaped to prevent ReDoS/injection)
   try {
-    const searchMatches = await Event.find({
-      $and: [
-        { status: { $ne: "draft" } },
-        {
-          $or: [
-            { title: { $regex: query, $options: "i" } },
-            { description: { $regex: query, $options: "i" } },
-            { category: { $regex: query, $options: "i" } },
-            { location: { $regex: query, $options: "i" } },
+    const safeRegexQuery = escapeRegex(query, 100);
+    const searchMatches = safeRegexQuery
+      ? await Event.find({
+          $and: [
+            { status: { $ne: "draft" } },
+            {
+              $or: [
+                { title: { $regex: safeRegexQuery, $options: "i" } },
+                { description: { $regex: safeRegexQuery, $options: "i" } },
+                { category: { $regex: safeRegexQuery, $options: "i" } },
+                { location: { $regex: safeRegexQuery, $options: "i" } },
+              ],
+            },
           ],
-        },
-      ],
-    }).limit(5).lean();
+        }).limit(5).lean()
+      : [];
 
     if (searchMatches && searchMatches.length > 0) {
       const matchStr = searchMatches
@@ -247,6 +251,9 @@ const handleChatMessage = async (req, res) => {
 
     if (!message || typeof message !== "string" || message.trim().length === 0) {
       return res.status(400).json({ success: false, message: "Message text is required." });
+    }
+    if (message.length > 2000) {
+      return res.status(400).json({ success: false, message: "Message must be 2,000 characters or fewer." });
     }
 
     // Query real-time cached & database data

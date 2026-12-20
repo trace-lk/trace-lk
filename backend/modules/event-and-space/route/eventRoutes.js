@@ -12,8 +12,8 @@ const { protect, authorize } = require("../../../common/middleware/authMiddlewar
 
 router.get("/", getEvents);
 router.get("/:id", getEventById);
-router.post("/", protect, authorize("admin", "super_admin", "branch_admin", "user"), createEvent);
-router.put("/:id", protect, authorize("admin", "super_admin", "branch_admin", "user"), updateEvent);
+router.post("/", protect, authorize("admin", "super_admin", "branch_admin"), createEvent);
+router.put("/:id", protect, authorize("admin", "super_admin", "branch_admin"), updateEvent);
 router.delete("/:id", protect, authorize("admin", "super_admin", "branch_admin"), deleteEvent);
 
 module.exports = router;

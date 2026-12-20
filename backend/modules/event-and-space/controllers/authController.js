@@ -11,6 +11,13 @@ const {
 const crypto = require("crypto");
 const logger = require("../../../common/logger");
 const { parsePagination } = require("../../../common/pagination");
+const {
+  escapeHtml,
+  generateSecureOtp,
+  hashOtp,
+  verifyHashedOtp,
+  safeErrorDetail,
+} = require("../../../common/securityUtils");
 
 // Sync Event & Space user record to Innovation Academy users collection (unified single account)
 const syncToAcademyUser = async (userDoc, plainPassword = null) => {
@@ -46,9 +53,16 @@ const syncToAcademyUser = async (userDoc, plainPassword = null) => {
 // POST /api/auth/signup
 const signupUser = async (req, res) => {
   try {
-    const { name, email, password, confirmPassword, contactNumber } = req.body;
+    const { name, email, password, confirmPassword, contactNumber } = req.body ?? {};
 
-    if (!name || !email || !password) {
+    if (
+      typeof name !== "string" ||
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !name.trim() ||
+      !email.trim() ||
+      !password
+    ) {
       return res.status(400).json({ success: false, message: "Please provide Name, Email, and Password." });
     }
 
@@ -116,16 +130,16 @@ const signupUser = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Signup failed", error: error.message });
+    res.status(500).json({ success: false, message: "Signup failed", error: safeErrorDetail(error) });
   }
 };
 
 // POST /api/auth/login
 const loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body ?? {};
 
-    if (!email || !password) {
+    if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
       return res.status(400).json({ success: false, message: "Please provide both Email and Password." });
     }
 
@@ -149,11 +163,19 @@ const loginUser = async (req, res) => {
     }
 
     if (!user) {
+      logger.warn(
+        { event: "auth_login_failed", reason: "unknown_account", email: emailClean, ip: req.ip, requestId: req.id },
+        "[SECURITY] Failed login attempt"
+      );
       return res.status(401).json({ success: false, message: "Invalid email or password." });
     }
 
     const isMatch = await user.comparePassword(password);
     if (!isMatch) {
+      logger.warn(
+        { event: "auth_login_failed", reason: "invalid_password", email: emailClean, ip: req.ip, requestId: req.id },
+        "[SECURITY] Failed login attempt"
+      );
       return res.status(401).json({ success: false, message: "Invalid email or password." });
     }
 
@@ -281,17 +303,20 @@ const changePassword = async (req, res) => {
     logger.info({ email: user.email }, "[AUTH] Password changed successfully");
 
     const tokenPayload = { id: user._id, email: user.email, role: user.role, tokenVersion: user.tokenVersion };
+    const newAccessToken = signToken(tokenPayload);
+    const newRefreshToken = signRefreshToken(tokenPayload);
+    setAuthCookies(res, { accessToken: newAccessToken, refreshToken: newRefreshToken });
     res.json({
       success: true,
       message: "Password changed successfully!",
       data: {
-        token: signToken(tokenPayload),
-        refreshToken: signRefreshToken(tokenPayload),
+        token: newAccessToken,
+        refreshToken: newRefreshToken,
       },
     });
   } catch (error) {
     logger.error({ err: error.message }, "Change password error");
-    res.status(500).json({ success: false, message: "Failed to change password", error: error.message });
+    res.status(500).json({ success: false, message: "Failed to change password", error: safeErrorDetail(error) });
   }
 };
 
@@ -417,13 +442,20 @@ const getAllUsers = async (req, res) => {
 // DELETE /api/auth/users/:id (Delete a user account)
 const deleteUser = async (req, res) => {
   try {
-    const deletedUser = await User.findByIdAndDelete(req.params.id);
-    if (!deletedUser) {
+    if (String(req.user?._id) === String(req.params.id)) {
+      return res.status(400).json({ success: false, message: "You cannot delete your own active administrator account." });
+    }
+    const targetUser = await User.findById(req.params.id);
+    if (!targetUser) {
       return res.status(404).json({ success: false, message: "User not found" });
     }
+    if (targetUser.role === "super_admin" && req.user?.role !== "super_admin") {
+      return res.status(403).json({ success: false, message: "Only a super administrator can delete a super_admin account." });
+    }
+    await User.findByIdAndDelete(req.params.id);
     res.json({ success: true, message: "User account deleted successfully" });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Failed to delete user", error: error.message });
+    res.status(500).json({ success: false, message: "Failed to delete user", error: safeErrorDetail(error) });
   }
 };
 
@@ -433,6 +465,10 @@ const updateUserAdminDetails = async (req, res) => {
     const user = await User.findById(req.params.id);
     if (!user) {
       return res.status(404).json({ success: false, message: "User account not found." });
+    }
+
+    if (user.role === "super_admin" && req.user?.role !== "super_admin") {
+      return res.status(403).json({ success: false, message: "Only a super administrator can modify a super_admin account." });
     }
 
     if (req.body.name) user.name = req.body.name;
@@ -457,7 +493,7 @@ const updateUserAdminDetails = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Failed to update admin details", error: error.message });
+    res.status(500).json({ success: false, message: "Failed to update admin details", error: safeErrorDetail(error) });
   }
 };
 
@@ -552,7 +588,7 @@ const createBranchAdmin = async (req, res) => {
 
     const emailSubject = `🔐 Welcome to TRACE Event Hub - Your ${branch} Admin Credentials`;
     const permissionsListHtml = (permissions || ["manage_events", "manage_registrations"])
-      .map((p) => `<li style="color:#059669;font-weight:600;margin-bottom:4px;">✓ ${p.replace("_", " ").toUpperCase()}</li>`)
+      .map((p) => `<li style="color:#059669;font-weight:600;margin-bottom:4px;">✓ ${escapeHtml(String(p).replace("_", " ").toUpperCase())}</li>`)
       .join("");
 
     const emailHtml = `
@@ -565,13 +601,13 @@ const createBranchAdmin = async (req, res) => {
             <p style="margin: 4px 0 0 0; color: #94a3b8; font-size: 13px;">Branch Admin Access Credentials</p>
           </div>
           <div style="padding: 24px;">
-            <p>Hello <strong>${name}</strong>,</p>
-            <p>You have been officially granted <strong>Branch Admin Access</strong> for <strong>${branch}</strong> on the TRACE Event Hub enterprise platform.</p>
+            <p>Hello <strong>${escapeHtml(name)}</strong>,</p>
+            <p>You have been officially granted <strong>Branch Admin Access</strong> for <strong>${escapeHtml(branch)}</strong> on the TRACE Event Hub enterprise platform.</p>
 
             <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 16px; margin: 16px 0;">
-              <div style="margin-bottom: 8px;">📧 <strong>Login Email:</strong> <span style="color:#0052cc;font-weight:600;">${emailClean}</span></div>
-              <div style="margin-bottom: 8px;">🔑 <strong>Temporary Password:</strong> <code style="background:#e2e8f0;padding:3px 6px;border-radius:4px;color:#0f172a;">${password}</code></div>
-              <div>🏢 <strong>Assigned Branch:</strong> <strong>${branch}</strong></div>
+              <div style="margin-bottom: 8px;">📧 <strong>Login Email:</strong> <span style="color:#0052cc;font-weight:600;">${escapeHtml(emailClean)}</span></div>
+              <div style="margin-bottom: 8px;">🔑 <strong>Temporary Password:</strong> <code style="background:#e2e8f0;padding:3px 6px;border-radius:4px;color:#0f172a;">${escapeHtml(password)}</code></div>
+              <div>🏢 <strong>Assigned Branch:</strong> <strong>${escapeHtml(branch)}</strong></div>
             </div>
 
             <div style="margin-bottom: 16px;">
@@ -632,7 +668,29 @@ const sendEmailCredentials = async (req, res) => {
       return res.status(404).json({ success: false, message: "User account not found." });
     }
 
-    const tempPass = password || "BranchAdmin@2026";
+    if (user.role === "super_admin" && req.user?.role !== "super_admin") {
+      return res.status(403).json({ success: false, message: "Only a super administrator can reset credentials for a super_admin account." });
+    }
+
+    let tempPass;
+    if (typeof password === "string" && password.trim().length > 0) {
+      if (password.trim().length < 8) {
+        return res.status(400).json({
+          success: false,
+          message: "Temporary password must be at least 8 characters long.",
+        });
+      }
+      tempPass = password.trim();
+    } else {
+      // Generate a unique, cryptographically secure one-time temporary password (no hardcoded fallback)
+      tempPass = `Tr#${crypto.randomBytes(9).toString("base64url")}`;
+    }
+
+    user.password = tempPass;
+    user.mustChangePassword = true;
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
+    await user.save();
+    await syncToAcademyUser(user, tempPass);
     const emailSubject = `🔐 TRACE Event Hub - Your Credentials for ${user.branch || "TRACE Main"}`;
     const perms = user.permissions && user.permissions.length > 0 ? user.permissions : ["manage_events", "manage_registrations"];
 
@@ -646,12 +704,12 @@ const sendEmailCredentials = async (req, res) => {
             <p style="margin: 4px 0 0 0; color: #94a3b8; font-size: 13px;">Admin Credentials Notification</p>
           </div>
           <div style="padding: 24px;">
-            <p>Hello <strong>${user.name}</strong>,</p>
-            <p>Here are your access details for <strong>${user.branch || "TRACE Main"}</strong> on TRACE Event Hub:</p>
+            <p>Hello <strong>${escapeHtml(user.name)}</strong>,</p>
+            <p>Here are your access details for <strong>${escapeHtml(user.branch || "TRACE Main")}</strong> on TRACE Event Hub:</p>
             <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 16px; margin: 16px 0;">
-              <div style="margin-bottom: 8px;">📧 <strong>Login Email:</strong> <span style="color:#0052cc;font-weight:600;">${user.email}</span></div>
-              <div style="margin-bottom: 8px;">🔑 <strong>Password:</strong> <code style="background:#e2e8f0;padding:3px 6px;border-radius:4px;color:#0f172a;">${tempPass}</code></div>
-              <div>🏢 <strong>Branch:</strong> <strong>${user.branch || "TRACE Main"}</strong></div>
+              <div style="margin-bottom: 8px;">📧 <strong>Login Email:</strong> <span style="color:#0052cc;font-weight:600;">${escapeHtml(user.email)}</span></div>
+              <div style="margin-bottom: 8px;">🔑 <strong>Password:</strong> <code style="background:#e2e8f0;padding:3px 6px;border-radius:4px;color:#0f172a;">${escapeHtml(tempPass)}</code></div>
+              <div>🏢 <strong>Branch:</strong> <strong>${escapeHtml(user.branch || "TRACE Main")}</strong></div>
             </div>
           </div>
         </div>
@@ -680,15 +738,15 @@ const sendEmailCredentials = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Failed to dispatch email", error: error.message });
+    res.status(500).json({ success: false, message: "Failed to dispatch email", error: safeErrorDetail(error) });
   }
 };
 
 // POST /api/auth/forgot-password (Request 6-digit verification code to reset password)
 const forgotPassword = async (req, res) => {
   try {
-    const { email } = req.body;
-    if (!email) {
+    const { email } = req.body ?? {};
+    if (typeof email !== "string" || !email.trim()) {
       return res.status(400).json({ success: false, message: "Please provide your email address." });
     }
 
@@ -698,11 +756,11 @@ const forgotPassword = async (req, res) => {
       return res.status(404).json({ success: false, message: "No registered account found with this email address." });
     }
 
-    // Generate secure 6-digit numeric OTP code
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    // Generate cryptographically secure 6-digit numeric OTP code
+    const otp = generateSecureOtp();
 
-    // Hash OTP with sha256 before saving to database
-    const hashedOtp = crypto.createHash("sha256").update(otp).digest("hex");
+    // Hash OTP with SHA-256 before saving to database
+    const hashedOtp = hashOtp(otp);
 
     // Code expires in 15 minutes
     const expires = new Date(Date.now() + 15 * 60 * 1000);
@@ -724,9 +782,9 @@ const forgotPassword = async (req, res) => {
             <p style="margin: 6px 0 0 0; color: #c7d2fe; font-size: 13px;">Security & Password Recovery</p>
           </div>
           <div style="padding: 28px 24px;">
-            <p style="font-size: 15px; margin-top: 0;">Hello <strong>${user.name}</strong>,</p>
+            <p style="font-size: 15px; margin-top: 0;">Hello <strong>${escapeHtml(user.name)}</strong>,</p>
             <p style="font-size: 14px; color: #475569; line-height: 1.5;">
-              We received a request to reset the password for your TRACE Event Hub account (<strong>${user.email}</strong>).
+              We received a request to reset the password for your TRACE Event Hub account (<strong>${escapeHtml(user.email)}</strong>).
             </p>
             <p style="font-size: 14px; color: #475569; line-height: 1.5;">
               Please use the 6-digit verification code below to set your new password:
@@ -789,22 +847,21 @@ const verifyResetOtp = async (req, res) => {
       return res.status(400).json({ success: false, message: "Verification code has expired. Please request a new one." });
     }
 
-    const hashedInputOtp = crypto.createHash("sha256").update(otp.trim()).digest("hex");
-    if (user.resetPasswordOtp !== hashedInputOtp) {
+    if (!verifyHashedOtp(otp, user.resetPasswordOtp)) {
       return res.status(400).json({ success: false, message: "Invalid verification code. Please check and try again." });
     }
 
     res.json({ success: true, message: "Verification code validated successfully." });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Verification failed.", error: error.message });
+    res.status(500).json({ success: false, message: "Verification failed.", error: safeErrorDetail(error) });
   }
 };
 
 // POST /api/auth/reset-password (Set new password using verified 6-digit code)
 const resetPassword = async (req, res) => {
   try {
-    const { email, otp, newPassword } = req.body;
-    if (!email || !otp || !newPassword) {
+    const { email, otp, newPassword } = req.body ?? {};
+    if (typeof email !== "string" || typeof newPassword !== "string" || !email.trim() || !otp || !newPassword) {
       return res.status(400).json({ success: false, message: "Please provide email, verification code, and new password." });
     }
 
@@ -826,8 +883,7 @@ const resetPassword = async (req, res) => {
       return res.status(400).json({ success: false, message: "Verification code has expired. Please request a new code." });
     }
 
-    const hashedInputOtp = crypto.createHash("sha256").update(otp.trim()).digest("hex");
-    if (user.resetPasswordOtp !== hashedInputOtp) {
+    if (!verifyHashedOtp(otp, user.resetPasswordOtp)) {
       return res.status(400).json({ success: false, message: "Invalid verification code. Please check and try again." });
     }
 

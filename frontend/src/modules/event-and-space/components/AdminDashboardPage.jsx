@@ -820,9 +820,17 @@ export default function AdminDashboardPage({
       return;
     }
 
-    const eventName = regEventFilter === 'all' ? 'All Events' : regEventFilter;
-    const statusName = regStatusFilter === 'all' ? 'All Statuses' : regStatusFilter;
-    const reportDate = new Date().toLocaleString();
+    const escapeHtml = (value) =>
+      String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const eventName = escapeHtml(regEventFilter === 'all' ? 'All Events' : regEventFilter);
+    const statusName = escapeHtml(regStatusFilter === 'all' ? 'All Statuses' : regStatusFilter);
+    const reportDate = escapeHtml(new Date().toLocaleString());
     const confirmedCount = displayedRegistrations.filter((r) => (r.status || 'Confirmed') === 'Confirmed').length;
     const pendingCount = displayedRegistrations.filter((r) => r.status === 'Pending').length;
     const cancelledCount = displayedRegistrations.filter((r) => r.status === 'Cancelled').length;
@@ -832,10 +840,10 @@ export default function AdminDashboardPage({
         (r, idx) => `
         <tr>
           <td style="text-align:center;color:#64748b;font-weight:600;">${idx + 1}</td>
-          <td><strong>${r.name || 'Anonymous'}</strong></td>
-          <td style="color:#2563eb;">${r.email || '-'}</td>
-          <td>${r.contactNumber || '-'}</td>
-          <td><span style="font-weight:600;color:#0f172a;">${r.eventTitle || 'TRACE Event'}</span></td>
+          <td><strong>${escapeHtml(r.name || 'Anonymous')}</strong></td>
+          <td style="color:#2563eb;">${escapeHtml(r.email || '-')}</td>
+          <td>${escapeHtml(r.contactNumber || '-')}</td>
+          <td><span style="font-weight:600;color:#0f172a;">${escapeHtml(r.eventTitle || 'TRACE Event')}</span></td>
           <td style="text-align:center;">
             <span style="display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;${(r.status || 'Confirmed') === 'Confirmed'
             ? 'background:#dcfce7;color:#15803d;'
@@ -843,10 +851,10 @@ export default function AdminDashboardPage({
               ? 'background:#fef3c7;color:#b45309;'
               : 'background:#fee2e2;color:#b91c1c;'
           }">
-              ${r.status || 'Confirmed'}
+              ${escapeHtml(r.status || 'Confirmed')}
             </span>
           </td>
-          <td style="font-size:12px;color:#64748b;">${r.createdAt ? new Date(r.createdAt).toLocaleDateString() : 'N/A'}</td>
+          <td style="font-size:12px;color:#64748b;">${escapeHtml(r.createdAt ? new Date(r.createdAt).toLocaleDateString() : 'N/A')}</td>
         </tr>
       `
       )

@@ -27,6 +27,7 @@ const authLimiter = rateLimit({
   message: { success: false, message: "Too many login attempts from this IP, please try again after 15 minutes." },
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { xForwardedForHeader: false, forwardedHeader: false },
 });
 
 // POST /api/auth/signup
@@ -68,8 +69,8 @@ router.put("/change-password", protect, changePassword);
 // GET /api/auth/users (All registered users - Admin only)
 router.get("/users", protect, authorize("admin", "super_admin", "branch_admin"), getAllUsers);
 
-// PUT /api/auth/users/:id (Update admin user details - Admin only)
-router.put("/users/:id", protect, authorize("admin", "super_admin", "branch_admin"), updateUserAdminDetails);
+// PUT /api/auth/users/:id (Update admin user details - Admin / Super Admin only)
+router.put("/users/:id", protect, authorize("admin", "super_admin"), updateUserAdminDetails);
 
 // DELETE /api/auth/users/:id (Admin only)
 router.delete("/users/:id", protect, authorize("admin", "super_admin"), deleteUser);

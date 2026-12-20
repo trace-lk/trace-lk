@@ -1,4 +1,5 @@
 const User = require("../../modules/event-and-space/model/User");
+const logger = require("../logger");
 const {
   getJwtSecret,
   signAccessToken,
@@ -47,6 +48,10 @@ const protect = async (req, res, next) => {
     }
   }
 
+  logger.warn(
+    { event: "auth_unauthorized", method: req.method, path: req.originalUrl, ip: req.ip, requestId: req.id },
+    "[SECURITY] Rejected unauthenticated or invalid token request"
+  );
   return res.status(401).json({ success: false, message: "Not authorized, please log in" });
 };
 
@@ -55,6 +60,18 @@ const authorize = (...roles) => {
   return (req, res, next) => {
     const userRole = req.user?.role;
     if (!req.user || (roles.length > 0 && !roles.includes(userRole))) {
+      logger.warn(
+        {
+          event: "auth_forbidden",
+          method: req.method,
+          path: req.originalUrl,
+          ip: req.ip,
+          role: userRole || "unauthenticated",
+          requiredRoles: roles,
+          requestId: req.id,
+        },
+        "[SECURITY] Forbidden access attempt blocked by RBAC"
+      );
       return res.status(403).json({
         success: false,
         message: `Forbidden: Access denied for role '${userRole || "unauthenticated"}'. Required role: [${roles.join(", ")}]`,

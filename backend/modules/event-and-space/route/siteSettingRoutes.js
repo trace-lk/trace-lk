@@ -3,6 +3,7 @@ const fs = require("node:fs/promises");
 const router = express.Router();
 const SiteSetting = require("../model/SiteSetting");
 const { protect, authorize } = require("../../../common/middleware/authMiddleware");
+const { safeErrorDetail } = require("../../../common/securityUtils");
 const logger = require("../../../common/logger");
 const { uploadVideo } = require("../../../common/cloudinary");
 
@@ -85,12 +86,21 @@ router.put("/hero", protect, authorize("admin", "super_admin", "branch_admin"), 
     });
   } catch (error) {
     logger.error({ err: error.message }, "Error updating hero settings");
-    res.status(500).json({ success: false, message: "Failed to update hero settings", error: error.message });
+    res.status(500).json({ success: false, message: "Failed to update hero settings", error: safeErrorDetail(error) });
   }
 });
 
-// In-memory cache for dynamic CMS content (community, projects)
+// In-memory cache for dynamic CMS content (community, projects) — bounded to prevent cache-poisoning DoS
 const cachedContentByKey = new Map();
+const MAX_CACHED_CONTENT_KEYS = 50;
+const setCachedContent = (key, value) => {
+  if (value === null || value === undefined) return;
+  if (!cachedContentByKey.has(key) && cachedContentByKey.size >= MAX_CACHED_CONTENT_KEYS) {
+    const oldestKey = cachedContentByKey.keys().next().value;
+    cachedContentByKey.delete(oldestKey);
+  }
+  cachedContentByKey.set(key, value);
+};
 const innovatorsKey = "content_young-innovators";
 
 // Cloudinary validates the format on upload. Check local files before publishing them.
@@ -131,7 +141,7 @@ router.post("/young-innovators/video", protect, authorize("admin", "super_admin"
         { $set: { data } },
         { upsert: true }
       );
-      cachedContentByKey.set(innovatorsKey, data);
+      setCachedContent(innovatorsKey, data);
       res.json({ success: true, data });
     } catch (error) {
       if (file.destination) await fs.unlink(file.path).catch(() => {});
@@ -153,7 +163,9 @@ router.get("/content/:key", async (req, res) => {
   try {
     const setting = await SiteSetting.findOne({ key: cleanKey }).lean();
     const payload = setting?.data || null;
-    cachedContentByKey.set(cleanKey, payload);
+    if (payload !== null) {
+      setCachedContent(cleanKey, payload);
+    }
     res.json({ success: true, data: payload });
   } catch (error) {
     logger.error({ err: error.message, key: cleanKey }, "Error fetching dynamic content");
@@ -173,7 +185,7 @@ router.put("/content/:key", protect, authorize("admin", "super_admin", "branch_a
       { upsert: true, new: true }
     ).lean();
 
-    cachedContentByKey.set(cleanKey, setting.data);
+    setCachedContent(cleanKey, setting.data);
     logger.info({ key: cleanKey }, "[SETTINGS] Dynamic content updated");
 
     res.json({
@@ -183,7 +195,7 @@ router.put("/content/:key", protect, authorize("admin", "super_admin", "branch_a
     });
   } catch (error) {
     logger.error({ err: error.message }, "Error updating dynamic content");
-    res.status(500).json({ success: false, message: "Failed to update content", error: error.message });
+    res.status(500).json({ success: false, message: "Failed to update content", error: safeErrorDetail(error) });
   }
 });
 

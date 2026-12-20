@@ -6,6 +6,9 @@ import { mockStore } from '../config/mockStore.js';
 import { sendEmailNotification } from '../utils/emailService.js';
 import logger from '../../../common/logger.js';
 import { parsePagination } from '../../../common/pagination.js';
+import securityUtils from '../../../common/securityUtils.js';
+
+const { escapeRegex } = securityUtils;
 
 const isDbConnected = () => mongoose.connection.readyState === 1;
 
@@ -526,28 +529,53 @@ export const participantReplyContactMessage = async (req, res, next) => {
     }
 
     if (isDbConnected()) {
+      const isAdmin = ['admin', 'super_admin', 'branch_admin'].includes(req.user.role);
+      const isOwnedByCaller = (doc) => {
+        if (!doc) return false;
+        if (isAdmin) return true;
+        const matchesUserId = doc.userId && String(doc.userId) === String(userId);
+        const matchesEmail = doc.email && doc.email.toLowerCase() === userEmail;
+        return Boolean(matchesUserId || matchesEmail);
+      };
+
       let contact = null;
       if (mongoose.Types.ObjectId.isValid(id)) {
-        contact = await ContactMessage.findById(id);
+        const candidate = await ContactMessage.findById(id);
+        if (candidate) {
+          if (!isOwnedByCaller(candidate)) {
+            return res.status(403).json({
+              success: false,
+              message: 'Access denied. You can only reply to your own inquiry threads.',
+            });
+          }
+          contact = candidate;
+        }
       }
 
       // If not found by direct ID, check if 'id' was a Notification ID
       if (!contact) {
         let notif = null;
         if (mongoose.Types.ObjectId.isValid(id)) {
-          notif = await Notification.findById(id);
+          const candidateNotif = await Notification.findById(id);
+          if (
+            candidateNotif &&
+            (isAdmin || candidateNotif.userId === null || String(candidateNotif.userId) === String(userId))
+          ) {
+            notif = candidateNotif;
+          }
         }
 
         const searchSubject = subject || (notif ? notif.title.replace(/^Admin Reply:\s*/i, '').trim() : '');
+        const safeSearchSubject = escapeRegex(searchSubject, 120);
 
-        if (searchSubject) {
+        if (safeSearchSubject) {
           contact = await ContactMessage.findOne({
             $or: [{ userId }, { email: userEmail }],
             $and: [
               {
                 $or: [
-                  { subject: { $regex: searchSubject, $options: 'i' } },
-                  { programOfInterest: { $regex: searchSubject, $options: 'i' } },
+                  { subject: { $regex: safeSearchSubject, $options: 'i' } },
+                  { programOfInterest: { $regex: safeSearchSubject, $options: 'i' } },
                 ],
               },
             ],
@@ -614,7 +642,21 @@ export const participantReplyContactMessage = async (req, res, next) => {
     }
 
     // MockStore fallback
+    const isAdmin = ['admin', 'super_admin', 'branch_admin'].includes(req.user.role);
     let msg = mockStore.contactMessages.find((m) => m._id === id || m.id === id);
+    if (
+      msg &&
+      !isAdmin &&
+      !(
+        (msg.userId && msg.userId.toString() === userId.toString()) ||
+        (msg.email && msg.email.toLowerCase() === userEmail)
+      )
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied. You can only reply to your own inquiry threads.',
+      });
+    }
     if (!msg) {
       msg = mockStore.contactMessages.find(
         (m) =>

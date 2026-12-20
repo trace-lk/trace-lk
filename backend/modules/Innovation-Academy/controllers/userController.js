@@ -227,14 +227,33 @@ export const getNotifications = async (req, res, next) => {
 export const markNotificationRead = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const userId = req.user.id || req.user._id;
+    const isAdmin = ['admin', 'super_admin', 'branch_admin'].includes(req.user.role);
 
     if (isDbConnected()) {
-      await Notification.findByIdAndUpdate(id, { read: true });
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({ success: false, message: 'Invalid notification ID' });
+      }
+      const ownershipFilter = isAdmin
+        ? { _id: id }
+        : { _id: id, $or: [{ userId }, { userId: null }] };
+      const updated = await Notification.findOneAndUpdate(ownershipFilter, { read: true }, { new: true });
+      if (!updated) {
+        return res.status(404).json({ success: false, message: 'Notification not found' });
+      }
       return res.json({ success: true, message: 'Notification marked as read' });
     }
 
     const notif = mockStore.notifications.find((n) => n._id === id || n.id === id);
-    if (notif) notif.read = true;
+    if (!notif) {
+      return res.status(404).json({ success: false, message: 'Notification not found' });
+    }
+    const ownsNotif =
+      isAdmin || notif.userId === null || String(notif.userId) === String(userId);
+    if (!ownsNotif) {
+      return res.status(403).json({ success: false, message: 'Access denied' });
+    }
+    notif.read = true;
     res.json({ success: true, message: 'Notification marked as read' });
   } catch (error) {
     next(error);

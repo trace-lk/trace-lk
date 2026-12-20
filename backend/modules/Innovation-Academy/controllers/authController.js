@@ -5,6 +5,11 @@ import { mockStore } from '../config/mockStore.js';
 import { sendPasswordResetEmail } from '../utils/emailService.js';
 import { connectDB } from '../config/db.js';
 import sessionCookies from '../../../common/auth/sessionCookies.js';
+import logger from '../../../common/logger.js';
+import securityUtils from '../../../common/securityUtils.js';
+
+const { generateSecureOtp, hashOtp, verifyHashedOtp } = securityUtils;
+const isProduction = () => process.env.NODE_ENV === 'production';
 
 const {
   signAccessToken,
@@ -30,9 +35,16 @@ const generateRefreshToken = (user) => signRefreshToken(buildTokenPayload(user))
 // @desc    Register a new user
 export const register = async (req, res, next) => {
   try {
-    const { name, email, password, phone, organization } = req.body;
+    const { name, email, password, phone, organization } = req.body ?? {};
 
-    if (!name || !email || !password) {
+    if (
+      typeof name !== 'string' ||
+      typeof email !== 'string' ||
+      typeof password !== 'string' ||
+      !name.trim() ||
+      !email.trim() ||
+      !password
+    ) {
       return res.status(400).json({
         success: false,
         message: 'Please provide name, email, and password',
@@ -110,7 +122,13 @@ export const register = async (req, res, next) => {
       });
     }
 
-    // In-memory fallback
+    // In-memory fallback (development only; fail-closed in production)
+    if (isProduction()) {
+      return res.status(503).json({
+        success: false,
+        message: 'Authentication service temporarily unavailable. Please try again.',
+      });
+    }
     const existing = mockStore.users.find((u) => u.email.toLowerCase() === cleanEmail);
     if (existing) {
       return res.status(400).json({
@@ -161,9 +179,9 @@ export const register = async (req, res, next) => {
 // @desc    Authenticate user & get token
 export const login = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body ?? {};
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
       return res.status(400).json({
         success: false,
         message: 'Please provide both email and password',
@@ -199,6 +217,10 @@ export const login = async (req, res, next) => {
       }
 
       if (!user) {
+        logger.warn(
+          { event: 'academy_login_failed', reason: 'unknown_account', email: cleanEmail, ip: req.ip, requestId: req.id },
+          '[SECURITY] Failed Academy login attempt'
+        );
         return res.status(401).json({
           success: false,
           message: 'Invalid email or password',
@@ -207,6 +229,10 @@ export const login = async (req, res, next) => {
 
       const isMatch = await user.matchPassword(password);
       if (!isMatch) {
+        logger.warn(
+          { event: 'academy_login_failed', reason: 'invalid_password', email: cleanEmail, ip: req.ip, requestId: req.id },
+          '[SECURITY] Failed Academy login attempt'
+        );
         return res.status(401).json({
           success: false,
           message: 'Invalid email or password',
@@ -235,7 +261,13 @@ export const login = async (req, res, next) => {
       });
     }
 
-    // In-memory fallback
+    // In-memory fallback (development only; fail-closed in production)
+    if (isProduction()) {
+      return res.status(503).json({
+        success: false,
+        message: 'Authentication service temporarily unavailable. Please try again.',
+      });
+    }
     const user = mockStore.users.find((u) => u.email.toLowerCase() === cleanEmail);
     if (!user) {
       return res.status(401).json({
@@ -305,15 +337,26 @@ export const updateProfile = async (req, res, next) => {
         if (avatar !== undefined) user.avatar = avatar;
 
         const updated = await user.save();
+        const safeUser = updated.toObject ? updated.toObject() : { ...updated };
+        delete safeUser.password;
+        delete safeUser.resetPasswordCode;
+        delete safeUser.resetPasswordExpires;
         return res.json({
           success: true,
           message: 'Profile updated successfully',
-          user: updated,
+          user: safeUser,
         });
       }
     }
 
-    // In-memory fallback
+    if (isProduction()) {
+      return res.status(503).json({
+        success: false,
+        message: 'Authentication service temporarily unavailable. Please try again.',
+      });
+    }
+
+    // In-memory fallback (development only)
     const user = mockStore.users.find((u) => u._id === userId || u.id === userId);
     if (!user) {
       return res.status(404).json({ success: false, message: 'User profile not found' });
@@ -366,7 +409,14 @@ export const changePassword = async (req, res, next) => {
       return res.json({ success: true, message: 'Password updated successfully' });
     }
 
-    // In-memory fallback
+    if (isProduction()) {
+      return res.status(503).json({
+        success: false,
+        message: 'Authentication service temporarily unavailable. Please try again.',
+      });
+    }
+
+    // In-memory fallback (development only)
     const user = mockStore.users.find((u) => u._id === userId || u.id === userId);
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
@@ -387,8 +437,8 @@ export const changePassword = async (req, res, next) => {
 // @desc    Forgot Password - Request 6-digit Reset Code
 export const forgotPassword = async (req, res, next) => {
   try {
-    const { email } = req.body;
-    if (!email) {
+    const { email } = req.body ?? {};
+    if (typeof email !== 'string' || !email.trim()) {
       return res.status(400).json({
         success: false,
         message: 'Please provide your registered email address.',
@@ -400,8 +450,13 @@ export const forgotPassword = async (req, res, next) => {
 
     if (isDbConnected()) {
       user = await User.findOne({ email: cleanEmail });
-    } else {
+    } else if (!isProduction()) {
       user = mockStore.users.find((u) => u.email.toLowerCase() === cleanEmail);
+    } else {
+      return res.status(503).json({
+        success: false,
+        message: 'Authentication service temporarily unavailable. Please try again.',
+      });
     }
 
     if (!user) {
@@ -411,16 +466,17 @@ export const forgotPassword = async (req, res, next) => {
       });
     }
 
-    // Generate secure 6-digit numeric OTP code
-    const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
+    // Generate cryptographically secure 6-digit numeric OTP code and store SHA-256 hash
+    const resetCode = generateSecureOtp();
+    const hashedResetCode = hashOtp(resetCode);
     const expiryTime = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
 
     if (isDbConnected()) {
-      user.resetPasswordCode = resetCode;
+      user.resetPasswordCode = hashedResetCode;
       user.resetPasswordExpires = expiryTime;
       await user.save();
     } else {
-      user.resetPasswordCode = resetCode;
+      user.resetPasswordCode = hashedResetCode;
       user.resetPasswordExpires = expiryTime;
     }
 
@@ -436,7 +492,7 @@ export const forgotPassword = async (req, res, next) => {
         success: false,
         message:
           emailResult.error ||
-          'Failed to dispatch email. Please check your SMTP settings in server/.env.',
+          'Failed to dispatch verification email. Please try again later.',
       });
     }
 
@@ -452,9 +508,9 @@ export const forgotPassword = async (req, res, next) => {
 // @desc    Verify 6-digit Reset Code
 export const verifyResetCode = async (req, res, next) => {
   try {
-    const { email, code } = req.body;
+    const { email, code } = req.body ?? {};
 
-    if (!email || !code) {
+    if (typeof email !== 'string' || !email.trim() || !code) {
       return res.status(400).json({
         success: false,
         message: 'Please provide both email and verification code.',
@@ -467,8 +523,13 @@ export const verifyResetCode = async (req, res, next) => {
 
     if (isDbConnected()) {
       user = await User.findOne({ email: cleanEmail });
-    } else {
+    } else if (!isProduction()) {
       user = mockStore.users.find((u) => u.email.toLowerCase() === cleanEmail);
+    } else {
+      return res.status(503).json({
+        success: false,
+        message: 'Authentication service temporarily unavailable. Please try again.',
+      });
     }
 
     if (!user) {
@@ -478,7 +539,7 @@ export const verifyResetCode = async (req, res, next) => {
       });
     }
 
-    if (!user.resetPasswordCode || user.resetPasswordCode !== cleanCode) {
+    if (!verifyHashedOtp(cleanCode, user.resetPasswordCode)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid verification code. Please check the code and try again.',
@@ -504,9 +565,9 @@ export const verifyResetCode = async (req, res, next) => {
 // @desc    Reset Password with verified 6-digit code
 export const resetPassword = async (req, res, next) => {
   try {
-    const { email, code, newPassword } = req.body;
+    const { email, code, newPassword } = req.body ?? {};
 
-    if (!email || !code || !newPassword) {
+    if (typeof email !== 'string' || typeof newPassword !== 'string' || !email.trim() || !code || !newPassword) {
       return res.status(400).json({
         success: false,
         message: 'Please provide email, verification code, and new password.',
@@ -533,7 +594,7 @@ export const resetPassword = async (req, res, next) => {
         });
       }
 
-      if (!user.resetPasswordCode || user.resetPasswordCode !== cleanCode) {
+      if (!verifyHashedOtp(cleanCode, user.resetPasswordCode)) {
         return res.status(400).json({
           success: false,
           message: 'Invalid verification code.',
@@ -558,7 +619,14 @@ export const resetPassword = async (req, res, next) => {
       });
     }
 
-    // In-memory fallback
+    if (isProduction()) {
+      return res.status(503).json({
+        success: false,
+        message: 'Authentication service temporarily unavailable. Please try again.',
+      });
+    }
+
+    // In-memory fallback (development only)
     user = mockStore.users.find((u) => u.email.toLowerCase() === cleanEmail);
     if (!user) {
       return res.status(404).json({
@@ -567,7 +635,7 @@ export const resetPassword = async (req, res, next) => {
       });
     }
 
-    if (!user.resetPasswordCode || user.resetPasswordCode !== cleanCode) {
+    if (!verifyHashedOtp(cleanCode, user.resetPasswordCode)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid verification code.',

@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import User from '../models/User.js';
 import { mockStore } from '../config/mockStore.js';
 import sessionCookies from '../../../common/auth/sessionCookies.js';
+import logger from '../../../common/logger.js';
 
 const { getAccessTokenFromRequest, verifyJwt } = sessionCookies;
 
@@ -25,6 +26,10 @@ export const protect = async (req, res, next) => {
 
   const decoded = verifyJwt(token);
   if (!decoded || !decoded.id || decoded.tokenType === 'refresh') {
+    logger.warn(
+      { event: 'academy_auth_unauthorized', method: req.method, path: req.originalUrl, ip: req.ip, requestId: req.id },
+      '[SECURITY] Rejected invalid or expired Academy token'
+    );
     return res.status(401).json({
       success: false,
       message: 'Not authorized, token invalid or expired. Please log in again.',
@@ -77,6 +82,17 @@ export const adminOnly = (req, res, next) => {
   if (req.user && ['admin', 'super_admin', 'branch_admin'].includes(req.user.role)) {
     next();
   } else {
+    logger.warn(
+      {
+        event: 'academy_auth_forbidden',
+        method: req.method,
+        path: req.originalUrl,
+        ip: req.ip,
+        role: req.user?.role || 'unauthenticated',
+        requestId: req.id,
+      },
+      '[SECURITY] Forbidden Academy admin access attempt blocked'
+    );
     res.status(403).json({
       success: false,
       message: 'Access denied: Administrator privileges required.',
