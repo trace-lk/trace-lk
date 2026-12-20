@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80" width="100%" height="100%">
-    <rect width="240" height="80" rx="8" fill="#FFFFFF"/>
-    <g transform="translate(15, 17)">
-      <rect x="0" y="0" width="44" height="44" rx="10" fill="#15803D"/>
-      <path d="M10,32 Q22,14 34,32" stroke="#FFFFFF" stroke-width="4" fill="none" stroke-linecap="round"/>
-    </g>
-    <text x="68" y="37" font-family="system-ui, sans-serif" font-weight="900" font-size="20" fill="#14532D">SLLDC / LRDC</text>
-    <text x="69" y="52" font-family="system-ui, sans-serif" font-weight="600" font-size="10" fill="#15803D" letter-spacing="0.5">LAND DEVELOPMENT CORP</text>
-  </svg>

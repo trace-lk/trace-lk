@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80" width="100%" height="100%">
-    <rect width="240" height="80" rx="8" fill="#FFFFFF"/>
-    <g transform="translate(15, 17)">
-      <rect x="0" y="0" width="44" height="44" rx="10" fill="#0284C7"/>
-      <path d="M22,10 C16,18 14,24 14,28 C14,33 18,37 22,37 C26,37 30,33 30,28 C30,24 28,18 22,10 Z" fill="#FFFFFF"/>
-    </g>
-    <text x="68" y="38" font-family="system-ui, sans-serif" font-weight="900" font-size="20" fill="#0C4A6E">JRDC</text>
-    <text x="69" y="52" font-family="system-ui, sans-serif" font-weight="600" font-size="10" fill="#0284C7" letter-spacing="0.5">WATER RESEARCH CENTER</text>
-  </svg>
