@@ -20,7 +20,7 @@ export default function AddVenueModal({
   const [province, setProvince] = useState('Western Province');
   const [address, setAddress] = useState('');
   const [capacity, setCapacity] = useState('150');
-  const [isFlexibleCapacity, setIsFlexibleCapacity] = useState(false);
+  const [_isFlexibleCapacity, setIsFlexibleCapacity] = useState(false);
   const [priceRateType, setPriceRateType] = useState('per_hour'); // 'per_hour' | 'per_day' | 'on_demand'
   const [pricePerHour, setPricePerHour] = useState('25000');
   const [isOnDemand, setIsOnDemand] = useState(false);
@@ -224,6 +224,7 @@ export default function AddVenueModal({
       setAmenities('High-Speed WiFi, 4K Projectors, Air Conditioned, Sound System');
       setDescription('');
     }
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [editingVenue, isOpen]);
 
   if (!isOpen) return null;
@@ -288,7 +289,7 @@ export default function AddVenueModal({
           authToken = authData.data.token;
           localStorage.setItem('eventhub_token', authToken);
         }
-      } catch (e) { }
+      } catch { }
     }
 
     const uploadedUrls = [];
@@ -467,7 +468,7 @@ export default function AddVenueModal({
       let result;
       try {
         result = await response.json();
-      } catch (parseErr) {
+      } catch {
         result = { success: false, message: 'Server returned an invalid response' };
       }
 

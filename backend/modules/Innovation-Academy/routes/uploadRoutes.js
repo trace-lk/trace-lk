@@ -2,7 +2,7 @@ import express from 'express';
 import { v2 as cloudinary } from 'cloudinary';
 import fs from 'fs';
 import { upload } from '../middleware/upload.js';
-import { protect } from '../middleware/auth.js';
+import { protect, adminOnly } from '../middleware/auth.js';
 import logger from '../../../common/logger.js';
 
 const router = express.Router();
@@ -39,7 +39,7 @@ const handleImageUpload = (req, res, next) => {
   });
 };
 
-router.post('/', protect, handleImageUpload, async (req, res) => {
+router.post('/', protect, adminOnly, handleImageUpload, async (req, res) => {
   if (!req.file) {
     return res.status(400).json({
       success: false,

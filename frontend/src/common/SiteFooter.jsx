@@ -1,5 +1,5 @@
 import React from 'react';
-import { PRIVACY_HREF, TERMS_HREF } from './navigation';
+import { PRIVACY_HREF, TERMS_HREF, navigateTo, shouldHandleSpaClick } from './navigation';
 import traceLogo from '../../../TRACE_Complete_Branding/assets/logos/svg/trace-logo-white.svg';
 import './trace-footer.css';
 
@@ -23,10 +23,17 @@ const DEFAULT_PHONES = [
   { label: '+94 70 670 6791', href: 'tel:+94 70 670 6791' },
 ];
 
+const handleSpaAnchor = (event, href) => {
+  if (shouldHandleSpaClick(event, href)) {
+    event.preventDefault();
+    navigateTo(href);
+  }
+};
+
 const DEFAULT_BOTTOM_LINKS = (
   <>
-    <a href={TERMS_HREF}>Terms and Conditions</a>
-    <a href={PRIVACY_HREF}>Privacy Policy</a>
+    <a href={TERMS_HREF} onClick={(event) => handleSpaAnchor(event, TERMS_HREF)}>Terms and Conditions</a>
+    <a href={PRIVACY_HREF} onClick={(event) => handleSpaAnchor(event, PRIVACY_HREF)}>Privacy Policy</a>
   </>
 );
 
@@ -70,7 +77,12 @@ export default function SiteFooter({
                 <li key={href}>
                   <a
                     href={href}
-                    onClick={onLinkClick ? (event) => onLinkClick(event, to || href) : undefined}
+                    onClick={(event) => {
+                      if (onLinkClick) {
+                        onLinkClick(event, to || href);
+                      }
+                      handleSpaAnchor(event, href);
+                    }}
                   >
                     {label}
                   </a>

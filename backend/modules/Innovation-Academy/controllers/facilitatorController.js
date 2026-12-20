@@ -83,6 +83,9 @@ export const getFacilitators = async (req, res, next) => {
         .sort({ order: 1, createdAt: -1 })
         .lean();
 
+      if (!req.headers.authorization && !req.query._t) {
+        res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+      }
       return res.json({ success: true, count: facilitators.length, data: facilitators });
     }
 

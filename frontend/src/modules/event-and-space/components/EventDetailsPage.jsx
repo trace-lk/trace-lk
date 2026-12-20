@@ -28,6 +28,7 @@ export default function EventDetailsPage({
       if (!email) setEmail(currentUser.email || '');
       if (!phone) setPhone(currentUser.contactNumber || '');
     }
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser]);
 
   useEffect(() => {
@@ -111,7 +112,7 @@ export default function EventDetailsPage({
             handleUpdate(msg.data.detail);
           }
         };
-      } catch (err) { }
+      } catch { }
     }
 
     const handleStorage = (e) => {
@@ -119,7 +120,7 @@ export default function EventDetailsPage({
         try {
           const parsed = JSON.parse(e.newValue);
           if (parsed?.detail) handleUpdate(parsed.detail);
-        } catch (err) { }
+        } catch { }
       }
     };
     window.addEventListener('storage', handleStorage);
@@ -216,7 +217,7 @@ export default function EventDetailsPage({
 
       window.open(googleCalUrl, '_blank', 'noopener,noreferrer');
       if (showToast) showToast('Opening Google Calendar...', 'success');
-    } catch (e) {
+    } catch {
       if (onOpenCalendar) onOpenCalendar();
     }
   };
@@ -276,7 +277,7 @@ export default function EventDetailsPage({
     }
   };
 
-  const downloadIcs = () => {
+  const _downloadIcs = () => {
     const eventDate = new Date(event.date || Date.now());
     const formatDateForIcs = (date) => date.toISOString().replace(/-|:|\.\d\d\d/g, '');
 
@@ -334,10 +335,10 @@ export default function EventDetailsPage({
   const imgMain =
     uploadedPhotos[0] ||
     'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80';
-  const imgTopRight =
+  const _imgTopRight =
     uploadedPhotos[1] ||
     (hasUploadedCover ? uploadedPhotos[0] : 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=600&q=80');
-  const imgBottomRight =
+  const _imgBottomRight =
     uploadedPhotos[2] ||
     uploadedPhotos[1] ||
     (hasUploadedCover ? uploadedPhotos[0] : 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=600&q=80');

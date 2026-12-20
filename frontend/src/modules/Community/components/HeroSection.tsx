@@ -16,6 +16,7 @@ interface HeroSectionProps {
   onExploreClick: () => void;
 }
 
+// oxlint-disable-next-line react/only-export-components
 export const categoryBoxes = [
   { id: 'corporate', label: 'Corporate Partners', shortLabel: 'Corporate', countKey: 'corporate', icon: Building2 },
   { id: 'startups', label: 'Startups', shortLabel: 'Startups', countKey: 'startup', icon: Rocket },

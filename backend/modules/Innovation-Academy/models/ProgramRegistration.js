@@ -72,6 +72,7 @@ const programRegistrationSchema = new mongoose.Schema(
 
 // Prevent duplicate registrations for the same user and program
 programRegistrationSchema.index({ userId: 1, programId: 1 }, { unique: true });
+programRegistrationSchema.index({ createdAt: -1 });
 
 const ProgramRegistration = mongoose.model(
   'ProgramRegistration',

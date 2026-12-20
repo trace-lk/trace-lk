@@ -7,7 +7,7 @@ const {
   deleteVenue,
 } = require("../controllers/venueController");
 
-const { protect, authorize } = require("../middleware/authMiddleware");
+const { protect, authorize } = require("../../../common/middleware/authMiddleware");
 
 router.get("/", getVenues);
 router.post("/", protect, authorize("admin", "super_admin", "branch_admin"), createVenue);

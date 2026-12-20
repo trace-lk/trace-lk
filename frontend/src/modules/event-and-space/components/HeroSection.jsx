@@ -25,7 +25,7 @@ export default function HeroSection({ children }) {
         return parsed;
       }
       return DEFAULT_SETTINGS;
-    } catch (e) {
+    } catch {
       return DEFAULT_SETTINGS;
     }
   });
@@ -38,7 +38,7 @@ export default function HeroSection({ children }) {
         setSettings(data.data);
         localStorage.setItem('eventhub_hero_settings', JSON.stringify(data.data));
       }
-    } catch (e) {
+    } catch {
       // Use fallback cached settings
     }
   };
@@ -87,6 +87,7 @@ export default function HeroSection({ children }) {
     if (currentSlideIndex >= heroImagesList.length) {
       setCurrentSlideIndex(0);
     }
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [heroImagesList.length]);
 
   return (

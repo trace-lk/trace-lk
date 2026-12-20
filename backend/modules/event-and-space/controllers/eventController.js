@@ -3,6 +3,25 @@ const mongoose = require("mongoose");
 const logger = require("../../../common/logger");
 const { parsePagination } = require("../../../common/pagination");
 const { cloudinary, isCloudinaryConfigured } = require("../../../common/cloudinary");
+const { pickFields, safeErrorDetail } = require("../../../common/securityUtils");
+
+const ALLOWED_EVENT_FIELDS = [
+  "title",
+  "description",
+  "category",
+  "date",
+  "time",
+  "location",
+  "capacity",
+  "status",
+  "coverImage",
+  "videoUrl",
+  "createdBy",
+  "gallery",
+  "highlights",
+  "speaker",
+  "socialLinks",
+];
 
 // Helper function to calculate exact end date and time of an event
 const getEventEndDateTime = (dateVal, timeStr) => {
@@ -328,14 +347,15 @@ const getEventById = async (req, res) => {
 // POST /api/events (Create Event)
 const createEvent = async (req, res) => {
   try {
-    let eventData = { ...req.body };
+    let eventData = pickFields(req.body, ALLOWED_EVENT_FIELDS);
     if (eventData.status !== "draft" && eventData.date) {
       const endDateTime = getEventEndDateTime(eventData.date, eventData.time);
       const now = new Date();
       eventData.status = now > endDateTime ? "past" : "upcoming";
     }
 
-    eventData._id = eventData._id || new mongoose.Types.ObjectId();
+    eventData._id = new mongoose.Types.ObjectId();
+    eventData.registeredCount = 0;
     eventData.createdAt = new Date().toISOString();
     eventData.updatedAt = new Date().toISOString();
     eventData = sanitizeEvent(eventData);
@@ -355,7 +375,7 @@ const createEvent = async (req, res) => {
 
     res.status(201).json({ success: true, message: "Event created successfully", data: eventData });
   } catch (error) {
-    res.status(400).json({ success: false, message: "Failed to create event", error: error.message });
+    res.status(400).json({ success: false, message: "Failed to create event", error: safeErrorDetail(error) });
   }
 };
 
@@ -363,7 +383,7 @@ const createEvent = async (req, res) => {
 const updateEvent = async (req, res) => {
   try {
     const eventId = String(req.params.id);
-    let eventData = { ...req.body };
+    let eventData = pickFields(req.body, ALLOWED_EVENT_FIELDS);
 
     if (eventData.status !== "draft" && eventData.date) {
       const endDateTime = getEventEndDateTime(eventData.date, eventData.time);

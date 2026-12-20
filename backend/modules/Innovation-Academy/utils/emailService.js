@@ -1,5 +1,8 @@
 import nodemailer from 'nodemailer';
 import logger from '../../../common/logger.js';
+import securityUtils from '../../../common/securityUtils.js';
+
+const { escapeHtml } = securityUtils;
 
 /**
  * Configure Nodemailer transport using environment variables
@@ -35,9 +38,6 @@ const createTransporter = () => {
     auth: {
       user: cleanUser,
       pass: cleanPass,
-    },
-    tls: {
-      rejectUnauthorized: false,
     },
   });
 };
@@ -83,15 +83,18 @@ export const sendEmailNotification = async ({ to, subject, html, text, replyTo }
  * Send program registration email
  */
 export const sendProgramRegistrationEmail = async (registration, program) => {
+  const safeName = escapeHtml(registration.fullName);
+  const safeTitle = escapeHtml(program.title);
+  const safeRef = escapeHtml(registration.referenceNumber);
   const subject = `Registration Confirmed: ${program.title} | TRACE Sri Lanka`;
   const html = `
     <h2>Welcome to TRACE Innovation Academy</h2>
-    <p>Dear ${registration.fullName},</p>
-    <p>Your registration for <strong>${program.title}</strong> has been successfully received and approved.</p>
-    <p><strong>Your Registration Reference Number:</strong> ${registration.referenceNumber}</p>
+    <p>Dear ${safeName},</p>
+    <p>Your registration for <strong>${safeTitle}</strong> has been successfully received and approved.</p>
+    <p><strong>Your Registration Reference Number:</strong> ${safeRef}</p>
     <p><strong>What Happens Next:</strong></p>
     <ul>
-      <li>You now have automatic access to all upcoming workshops under ${program.title}.</li>
+      <li>You now have automatic access to all upcoming workshops under ${safeTitle}.</li>
       <li>Log in to your TRACE Participant Dashboard to view session agendas, Google Meet / Zoom links, and physical lab access instructions at Bay 05, Maradana.</li>
     </ul>
     <p>Best regards,<br/>Dilshan Perera<br/>Head of Programs & Incubation<br/>TRACE Expert City, Sri Lanka</p>
@@ -108,14 +111,21 @@ export const sendProgramRegistrationEmail = async (registration, program) => {
  * Send visit request confirmation email
  */
 export const sendVisitRequestEmail = async (visitRequest) => {
+  const safeContact = escapeHtml(visitRequest.contactPerson);
+  const safeOrg = escapeHtml(visitRequest.organizationName);
+  const safeRef = escapeHtml(visitRequest.referenceNumber);
+  const safeDate = escapeHtml(visitRequest.preferredVisitDate);
+  const safeTime = escapeHtml(visitRequest.preferredTime);
+  const safeCount = escapeHtml(visitRequest.numberOfParticipants);
+  const safeAge = escapeHtml(visitRequest.participantAgeGroup);
   const subject = `Industry Visit Request Received: Ref #${visitRequest.referenceNumber} | TRACE Expert City`;
   const html = `
     <h2>TRACE Expert City - Industry Visit Application</h2>
-    <p>Dear ${visitRequest.contactPerson},</p>
-    <p>We have received your industry visit request for <strong>${visitRequest.organizationName}</strong>.</p>
-    <p><strong>Reference Number:</strong> ${visitRequest.referenceNumber}</p>
-    <p><strong>Proposed Date:</strong> ${visitRequest.preferredVisitDate} (${visitRequest.preferredTime})</p>
-    <p><strong>Number of Participants:</strong> ${visitRequest.numberOfParticipants} (${visitRequest.participantAgeGroup})</p>
+    <p>Dear ${safeContact},</p>
+    <p>We have received your industry visit request for <strong>${safeOrg}</strong>.</p>
+    <p><strong>Reference Number:</strong> ${safeRef}</p>
+    <p><strong>Proposed Date:</strong> ${safeDate} (${safeTime})</p>
+    <p><strong>Number of Participants:</strong> ${safeCount} (${safeAge})</p>
     <p>Our Secretariat is reviewing your request and will confirm scheduling shortly.</p>
     <p>TRACE Expert City Secretariat<br/>Bay 05, Tripoli Market, Maradana, Colombo 10</p>
   `;
@@ -172,8 +182,8 @@ export const sendPasswordResetEmail = async ({ to, name, code }) => {
                       Password Reset Request
                     </h2>
                     <p style="color: #475569; font-size: 14px; line-height: 1.6; margin: 0 0 20px;">
-                      Hello <strong>${name || 'Participant'}</strong>,<br/>
-                      We received a request to reset the password for your TRACE Innovation Academy account associated with <strong>${to}</strong>.
+                      Hello <strong>${escapeHtml(name || 'Participant')}</strong>,<br/>
+                      We received a request to reset the password for your TRACE Innovation Academy account associated with <strong>${escapeHtml(to)}</strong>.
                     </p>
                     <p style="color: #475569; font-size: 14px; line-height: 1.6; margin: 0 0 24px;">
                       Please use the following 6-digit verification code to complete your password reset:
@@ -182,7 +192,7 @@ export const sendPasswordResetEmail = async ({ to, name, code }) => {
                     <!-- OTP Code Box -->
                     <div style="background-color: #f8fafc; border: 2px dashed #006398; border-radius: 12px; padding: 20px; text-align: center; margin: 0 0 24px;">
                       <span style="font-size: 34px; font-weight: 900; letter-spacing: 8px; color: #006398; font-family: monospace;">
-                        ${code}
+                        ${escapeHtml(code)}
                       </span>
                     </div>
 
@@ -229,14 +239,14 @@ export const sendPasswordResetEmail = async ({ to, name, code }) => {
       logger.error({ to, err: err.message }, '[SMTP ERROR] Failed to send email');
       return {
         sent: false,
-        error: `Email delivery failed: ${err.message}. Please check your SMTP settings in server/.env.`,
+        error: 'Unable to send verification email at this time. Please try again later.',
       };
     }
   } else {
-    logger.warn('[SMTP NOTICE] SMTP credentials not configured in server/.env. Cannot send live email.');
+    logger.warn('[SMTP NOTICE] SMTP credentials not configured. Cannot send live email.');
     return {
       sent: false,
-      error: 'SMTP email credentials are not configured in server/.env. Please set SMTP_USER and SMTP_PASS (e.g. Gmail App Password).',
+      error: 'Password reset email service is temporarily unavailable. Please contact support.',
     };
   }
 };

@@ -8,7 +8,7 @@ import ProgramCover from '../common/ProgramCover';
 import ProgramFocusAreas from '../common/ProgramFocusAreas';
 
 export default function ProgramsSection({ programs = [] }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated: _isAuthenticated } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedProgram, setSelectedProgram] = useState(null);
   const [formData, setFormData] = useState({
@@ -27,7 +27,7 @@ export default function ProgramsSection({ programs = [] }) {
       ? programs
       : DEFAULT_PROGRAMS;
 
-  const handleEnrollClick = (prog) => {
+  const _handleEnrollClick = (prog) => {
     setSelectedProgram(prog);
     setRegSuccess('');
     setRegError('');

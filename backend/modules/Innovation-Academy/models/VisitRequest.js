@@ -87,6 +87,10 @@ const visitRequestSchema = new mongoose.Schema(
   }
 );
 
+visitRequestSchema.index({ status: 1, createdAt: -1 });
+visitRequestSchema.index({ userId: 1, createdAt: -1 });
+visitRequestSchema.index({ email: 1, createdAt: -1 });
+
 const VisitRequest = mongoose.model('VisitRequest', visitRequestSchema);
 export default VisitRequest;
 

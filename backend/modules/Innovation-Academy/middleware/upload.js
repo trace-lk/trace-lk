@@ -19,28 +19,38 @@ try {
   logger.warn({ err: fsErr.message }, '[FS Notice] Uploads directory skipped');
 }
 
+const MIME_TO_EXT = {
+  'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+  'image/avif': '.avif',
+};
+const ALLOWED_IMAGE_EXTS = /\.(jpe?g|png|webp|gif|avif|jfif)$/i;
+
 const storage = multer.diskStorage({
   destination(req, file, cb) {
     cb(null, uploadDir);
   },
   filename(req, file, cb) {
-    const ext = path.extname(file.originalname);
+    const mimetype = String(file.mimetype || '').toLowerCase();
+    const safeExt = MIME_TO_EXT[mimetype] || '.jpg';
     const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    cb(null, `${file.fieldname}-${uniqueSuffix}${ext}`);
+    cb(null, `${file.fieldname}-${uniqueSuffix}${safeExt}`);
   },
 });
 
 const fileFilter = (req, file, cb) => {
-  const allowedTypes = /jpeg|jpg|png|webp|svg|gif|avif|jfif|bmp|heic|heif|tiff/;
-  const extname = allowedTypes.test(
-    path.extname(file.originalname || '').toLowerCase()
-  );
   const mimetype = String(file.mimetype || '').toLowerCase();
+  const originalname = String(file.originalname || '');
+  const mimeOk = Object.prototype.hasOwnProperty.call(MIME_TO_EXT, mimetype);
+  const extOk = ALLOWED_IMAGE_EXTS.test(path.extname(originalname));
 
-  if (mimetype.startsWith('image/') || extname) {
+  if (mimeOk && extOk) {
     return cb(null, true);
   }
-  cb(new Error('Only image files (JPEG, JPG, PNG, WEBP, SVG, AVIF) are allowed!'));
+  cb(new Error('Only raster image files (JPG, PNG, WEBP, GIF, AVIF) up to 10MB are allowed.'));
 };
 
 export const upload = multer({

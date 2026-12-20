@@ -53,7 +53,7 @@ export function saveNotifications(list) {
         const bc = new BroadcastChannel(CHANNEL_NAME);
         bc.postMessage({ type: 'NOTIFICATIONS_UPDATED', list });
         bc.close();
-      } catch (err) {}
+      } catch {}
     }
   } catch (e) {
     console.error('Error saving notifications:', e);
@@ -145,7 +145,7 @@ export function notifyBookingCreated(detail) {
         const bc = new BroadcastChannel('eventhub_channel');
         bc.postMessage({ type: 'BOOKING_CREATED', detail });
         bc.close();
-      } catch (err) {}
+      } catch {}
     }
     localStorage.setItem(
       'eventhub_last_booking_create',
@@ -169,7 +169,7 @@ export function notifyRegistrationCreated(detail) {
         const bc = new BroadcastChannel('eventhub_channel');
         bc.postMessage({ type: 'REGISTRATION_CREATED', detail });
         bc.close();
-      } catch (err) {}
+      } catch {}
     }
     localStorage.setItem(
       'eventhub_last_registration_create',

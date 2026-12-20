@@ -16,7 +16,7 @@ import loveCafe from '../assets/expert-city/love-cafe.jpg';
 import neoVentures from '../assets/expert-city/neo-ventures.webp';
 import outdoor from '../assets/expert-city/outdoor.jpg';
 import promotions from '../assets/expert-city/promotions.jpg';
-import seminarHall from '../assets/expert-city/seminar-hall.png';
+import seminarHall from '../assets/expert-city/seminar-hall.webp';
 import thirdPlaceSeating from '../assets/expert-city/third-place-seating.jpg';
 import thirdPlace from '../assets/expert-city/third-place.jpg';
 import vega from '../assets/expert-city/vega.jpg';

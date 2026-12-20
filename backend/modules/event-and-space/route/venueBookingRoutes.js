@@ -8,7 +8,9 @@ const {
   deleteVenueBooking,
 } = require("../controllers/venueBookingController");
 
-const { protect, authorize } = require("../middleware/authMiddleware");
+const { protect, authorize } = require("../../../common/middleware/authMiddleware");
+const { validateBody } = require("../../../common/middleware/validate");
+const { venueBookingCreateSchema } = require("../../../common/validation/schemas");
 
 // GET all venue booking inquiries (Admin)
 router.get("/", protect, authorize("admin", "super_admin", "branch_admin"), getAllVenueBookings);
@@ -17,7 +19,7 @@ router.get("/", protect, authorize("admin", "super_admin", "branch_admin"), getA
 router.get("/user/:email", protect, getUserVenueBookings);
 
 // POST new venue booking inquiry
-router.post("/", createVenueBooking);
+router.post("/", validateBody(venueBookingCreateSchema), createVenueBooking);
 
 // PUT update venue booking status (Admin)
 router.put("/:id", protect, authorize("admin", "super_admin", "branch_admin"), updateVenueBookingStatus);

@@ -7,7 +7,7 @@ const {
   updateBlog,
   deleteBlog,
 } = require('../controllers/blogController');
-const { protect, authorize } = require('../../event-and-space/middleware/authMiddleware');
+const { protect, authorize } = require('../../../common/middleware/authMiddleware');
 
 const adminAccess = authorize('admin', 'super_admin', 'branch_admin');
 

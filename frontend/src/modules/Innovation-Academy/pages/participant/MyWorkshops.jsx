@@ -8,11 +8,8 @@ import {
   MapPin,
   User,
   Video,
-  ExternalLink,
   ShieldCheck,
-  CheckCircle2,
   AlertCircle,
-  Filter,
   ArrowRight,
   Info,
 } from 'lucide-react';

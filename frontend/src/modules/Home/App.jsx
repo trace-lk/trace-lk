@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { PILLARS_DATA } from '../About-Us/data/aboutData';
+import { PILLARS_DATA } from '../../common/data/pillarsData';
 import GlobalInnovationSection from './GlobalInnovationSection';
 import DelegationVisitsSection from './DelegationVisitsSection';
 import SpacesNetworkSection from './SpacesNetworkSection';

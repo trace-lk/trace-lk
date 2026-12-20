@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Mail, Globe, Phone, MapPin, Send, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Mail, Globe, Phone, MapPin, Send } from 'lucide-react';
 import { contactService } from '../../services/api';
 import { toast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
@@ -24,8 +24,8 @@ export default function ContactSection() {
   }, [user]);
 
   const [loading, setLoading] = useState(false);
-  const [successMsg, setSuccessMsg] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
+  const [_successMsg, _setSuccessMsg] = useState('');
+  const [_errorMsg, _setErrorMsg] = useState('');
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });

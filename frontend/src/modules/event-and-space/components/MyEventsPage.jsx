@@ -4,7 +4,7 @@ import { isEventPast } from '../utils/eventUtils';
 export default function MyEventsPage({
   currentUser,
   onViewEvent,
-  onOpenCalendar,
+  _onOpenCalendar,
   showToast,
   openLoginModal,
 }) {

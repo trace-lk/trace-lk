@@ -97,7 +97,7 @@ export function stripHtml(html) {
     const parser = new DOMParser();
     const doc = parser.parseFromString(str, 'text/html');
     return (doc.body.textContent || doc.body.innerText || '').replace(/\s+/g, ' ').trim();
-  } catch (e) {
+  } catch {
     return str.replace(/<[^>]*>?/gm, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   }
 }
@@ -189,7 +189,7 @@ export function optimizeImageUrl(url, width = 800) {
       u.searchParams.set('w', String(width));
       u.searchParams.set('q', '75');
       return u.toString();
-    } catch (e) {
+    } catch {
       return cleanUrl;
     }
   }
