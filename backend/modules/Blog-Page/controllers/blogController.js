@@ -49,6 +49,13 @@ const getBlogs = async (req, res) => {
       .sort({ featured: -1, publishedDate: -1, publishedTime: -1, createdAt: -1 })
       .lean();
 
+    if (typeof res.setHeader === 'function') {
+      if (includeDrafts === 'true') {
+        res.setHeader('Cache-Control', 'private, no-store');
+      } else {
+        res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+      }
+    }
     res.json({ success: true, count: blogs.length, data: blogs });
   } catch (error) {
     logger.error({ err: error.message }, 'Error fetching blogs');
@@ -68,6 +75,9 @@ const getBlogById = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Blog post not found' });
     }
 
+    if (typeof res.setHeader === 'function') {
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    }
     res.json({ success: true, data: blog });
   } catch (error) {
     logger.error({ err: error.message }, 'Error fetching blog post');

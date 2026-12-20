@@ -73,9 +73,9 @@ export const getProgramBySlug = async (req, res, next) => {
     }
 
     if (isDbConnected()) {
-      let program = await Program.findOne({ slug });
+      let program = await Program.findOne({ slug }).select('-__v').lean();
       if (!program && slug.match(/^[0-9a-fA-F]{24}$/)) {
-        program = await Program.findById(slug);
+        program = await Program.findById(slug).select('-__v').lean();
       }
 
       if (!program) {
@@ -85,18 +85,22 @@ export const getProgramBySlug = async (req, res, next) => {
         });
       }
 
-      const workshops = await Workshop.find({
-        $or: [{ programId: program._id }, { programSlug: program.slug }],
-      }).select('-__v').sort({ date: 1 }).lean();
+      const [workshops, registrationCount] = await Promise.all([
+        Workshop.find({
+          $or: [{ programId: program._id }, { programSlug: program.slug }],
+        }).select('-__v').sort({ date: 1 }).lean(),
+        ProgramRegistration.countDocuments({
+          programId: program._id,
+        }),
+      ]);
 
-      const registrationCount = await ProgramRegistration.countDocuments({
-        programId: program._id,
-      });
-
+      if (!req.headers.authorization && !req.query._t) {
+        res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+      }
       return res.json({
         success: true,
         data: {
-          ...program.toObject(),
+          ...program,
           workshops,
           registrationCount,
         },

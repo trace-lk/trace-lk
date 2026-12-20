@@ -15,41 +15,48 @@ const isDbConnected = () => mongoose.connection.readyState === 1;
 export const getAdminStats = async (req, res, next) => {
   try {
     if (isDbConnected()) {
-      const totalParticipants = await User.countDocuments({ role: 'participant' });
-      const prog1 = await Program.findOne({ slug: 'program-01' });
-      const prog2 = await Program.findOne({ slug: 'program-02' });
+      const [
+        totalParticipants,
+        prog1,
+        prog2,
+        totalWorkshops,
+        upcomingWorkshops,
+        ongoingWorkshops,
+        pendingVisitRequests,
+        totalVisitRequests,
+        unreadInquiries,
+        recentRegistrations,
+        upcomingWorkshopList,
+      ] = await Promise.all([
+        User.countDocuments({ role: 'participant' }),
+        Program.findOne({ slug: 'program-01' }).select('_id').lean(),
+        Program.findOne({ slug: 'program-02' }).select('_id').lean(),
+        Workshop.countDocuments(),
+        Workshop.countDocuments({ status: 'Upcoming' }),
+        Workshop.countDocuments({ status: 'Ongoing' }),
+        VisitRequest.countDocuments({ status: 'Pending' }),
+        VisitRequest.countDocuments(),
+        ContactMessage.countDocuments({ status: 'Unread' }),
+        ProgramRegistration.find()
+          .select('-__v')
+          .populate('userId', 'name email avatar phone organization')
+          .populate('programId', 'title slug badge')
+          .sort({ createdAt: -1 })
+          .limit(6)
+          .lean(),
+        Workshop.find({ status: { $in: ['Upcoming', 'Ongoing'] } })
+          .select('-__v')
+          .sort({ date: 1 })
+          .limit(4)
+          .lean(),
+      ]);
 
-      const prog1Registrations = prog1
-        ? await ProgramRegistration.countDocuments({ programId: prog1._id })
-        : 0;
-      const prog2Registrations = prog2
-        ? await ProgramRegistration.countDocuments({ programId: prog2._id })
-        : 0;
+      const [prog1Registrations, prog2Registrations] = await Promise.all([
+        prog1 ? ProgramRegistration.countDocuments({ programId: prog1._id }) : Promise.resolve(0),
+        prog2 ? ProgramRegistration.countDocuments({ programId: prog2._id }) : Promise.resolve(0),
+      ]);
 
-      const totalWorkshops = await Workshop.countDocuments();
-      const upcomingWorkshops = await Workshop.countDocuments({ status: 'Upcoming' });
-      const ongoingWorkshops = await Workshop.countDocuments({ status: 'Ongoing' });
-
-      const pendingVisitRequests = await VisitRequest.countDocuments({ status: 'Pending' });
-      const totalVisitRequests = await VisitRequest.countDocuments();
-      const unreadInquiries = await ContactMessage.countDocuments({ status: 'Unread' });
-
-      const recentRegistrations = await ProgramRegistration.find()
-        .select('-__v')
-        .populate('userId', 'name email avatar phone organization')
-        .populate('programId', 'title slug badge')
-        .sort({ createdAt: -1 })
-        .limit(6)
-        .lean();
-
-      const upcomingWorkshopList = await Workshop.find({
-        status: { $in: ['Upcoming', 'Ongoing'] },
-      })
-        .select('-__v')
-        .sort({ date: 1 })
-        .limit(4)
-        .lean();
-
+      res.setHeader('Cache-Control', 'private, no-store');
       return res.json({
         success: true,
         stats: {

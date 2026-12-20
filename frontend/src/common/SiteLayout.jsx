@@ -49,8 +49,27 @@ export default function SiteLayout({
   const navProps = { ...defaultNav, ...(activeNavOverrides || {}) };
   const footerProps = { ...defaultFooter, ...(activeFooterOverrides || {}) };
 
+  const handleSkipToMain = useCallback((event) => {
+    const mainEl = document.querySelector('main');
+    if (mainEl) {
+      event.preventDefault();
+      if (!mainEl.hasAttribute('tabindex')) {
+        mainEl.setAttribute('tabindex', '-1');
+      }
+      mainEl.focus({ preventScroll: false });
+      mainEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
+
   const content = (
     <SiteLayoutContext.Provider value={contextValue}>
+      <a
+        href="#main-content"
+        className="trace-skip-link"
+        onClick={handleSkipToMain}
+      >
+        Skip to main content
+      </a>
       <TraceNavbar
         activeKey={navProps.activeKey}
         fixed={navProps.fixed}

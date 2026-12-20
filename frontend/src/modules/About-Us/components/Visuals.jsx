@@ -7,6 +7,9 @@ export function TraceLogo({ className = '' }) {
       <img
         src={traceLogo}
         alt="TRACE Sri Lanka"
+        width={96}
+        height={57}
+        decoding="async"
         className="w-24 h-auto object-contain transition-opacity group-hover:opacity-90"
       />
     </a>
@@ -18,6 +21,8 @@ export function HeroCampusVisual() {
     <img
       src="/about-us/hero.jpeg"
       alt="TRACE Expert City heritage campus in Maradana, Colombo 10"
+      fetchPriority="high"
+      decoding="async"
       className="w-full h-full object-cover object-center"
     />
   );
@@ -29,6 +34,7 @@ export function PillarVisual({ image, title }) {
       src={image}
       alt={title}
       loading="lazy"
+      decoding="async"
       className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
     />
   );
@@ -40,6 +46,7 @@ export function ImpactCampusVisual() {
       src="/about-us/Trace.png"
       alt="TRACE Expert City brick entrance wall"
       loading="lazy"
+      decoding="async"
       className="w-full h-full object-cover object-center"
     />
   );
@@ -58,6 +65,7 @@ export function MemberAvatar({ name, image, initials, size = 'md' }) {
           src={image}
           alt={name || initials}
           loading="lazy"
+          decoding="async"
           onError={() => setFailed(true)}
           className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
         />

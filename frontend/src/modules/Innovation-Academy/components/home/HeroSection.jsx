@@ -12,7 +12,7 @@ export default function HeroSection() {
   return (
     <section className="academy-hero" aria-labelledby="academy-hero-title">
       <img
-        src="/innovation-academy/Untitled design (44).png"
+        src="/innovation-academy/hero-academy.webp"
         alt="TRACE Innovation Academy participants at workshops and certificate presentations"
         className="academy-hero__photo"
         fetchPriority="high"

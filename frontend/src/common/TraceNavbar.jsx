@@ -52,7 +52,7 @@ export function TraceNavbar({
           href="/home"
           onClick={(event) => handleLinkClick(event, '/home', 'home')}
         >
-          <img src={traceLogo} alt="TRACE Sri Lanka" />
+          <img src={traceLogo} alt="TRACE Sri Lanka" width={96} height={57} decoding="async" />
         </a>
         <button
           type="button"

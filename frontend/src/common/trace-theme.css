@@ -121,3 +121,25 @@
 .trace-hero-section-target {
   scroll-margin-top: calc(var(--trace-navbar-offset) + 0.5rem);
 }
+
+/* WCAG 2.4.1 Skip to main content link — visually hidden until keyboard focused */
+.trace-skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 10000;
+  padding: 0.65rem 1.1rem;
+  border-radius: 0.5rem;
+  background: var(--trace-royal, #1126bc);
+  color: #ffffff;
+  font: 600 0.875rem/1.2 var(--font-display, sans-serif);
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(11, 13, 31, 0.25);
+  transition: top 0.15s ease;
+}
+
+.trace-skip-link:focus-visible {
+  top: 0.75rem;
+  outline: 3px solid var(--trace-iris-300, #9fa8f9);
+  outline-offset: 2px;
+}
