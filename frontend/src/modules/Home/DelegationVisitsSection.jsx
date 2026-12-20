@@ -1,7 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { cachedFetchJson } from '../../common/apiCache';
-import { articleHref, DEFAULT_BLOG_FALLBACK_IMAGE, formatBlogDate } from '../Blog-Page/data/blogData';
+import { articleHref, formatBlogDate } from '../Blog-Page/data/blogData';
+import { useBlogPhotos } from '../Blog-Page/components/useBlogPhotos';
+
+function VisitPhoto({ images }) {
+  const { photos, onPhotoError } = useBlogPhotos(images);
+  return photos.length > 0 && (
+    <img src={photos[0]} alt="" width="1672" height="941" loading="lazy" decoding="async" onError={onPhotoError} />
+  );
+}
 
 export default function DelegationVisitsSection() {
   const [visits, setVisits] = useState([]);
@@ -47,18 +55,7 @@ export default function DelegationVisitsSection() {
         <div className="home-photo-grid">
           {visits.map(({ label, title, images, publishedDate, href, photoCredit, photoSource }) => (
             <article className="home-photo-card delegation-visit-card" key={href}>
-              <img
-                src={images?.[0] || DEFAULT_BLOG_FALLBACK_IMAGE}
-                alt=""
-                width="1672"
-                height="941"
-                loading="lazy"
-                decoding="async"
-                onError={(event) => {
-                  const image = event.currentTarget;
-                  if (image.getAttribute('src') !== DEFAULT_BLOG_FALLBACK_IMAGE) image.src = DEFAULT_BLOG_FALLBACK_IMAGE;
-                }}
-              />
+              <VisitPhoto images={images} />
               <div className="home-photo-card-body">
                 <div>
                   {publishedDate && <time dateTime={publishedDate}>{formatBlogDate(publishedDate)}</time>}

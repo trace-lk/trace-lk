@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import Markdown from 'react-markdown';
-import { ArrowLeft, ArrowUpRight, Calendar, Check, Facebook, Linkedin, MapPin, Share2, User } from 'lucide-react';
+import { ArrowLeft, Calendar, Check, Facebook, Linkedin, MapPin, Share2, User } from 'lucide-react';
 import { resolveApiUrl } from '../../../common/apiCache';
 import { articleHref, formatBlogDate } from '../data/blogData';
+import { useBlogPhotos } from './useBlogPhotos';
 import './ArticlePage.css';
 
 function ShareLinks({ blog }) {
@@ -40,17 +41,24 @@ function ShareLinks({ blog }) {
   );
 }
 
+function InlinePhoto({ src, alt }) {
+  const { photos, onPhotoError } = useBlogPhotos([src]);
+  return photos.length > 0 && (
+    <img src={photos[0]} alt={alt || ''} loading="lazy" decoding="async" onError={onPhotoError} />
+  );
+}
+
 const markdownComponents = {
-  img: ({ src, alt }) => <img src={src} alt={alt || ''} loading="lazy" decoding="async" />,
+  img: InlinePhoto,
   h1: ({ children }) => <h2>{children}</h2>,
 };
 
 export function Article({ blog, preview = false }) {
-  const [cover, ...photos] = blog.images || [];
+  const { photos: [cover, ...photos], onPhotoError } = useBlogPhotos(blog.images);
   return (
     <article>
       <header className="article-cover">
-        {cover && <img className="article-cover-photo" src={cover} alt="" fetchPriority="high" />}
+        {cover && <img className="article-cover-photo" src={cover} alt="" fetchPriority="high" onError={onPhotoError} />}
         <div className="article-width">
           {!preview && <a className="article-back" href="/blog"><ArrowLeft size={18} /> All articles</a>}
           <div className="article-category">{blog.category}</div>
@@ -71,13 +79,10 @@ export function Article({ blog, preview = false }) {
         </div>
         <div className="article-body">
           <Markdown components={markdownComponents}>{blog.content || blog.description}</Markdown>
-          {photos.map((photo, index) => <img key={index} src={photo} alt="" loading="lazy" />)}
+          {photos.map(photo => <img key={photo} src={photo} alt="" loading="lazy" onError={onPhotoError} />)}
         </div>
         {!preview && <div className="article-end">
           <a className="article-back" href="/blog"><ArrowLeft size={18} /> All articles</a>
-          {/^https:\/\/tracesrilanka\.lk\/posts\//.test(blog.sourceUrl) && (
-            <a href={blog.sourceUrl} target="_blank" rel="noopener noreferrer">Original article <ArrowUpRight size={18} /></a>
-          )}
         </div>}
       </div>
     </article>

@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, searchForWorkspaceRoot } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -62,6 +63,14 @@ export default defineConfig(({ mode }) => {
         },
         '/uploads': {
           target: backendTarget,
+          // Match production: serve bundled event photos even if the API has lost its local uploads.
+          bypass(req) {
+            const pathname = req.url.split('?')[0];
+            if (/^\/uploads\/[\w-]+\.(?:jpe?g|png|webp)$/i.test(pathname) &&
+                existsSync(new URL(`./public${pathname}`, import.meta.url))) {
+              return req.url;
+            }
+          },
           changeOrigin: true,
           secure: false,
         },

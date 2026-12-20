@@ -1,9 +1,10 @@
 import React from 'react';
 import { ArrowRight, Clock, Images } from 'lucide-react';
-import { articleHref, DEFAULT_BLOG_FALLBACK_IMAGE, formatBlogCategory, formatBlogDate, formatBlogTime } from '../data/blogData';
+import { articleHref, formatBlogCategory, formatBlogDate, formatBlogTime } from '../data/blogData';
+import { useBlogPhotos } from './useBlogPhotos';
 
 export default function ArticleCard({ blog }) {
-  const images = Array.isArray(blog.images) && blog.images.length > 0 ? blog.images : [DEFAULT_BLOG_FALLBACK_IMAGE];
+  const { photos: images, onPhotoError } = useBlogPhotos(blog.images);
   const coverImage = images[0];
   const formattedDate = formatBlogDate(blog.publishedDate);
   const formattedTime = formatBlogTime(blog.publishedTime);
@@ -14,16 +15,12 @@ export default function ArticleCard({ blog }) {
       className="group bg-white rounded-2xl border border-trace-line/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col cursor-pointer"
     >
       {/* Top Image */}
-      <div className="relative h-48 sm:h-52 bg-trace-surface overflow-hidden">
+      {coverImage && <div className="relative h-48 sm:h-52 bg-trace-surface overflow-hidden">
         <img
           src={coverImage}
           alt={blog.title}
           loading="lazy"
-          onError={(e) => {
-            if (e.currentTarget.src !== window.location.origin + DEFAULT_BLOG_FALLBACK_IMAGE) {
-              e.currentTarget.src = DEFAULT_BLOG_FALLBACK_IMAGE;
-            }
-          }}
+          onError={onPhotoError}
           className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
         />
         {images.length > 1 && (
@@ -32,7 +29,7 @@ export default function ArticleCard({ blog }) {
             {images.length} Photos
           </span>
         )}
-      </div>
+      </div>}
 
       {/* Body */}
       <div className="p-5 flex-1 flex flex-col justify-between gap-4">

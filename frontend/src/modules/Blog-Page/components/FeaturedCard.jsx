@@ -1,11 +1,12 @@
 import React from 'react';
 import { ArrowRight, Calendar, Clock, Images, MapPin } from 'lucide-react';
-import { articleHref, DEFAULT_BLOG_FALLBACK_IMAGE, formatBlogCategory, formatBlogDate, formatBlogTime } from '../data/blogData';
+import { articleHref, formatBlogCategory, formatBlogDate, formatBlogTime } from '../data/blogData';
+import { useBlogPhotos } from './useBlogPhotos';
 
 export default function FeaturedCard({ blog }) {
+  const { photos: images, onPhotoError } = useBlogPhotos(blog?.images);
   if (!blog) return null;
 
-  const images = Array.isArray(blog.images) && blog.images.length > 0 ? blog.images : [DEFAULT_BLOG_FALLBACK_IMAGE];
   const coverImage = images[0];
   const formattedDate = formatBlogDate(blog.publishedDate);
   const formattedTime = formatBlogTime(blog.publishedTime);
@@ -17,15 +18,11 @@ export default function FeaturedCard({ blog }) {
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
         {/* Left Image */}
-        <div className="lg:col-span-7 relative bg-trace-surface min-h-[240px] sm:min-h-[300px] lg:min-h-[360px] overflow-hidden">
+        {coverImage && <div className="lg:col-span-7 relative bg-trace-surface min-h-[240px] sm:min-h-[300px] lg:min-h-[360px] overflow-hidden">
           <img
             src={coverImage}
             alt={blog.title}
-            onError={(e) => {
-              if (e.currentTarget.src !== window.location.origin + DEFAULT_BLOG_FALLBACK_IMAGE) {
-                e.currentTarget.src = DEFAULT_BLOG_FALLBACK_IMAGE;
-              }
-            }}
+            onError={onPhotoError}
             className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
           />
           {images.length > 1 && (
@@ -34,10 +31,10 @@ export default function FeaturedCard({ blog }) {
               {images.length} Photos
             </span>
           )}
-        </div>
+        </div>}
 
         {/* Right Content */}
-        <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <div className={`${coverImage ? 'lg:col-span-5' : 'lg:col-span-12'} p-6 sm:p-8 flex flex-col justify-between gap-6`}>
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">

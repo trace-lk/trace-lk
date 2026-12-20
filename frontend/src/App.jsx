@@ -38,7 +38,7 @@ const getActiveModule = (pathname) => {
   if (clean === '/innovation-academy' || clean.startsWith('/innovation-academy/')) {
     return 'academy';
   }
-  if (clean === '/projects' || clean.startsWith('/projects/')) {
+  if (clean === '/projects' || clean.startsWith('/projects/') || /^\/our-rnd-fund\/?$/.test(clean)) {
     return 'projects';
   }
   if (clean === '/about' || clean.startsWith('/about/') || clean === '/about-us' || clean.startsWith('/about-us/')) {
