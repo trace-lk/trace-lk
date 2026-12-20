@@ -4,28 +4,23 @@ import { toast } from '../../context/ToastContext';
 import {
   Download,
   Search,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Filter,
   Check,
-  AlertCircle,
-  FileSpreadsheet,
   Trash2,
 } from 'lucide-react';
 
 export default function AdminRegistrations() {
   const [registrations, setRegistrations] = useState([]);
-  const [programs, setPrograms] = useState([]);
+  const [_programs, setPrograms] = useState([]);
   const [selectedProgram, setSelectedProgram] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [actionMsg, setActionMsg] = useState('');
+  const [_loading, setLoading] = useState(true);
+  const [_actionMsg, _setActionMsg] = useState('');
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
 
   useEffect(() => {
     fetchRegistrations();
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedProgram, selectedStatus]);
 
   const fetchRegistrations = async () => {

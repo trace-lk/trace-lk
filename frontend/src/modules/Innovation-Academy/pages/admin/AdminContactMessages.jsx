@@ -2,13 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { contactService } from '../../services/api';
 import { toast } from '../../context/ToastContext';
 import {
-  Mail,
-  CheckCircle2,
-  Clock,
   MessageSquare,
-  Save,
   X,
-  Reply,
   Trash2,
   Shield,
   User,
@@ -209,7 +204,7 @@ export default function AdminContactMessages() {
       } else {
         toast.error(res.message || 'Failed to update message');
       }
-    } catch (err) {
+    } catch {
       toast.error('Failed to update message');
     } finally {
       setSubmittingReply(false);

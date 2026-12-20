@@ -21,6 +21,8 @@ export default function FeaturedCard({ blog }) {
           <img
             src={coverImage}
             alt={blog.title}
+            fetchPriority="high"
+            decoding="async"
             onError={(e) => {
               if (e.currentTarget.src !== window.location.origin + DEFAULT_BLOG_FALLBACK_IMAGE) {
                 e.currentTarget.src = DEFAULT_BLOG_FALLBACK_IMAGE;

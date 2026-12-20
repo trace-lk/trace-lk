@@ -14,12 +14,8 @@ import {
   Video,
   ArrowRight,
   Search,
-  Filter,
-  Sparkles,
   BookOpen,
-  CheckCircle2,
-  ExternalLink,
-} from 'lucide-react';
+  } from 'lucide-react';
 
 export default function WorkshopsPage() {
   const [workshops, setWorkshops] = useState(() => {

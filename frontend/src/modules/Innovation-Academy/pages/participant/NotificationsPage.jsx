@@ -6,7 +6,6 @@ import { toast } from '../../context/ToastContext';
 import {
   Bell,
   CheckCircle2,
-  Clock,
   Shield,
   Info,
   AlertTriangle,
@@ -15,8 +14,7 @@ import {
   X,
   User,
   CornerDownRight,
-  MessageSquare,
-} from 'lucide-react';
+  } from 'lucide-react';
 
 export default function NotificationsPage() {
   const { user } = useAuth();
@@ -65,6 +63,7 @@ export default function NotificationsPage() {
 
   useEffect(() => {
     fetchData();
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Scroll to bottom of message thread when conversation updates
@@ -90,7 +89,7 @@ export default function NotificationsPage() {
     for (const n of unreadList) {
       try {
         await userService.markNotificationRead(n._id || n.id);
-      } catch (err) {}
+      } catch {}
     }
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
     toast.success('All notifications marked as read.');
@@ -157,7 +156,7 @@ export default function NotificationsPage() {
     setSendingReply(true);
 
     try {
-      const res = await contactService.replyMessage(threadId, newReplyText, {
+      const _res = await contactService.replyMessage(threadId, newReplyText, {
         subject: selectedThread.subject || 'Inquiry Follow-up',
         programOfInterest: selectedThread.programOfInterest || '',
         name: user?.name || selectedThread.name || 'Participant',

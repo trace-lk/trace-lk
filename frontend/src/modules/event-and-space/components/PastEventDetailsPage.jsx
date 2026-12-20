@@ -3,6 +3,7 @@ import { cachedFetchJson } from '../../../common/apiCache';
 import FormattedText from './FormattedText';
 import { getEventSeriesCategory } from '../utils/eventUtils';
 
+// oxlint-disable-next-line react/only-export-components
 export const getPhotoUrl = (item) => {
   if (!item) return '';
   if (typeof item === 'string' && item.trim()) return item.trim();
@@ -33,7 +34,7 @@ export default function PastEventDetailsPage({
           if (found) return found;
         }
       }
-    } catch (e) {}
+    } catch {}
     return null;
   });
   const [loadingEvent, setLoadingEvent] = useState(() => !initialEvent && !activeEvent);
@@ -66,7 +67,7 @@ export default function PastEventDetailsPage({
             setLoadingEvent(false);
           }
         }
-      } catch (e) {}
+      } catch {}
 
       // Silent background fetch to guarantee latest updates
       cachedFetchJson(`/api/events/${eventId}`, { ttlMs: 60000 })
@@ -117,7 +118,7 @@ export default function PastEventDetailsPage({
             handleUpdate(msg.data.detail);
           }
         };
-      } catch (err) {}
+      } catch {}
     }
 
     const handleStorage = (e) => {
@@ -125,7 +126,7 @@ export default function PastEventDetailsPage({
         try {
           const parsed = JSON.parse(e.newValue);
           if (parsed?.detail) handleUpdate(parsed.detail);
-        } catch (err) {}
+        } catch {}
       }
     };
     window.addEventListener('storage', handleStorage);
@@ -188,7 +189,7 @@ export default function PastEventDetailsPage({
     ? validPhotos
     : (getPhotoUrl(pastEvent.coverImage) ? [pastEvent.coverImage] : []);
 
-  const handleCopyShareLink = () => {
+  const _handleCopyShareLink = () => {
     navigator.clipboard.writeText(window.location.href);
     if (showToast) showToast('Event archive link copied to clipboard!', 'success');
   };
@@ -306,7 +307,7 @@ export default function PastEventDetailsPage({
                     try {
                       const d = new Date(pastEvent.date);
                       return isNaN(d.getTime()) ? 'Past Event' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-                    } catch (e) { return 'Past Event'; }
+                    } catch { return 'Past Event'; }
                   })() : 'Past Event'}
                 </span>
               </div>

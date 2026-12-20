@@ -58,6 +58,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    authService.logout().catch(() => {});
     setUser(null);
     setToken(null);
     localStorage.removeItem('trace_token');
@@ -120,6 +121,7 @@ export const AuthProvider = ({ children }) => {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
+// oxlint-disable-next-line react/only-export-components
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {

@@ -2,7 +2,11 @@ const path = require("path");
 const { loadSharedEnv } = require("./common/env");
 loadSharedEnv();
 
+const { randomUUID } = require("node:crypto");
 const logger = require("./common/logger");
+const { initErrorTracker, captureException } = require("./common/errorTracker");
+
+initErrorTracker();
 
 process.on("unhandledRejection", (reason) => {
   logger.error({ err: reason }, "Unhandled Promise Rejection");
@@ -40,6 +44,19 @@ const app = express();
 // Trust reverse proxy headers (Render, Vercel, Cloudflare, AWS ALB) for accurate client IP identification in express-rate-limit
 app.set("trust proxy", 1);
 
+// Attach per-request correlation ID for structured log tracing
+app.use((req, res, next) => {
+  const incoming = req.headers["x-request-id"];
+  const requestId =
+    typeof incoming === "string" && /^[a-zA-Z0-9._-]{4,64}$/.test(incoming)
+      ? incoming
+      : randomUUID();
+  req.id = requestId;
+  req.log = logger.child({ requestId });
+  res.setHeader("X-Request-Id", requestId);
+  next();
+});
+
 // High Performance Gzip / Brotli response compression
 app.use(compression());
 
@@ -49,19 +66,36 @@ const EXTRA_ALLOWED_ORIGINS = (process.env.CORS_ORIGINS || "")
   .map((o) => o.trim())
   .filter(Boolean);
 
+const ALLOWED_EXACT_ORIGINS = new Set([
+  "https://www.traceprojects.org.lk",
+  "https://traceprojects.org.lk",
+  "https://www.trace.lk",
+  "https://trace.lk",
+  "https://www.tracesrilanka.lk",
+  "https://tracesrilanka.lk",
+  ...EXTRA_ALLOWED_ORIGINS,
+]);
+
 const isAllowedOrigin = (origin) => {
   if (!origin) return true; // Same-origin, server-to-server, or health probes
-  if (
-    /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) ||
-    origin === "https://www.traceprojects.org.lk" ||
-    origin === "https://traceprojects.org.lk" ||
-    origin.endsWith(".traceprojects.org.lk") ||
-    origin.endsWith(".trace.lk") ||
-    origin.endsWith(".tracesrilanka.lk") ||
-    origin.endsWith(".vercel.app") ||
-    EXTRA_ALLOWED_ORIGINS.includes(origin)
-  ) {
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
     return true;
+  }
+  if (ALLOWED_EXACT_ORIGINS.has(origin)) {
+    return true;
+  }
+  try {
+    const parsed = new URL(origin);
+    if (
+      parsed.protocol === "https:" &&
+      (parsed.hostname.endsWith(".traceprojects.org.lk") ||
+        parsed.hostname.endsWith(".trace.lk") ||
+        parsed.hostname.endsWith(".tracesrilanka.lk"))
+    ) {
+      return true;
+    }
+  } catch {
+    return false;
   }
   return false;
 };
@@ -110,7 +144,9 @@ app.use(
       if (isAllowedOrigin(origin)) {
         return callback(null, true);
       }
-      return callback(new Error("Not allowed"));
+      const err = new Error("Not allowed by CORS");
+      err.status = 403;
+      return callback(err);
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
@@ -131,7 +167,6 @@ const globalApiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 2000,
   skip: (req) =>
-    Boolean(req.headers.authorization) ||
     req.ip === "127.0.0.1" ||
     req.ip === "::1" ||
     req.ip === "::ffff:127.0.0.1",
@@ -309,6 +344,8 @@ const setUploadCorsHeaders = (req, res, next) => {
     res.setHeader("Vary", "Origin");
   }
   res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
   next();
 };
 
@@ -363,11 +400,16 @@ app.use((req, res) => {
 
 // Central Express error handler
 app.use((err, req, res, next) => {
-  logger.error({ err, method: req.method, path: req.originalUrl }, "Unhandled Express error");
-  if (res.headersSent) return next(err);
   const status = err.status || err.statusCode || 500;
+  const log = req.log || logger;
+  log.error({ err, requestId: req.id, method: req.method, path: req.originalUrl, status }, "Unhandled Express error");
+  if (status >= 500) {
+    captureException(err, { requestId: req.id, method: req.method, path: req.originalUrl });
+  }
+  if (res.headersSent) return next(err);
   res.status(status).json({
     success: false,
+    requestId: req.id,
     message:
       status >= 500 && process.env.NODE_ENV === "production"
         ? "Internal server error"
@@ -375,27 +417,10 @@ app.use((err, req, res, next) => {
   });
 });
 
-const PORT = process.env.EVENTS_PORT || process.env.PORT || 5000;
-
-// Start server locally when not running inside Vercel serverless runtime
-if (!process.env.VERCEL) {
-  const server = app.listen(PORT, () => logger.info({ port: PORT }, `Server running on port ${PORT}`));
-  server.timeout = 300000; // 5 minutes timeout
-  server.keepAliveTimeout = 65000;
-  connectDB().catch((err) => logger.warn({ err: err.message }, "MongoDB initial connection error"));
-
-  // Automatic 5-minute self-ping on Render free tier to prevent cold-start spin-down
-  const keepAliveUrl =
-    process.env.KEEP_ALIVE_URL ||
-    (process.env.RENDER_EXTERNAL_URL ? `${process.env.RENDER_EXTERNAL_URL.replace(/\/$/, "")}/health` : null);
-  if (keepAliveUrl) {
-    const pingTimer = setInterval(() => {
-      fetch(keepAliveUrl).catch(() => {});
-    }, 5 * 60 * 1000);
-    if (typeof pingTimer.unref === "function") {
-      pingTimer.unref();
-    }
-  }
-}
-
+app.connectDB = connectDB;
 module.exports = app;
+
+// Preserve backward compatibility when started directly via `node app.js` (e.g. Render)
+if (require.main === module && !process.env.VERCEL) {
+  require("./server").startServer(app);
+}

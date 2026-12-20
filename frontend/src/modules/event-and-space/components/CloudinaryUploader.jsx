@@ -75,7 +75,7 @@ export default function CloudinaryUploader({
         } else {
           setErrorMsg(result.message || `Upload failed with status code ${xhr.status}.`);
         }
-      } catch (parseErr) {
+      } catch {
         setErrorMsg(`Server returned non-JSON response (Status ${xhr.status}).`);
       }
     };

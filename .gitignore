@@ -5,11 +5,13 @@ node_modules/
 # Build outputs
 dist/
 **/dist/
+frontend/dist/
 
 # Environment variables & secrets
 .env
 .env.*
 !.env.example
+!**/.env.example
 *.env
 
 # Logs
@@ -25,6 +27,7 @@ pnpm-debug.log*
 Thumbs.db
 
 # User uploads & media files
+uploads/
 backend/public/uploads/
 backend/uploads/
 # Ignore heavy video & new local upload files in frontend/public/uploads
@@ -34,4 +37,7 @@ frontend/public/uploads/*.mov
 frontend/public/uploads/*.avi
 frontend/public/uploads/*.mkv
 frontend/public/uploads/*.webm
+
+# Runtime cache / backup files
+backend/modules/event-and-space/data/events_backup.json
 

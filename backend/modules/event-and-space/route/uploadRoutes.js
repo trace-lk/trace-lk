@@ -1,7 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const { upload } = require('../../../common/cloudinary');
-const { protect } = require('../middleware/authMiddleware');
+const { protect, authorize } = require('../../../common/middleware/authMiddleware');
+const { safeErrorDetail } = require('../../../common/securityUtils');
 const logger = require('../../../common/logger');
 const path = require('path');
 
@@ -52,8 +53,8 @@ const resolveUploadedFile = (file) => {
     };
 };
 
-// POST /api/upload - Single Image File (Authenticated users only)
-router.post('/', protect, handleSingleUpload, (req, res) => {
+// POST /api/upload - Single Image File (Admin users only)
+router.post('/', protect, authorize('admin', 'super_admin', 'branch_admin'), handleSingleUpload, (req, res) => {
     try {
         if (!req.file) {
             return res.status(400).json({ success: false, message: 'No image file provided' });
@@ -72,12 +73,12 @@ router.post('/', protect, handleSingleUpload, (req, res) => {
             },
         });
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Upload failed', error: error.message });
+        res.status(500).json({ success: false, message: 'Upload failed', error: safeErrorDetail(error) });
     }
 });
 
-// POST /api/upload/gallery - Multiple Image Files Upload (Authenticated users only)
-router.post('/gallery', protect, handleArrayUpload, (req, res) => {
+// POST /api/upload/gallery - Multiple Image Files Upload (Admin users only)
+router.post('/gallery', protect, authorize('admin', 'super_admin', 'branch_admin'), handleArrayUpload, (req, res) => {
     try {
         const uploadedFiles = (req.files || []).map(resolveUploadedFile);
 
@@ -87,7 +88,7 @@ router.post('/gallery', protect, handleArrayUpload, (req, res) => {
             data: uploadedFiles,
         });
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Gallery upload failed', error: error.message });
+        res.status(500).json({ success: false, message: 'Gallery upload failed', error: safeErrorDetail(error) });
     }
 });
 

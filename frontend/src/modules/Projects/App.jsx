@@ -13,7 +13,7 @@ export function App() {
           <Routes>
             <Route path="/projects" element={<Home />} />
             <Route path="/projects/:slug" element={<ProjectPage />} />
-            <Route path="*" element={<Navigate to="/projects" replace />} />
+            <Route path="/projects/*" element={<Navigate to="/projects" replace />} />
           </Routes>
 
         </div>

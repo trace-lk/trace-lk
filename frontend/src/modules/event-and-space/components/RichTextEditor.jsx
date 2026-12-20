@@ -1,4 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react';
+import DOMPurify from 'dompurify';
 
 const EMOJI_LIST = ['😀', '😂', '😍', '🎉', '🚀', '🔥', '💡', '✨', '🎯', '📌', '📅', '👍', '❤️', '💼', '🏆', '⭐'];
 const FONT_SIZES = [12, 14, 16, 18, 20, 24, 28, 32, 36, 48];
@@ -20,11 +21,18 @@ export default function RichTextEditor({
   const [currentFontSize, setCurrentFontSize] = useState(16);
   const [linkUrl, setLinkUrl] = useState('');
 
-  // Sync value from props to editor innerHTML
+  const sanitizeRichHtml = (rawHtml) =>
+    DOMPurify.sanitize(rawHtml || '', {
+      USE_PROFILES: { html: true },
+      FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'form'],
+      FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onfocus'],
+    });
+
+  // Sync value from props to editor innerHTML (sanitized with DOMPurify to prevent DOM XSS)
   useEffect(() => {
     if (editorRef.current) {
       const currentHtml = editorRef.current.innerHTML;
-      const targetHtml = value || '';
+      const targetHtml = sanitizeRichHtml(value);
       if (currentHtml !== targetHtml) {
         editorRef.current.innerHTML = targetHtml;
       }
@@ -126,11 +134,13 @@ export default function RichTextEditor({
 
   const handleAddLink = (e) => {
     if (e) e.preventDefault();
-    if (linkUrl.trim()) {
-      executeCommand('createLink', null, linkUrl.trim());
-      setLinkUrl('');
-      setShowLinkModal(false);
-    }
+    const rawUrl = linkUrl.trim();
+    if (!rawUrl) return;
+    const isSafeProtocol = /^(https?:\/\/|mailto:|\/)/i.test(rawUrl);
+    if (!isSafeProtocol) return;
+    executeCommand('createLink', null, rawUrl);
+    setLinkUrl('');
+    setShowLinkModal(false);
   };
 
   const handleSlashItemClick = (type, e) => {
@@ -172,12 +182,12 @@ export default function RichTextEditor({
         .replace(/<\/?[a-z0-9]+:[\s\S]*?>/gi, '');
 
       if (cleaned.trim()) {
-        document.execCommand('insertHTML', false, cleaned);
+        document.execCommand('insertHTML', false, sanitizeRichHtml(cleaned));
       } else if (textData) {
         document.execCommand('insertText', false, textData);
       }
     } else if (htmlData && htmlData.trim()) {
-      document.execCommand('insertHTML', false, htmlData);
+      document.execCommand('insertHTML', false, sanitizeRichHtml(htmlData));
     } else if (textData) {
       document.execCommand('insertText', false, textData);
     }

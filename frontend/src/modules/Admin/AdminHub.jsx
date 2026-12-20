@@ -10,7 +10,7 @@ import '../event-and-space/index.css';
 import './index.css';
 
 const EventDashboard = lazy(() => import('../event-and-space/components/AdminDashboardPage'));
-const BlogManager = lazy(() => import('../event-and-space/components/admin/AdminBlogTab'));
+const BlogManager = lazy(() => import('../Blog-Page/admin/AdminBlogTab'));
 const ContactMessages = lazy(() => import('../Innovation-Academy/pages/admin/AdminContactMessages'));
 const AcademyLayout = lazy(() => import('../Innovation-Academy/components/admin/AdminLayout'));
 const AcademyDashboard = lazy(() => import('../Innovation-Academy/pages/admin/AdminDashboard'));

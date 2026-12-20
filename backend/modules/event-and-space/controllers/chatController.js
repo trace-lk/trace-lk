@@ -4,6 +4,7 @@ const Registration = require("../model/Registration");
 const { getEventsCache } = require("./eventController");
 const { getVenuesCache } = require("./venueController");
 const logger = require("../../../common/logger");
+const { escapeRegex } = require("../../../common/securityUtils");
 
 /**
  * Helper to call Google Gemini API if GEMINI_API_KEY is defined in environment.
@@ -43,20 +44,31 @@ Instructions:
 
     contents.push({ role: "user", parts: [{ text: userPrompt }] });
 
-    const modelsToTry = ["gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-3.8-flash"];
+    const configuredModels = (process.env.GEMINI_MODELS || "")
+      .split(",")
+      .map((m) => m.trim())
+      .filter(Boolean);
+    const modelsToTry =
+      configuredModels.length > 0
+        ? configuredModels
+        : ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash"];
+
     for (const modelName of modelsToTry) {
       try {
         const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`,
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ 
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey,
+            },
+            body: JSON.stringify({
               systemInstruction: {
                 role: "system",
-                parts: [{ text: systemPromptText }]
+                parts: [{ text: systemPromptText }],
               },
-              contents 
+              contents,
             }),
           }
         );
@@ -191,21 +203,24 @@ async function generateSmartFallbackResponse(userPrompt, upcomingEvents, allEven
     };
   }
 
-  // 6. Direct Database Regex Search on Event Collection
+  // 6. Direct Database Regex Search on Event Collection (regex-escaped to prevent ReDoS/injection)
   try {
-    const searchMatches = await Event.find({
-      $and: [
-        { status: { $ne: "draft" } },
-        {
-          $or: [
-            { title: { $regex: query, $options: "i" } },
-            { description: { $regex: query, $options: "i" } },
-            { category: { $regex: query, $options: "i" } },
-            { location: { $regex: query, $options: "i" } },
+    const safeRegexQuery = escapeRegex(query, 100);
+    const searchMatches = safeRegexQuery
+      ? await Event.find({
+          $and: [
+            { status: { $ne: "draft" } },
+            {
+              $or: [
+                { title: { $regex: safeRegexQuery, $options: "i" } },
+                { description: { $regex: safeRegexQuery, $options: "i" } },
+                { category: { $regex: safeRegexQuery, $options: "i" } },
+                { location: { $regex: safeRegexQuery, $options: "i" } },
+              ],
+            },
           ],
-        },
-      ],
-    }).limit(5).lean();
+        }).limit(5).lean()
+      : [];
 
     if (searchMatches && searchMatches.length > 0) {
       const matchStr = searchMatches
@@ -236,6 +251,9 @@ const handleChatMessage = async (req, res) => {
 
     if (!message || typeof message !== "string" || message.trim().length === 0) {
       return res.status(400).json({ success: false, message: "Message text is required." });
+    }
+    if (message.length > 2000) {
+      return res.status(400).json({ success: false, message: "Message must be 2,000 characters or fewer." });
     }
 
     // Query real-time cached & database data

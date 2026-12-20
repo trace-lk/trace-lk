@@ -12,8 +12,6 @@ import {
 import { getDefaultProgramBySlug, isMasterclassProgram, MASTERCLASS_ACTIVITIES } from '../data/defaultPrograms';
 import { formatImageUrl, handleImageError } from '../utils/imageUrl';
 import {
-  Brain,
-  Rocket,
   CheckCircle2,
   Calendar,
   Clock,
@@ -23,13 +21,11 @@ import {
   ShieldAlert,
   Sparkles,
   Award,
-  Video,
   Lock,
   Check,
   Send,
   AlertCircle,
-  HelpCircle,
-} from 'lucide-react';
+  } from 'lucide-react';
 
 export default function ProgramDetailPage() {
   const { slug } = useParams();
@@ -111,7 +107,7 @@ export default function ProgramDetailPage() {
             setIsEnrolled(true);
             setExistingRef(res.registration?.referenceNumber || '');
           }
-        } catch (err) {
+        } catch {
           // ignore error
         }
       }

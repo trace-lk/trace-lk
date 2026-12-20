@@ -4,19 +4,12 @@ import { userService, registrationService } from '../../services/api';
 import { toast } from '../../context/ToastContext';
 import {
   Download,
-  PersonStanding,
   Calendar,
-  Clock,
-  ArrowRight,
   CheckCircle2,
-  AlertCircle,
-  Building,
   TrendingUp,
-  UserPlus,
   Eye,
   X,
   Mail,
-  FileSpreadsheet,
   Check,
   Users,
   UserCheck,
@@ -39,8 +32,8 @@ export default function AdminDashboard() {
     upcomingWorkshopList: [],
   });
 
-  const [loading, setLoading] = useState(true);
-  const [exportOpen, setExportOpen] = useState(false);
+  const [_loading, setLoading] = useState(true);
+  const [_exportOpen, setExportOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedCandidate, setSelectedCandidate] = useState({
     name: 'Kavindu Senanayake',
@@ -82,7 +75,7 @@ export default function AdminDashboard() {
     if (selectedCandidate.id) {
       try {
         await registrationService.updateStatus(selectedCandidate.id, 'Approved');
-      } catch (e) {
+      } catch {
         // ignore
       }
     }

@@ -113,7 +113,7 @@ export default function PastEventsSection({
           if (localStr === selectedDate || isoStr === selectedDate) {
             matched = true;
           }
-        } catch (e) {
+        } catch {
           // ignore
         }
         if (!matched) return false;
@@ -160,7 +160,7 @@ export default function PastEventsSection({
       const day = String(d.getDate()).padStart(2, '0');
       const year = d.getFullYear();
       return `${month} ${day}, ${year}${timeStr ? ` • ${timeStr}` : ''}`;
-    } catch (e) {
+    } catch {
       return timeStr || 'Completed';
     }
   };
@@ -518,7 +518,7 @@ export default function PastEventsSection({
   // ----------------------------------------------------
   // HOME PAGE FEATURED SHOWCASE SECTION VIEW
   // ----------------------------------------------------
-  const handleNavigateToPastEvents = (seriesId = 'all') => {
+  const handleNavigateToPastEvents = (_seriesId = 'all') => {
     if (setActiveTab) {
       setActiveTab('past');
       window.scrollTo({ top: 0, behavior: 'smooth' });

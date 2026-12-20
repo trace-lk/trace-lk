@@ -18,7 +18,7 @@ const {
   resetPassword,
   changePassword,
 } = require("../controllers/authController");
-const { protect, authorize } = require("../middleware/authMiddleware");
+const { protect, authorize } = require("../../../common/middleware/authMiddleware");
 
 // Rate limiting for auth endpoints (prevents brute-force attacks)
 const authLimiter = rateLimit({
@@ -27,6 +27,7 @@ const authLimiter = rateLimit({
   message: { success: false, message: "Too many login attempts from this IP, please try again after 15 minutes." },
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { xForwardedForHeader: false, forwardedHeader: false },
 });
 
 // POST /api/auth/signup
@@ -38,8 +39,8 @@ router.post("/login", authLimiter, loginUser);
 // POST /api/auth/refresh (Exchange refresh token for new access token)
 router.post("/refresh", authLimiter, refreshTokenUser);
 
-// POST /api/auth/logout (Revoke active tokens)
-router.post("/logout", protect, logoutUser);
+// POST /api/auth/logout (Revoke active tokens and clear auth cookies)
+router.post("/logout", logoutUser);
 
 // POST /api/auth/forgot-password (Request reset code)
 router.post("/forgot-password", authLimiter, forgotPassword);
@@ -68,8 +69,8 @@ router.put("/change-password", protect, changePassword);
 // GET /api/auth/users (All registered users - Admin only)
 router.get("/users", protect, authorize("admin", "super_admin", "branch_admin"), getAllUsers);
 
-// PUT /api/auth/users/:id (Update admin user details - Admin only)
-router.put("/users/:id", protect, authorize("admin", "super_admin", "branch_admin"), updateUserAdminDetails);
+// PUT /api/auth/users/:id (Update admin user details - Admin / Super Admin only)
+router.put("/users/:id", protect, authorize("admin", "super_admin"), updateUserAdminDetails);
 
 // DELETE /api/auth/users/:id (Admin only)
 router.delete("/users/:id", protect, authorize("admin", "super_admin"), deleteUser);

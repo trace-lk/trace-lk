@@ -1,17 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { notifyEventUpdated, notifyVenueUpdated, optimizeImageUrl, DEFAULT_EVENT_BANNER, PRESET_BRANCHES, getSpaceTypes, getSpaceTypeIcon, AVAILABLE_SPACE_TYPES, isWesternSpace } from '../utils/eventUtils';
+import { notifyEventUpdated, PRESET_BRANCHES, getSpaceTypes, isWesternSpace } from '../utils/eventUtils';
 import { cachedFetchJson } from '../../../common/apiCache';
 
 const EditEventModal = React.lazy(() => import('./modals/EditEventModal'));
 const AddVenueModal = React.lazy(() => import('./modals/AddVenueModal'));
 const CreateEventPage = React.lazy(() => import('./CreateEventPage'));
-const CloudinaryUploader = React.lazy(() => import('./CloudinaryUploader'));
+const _CloudinaryUploader = React.lazy(() => import('./CloudinaryUploader'));
 const AdminHeroTab = React.lazy(() => import('./admin/AdminHeroTab'));
 const AdminRegistrationsTab = React.lazy(() => import('./admin/AdminRegistrationsTab'));
 const AdminUsersTab = React.lazy(() => import('./admin/AdminUsersTab'));
 const AdminVenuesTab = React.lazy(() => import('./admin/AdminVenuesTab'));
 const AdminInquiriesTab = React.lazy(() => import('./admin/AdminInquiriesTab'));
 const AdminUserModals = React.lazy(() => import('./admin/AdminUserModals'));
+const AdminManageEventsTab = React.lazy(() => import('./admin/AdminManageEventsTab'));
+const AdminOverviewTab = React.lazy(() => import('./admin/AdminOverviewTab'));
 
 export default function AdminDashboardPage({
   currentUser,
@@ -24,17 +26,17 @@ export default function AdminDashboardPage({
     try {
       const cached = sessionStorage.getItem('eventhub_admin_cached_events') || sessionStorage.getItem('eventhub_cached_events');
       return cached ? JSON.parse(cached) : [];
-    } catch (e) {
+    } catch {
       return [];
     }
   });
   const [registrations, setRegistrations] = useState([]);
   const [refreshingRegistrations, setRefreshingRegistrations] = useState(false);
-  const [loading, setLoading] = useState(() => {
+  const [_loading, setLoading] = useState(() => {
     try {
       const hasEvents = sessionStorage.getItem('eventhub_admin_cached_events') || sessionStorage.getItem('eventhub_cached_events');
       return !hasEvents;
-    } catch (e) {
+    } catch {
       return true;
     }
   });
@@ -68,7 +70,7 @@ export default function AdminDashboardPage({
         return parsed;
       }
       return DEFAULT_HERO_SETTINGS;
-    } catch (e) {
+    } catch {
       return DEFAULT_HERO_SETTINGS;
     }
   });
@@ -103,7 +105,7 @@ export default function AdminDashboardPage({
     permissions: ['manage_events', 'manage_registrations'],
     avatar: '',
   });
-  const [isCustomEditAdminBranch, setIsCustomEditAdminBranch] = useState(false);
+  const [_isCustomEditAdminBranch, _setIsCustomEditAdminBranch] = useState(false);
   const [savingAdminEdit, setSavingAdminEdit] = useState(false);
 
   const [branchAdminForm, setBranchAdminForm] = useState({
@@ -113,7 +115,7 @@ export default function AdminDashboardPage({
     branch: 'TRACE Expert City Colombo 10',
     permissions: ['manage_events', 'manage_registrations'],
   });
-  const [isCustomBranchAdmin, setIsCustomBranchAdmin] = useState(false);
+  const [_isCustomBranchAdmin, setIsCustomBranchAdmin] = useState(false);
   const [emailNotificationModalData, setEmailNotificationModalData] = useState(null);
   const [submittingBranchAdmin, setSubmittingBranchAdmin] = useState(false);
 
@@ -141,7 +143,7 @@ export default function AdminDashboardPage({
       } else {
         if (showToast) showToast(data.message || 'Failed to update admin details', 'error');
       }
-    } catch (err) {
+    } catch {
       if (showToast) showToast('Failed to connect to server', 'error');
     } finally {
       setSavingAdminEdit(false);
@@ -229,7 +231,7 @@ export default function AdminDashboardPage({
     try {
       const cached = sessionStorage.getItem('eventhub_cached_venues');
       return cached ? JSON.parse(cached) : [];
-    } catch (e) {
+    } catch {
       return [];
     }
   });
@@ -274,7 +276,7 @@ export default function AdminDashboardPage({
         try {
           sessionStorage.setItem('eventhub_admin_cached_events', JSON.stringify(data));
           sessionStorage.setItem('eventhub_cached_events', JSON.stringify(data));
-        } catch (e) { }
+        } catch { }
       }
 
       // 2. Registrations
@@ -290,7 +292,7 @@ export default function AdminDashboardPage({
           setVenues(data);
           try {
             sessionStorage.setItem('eventhub_cached_venues', JSON.stringify(data));
-          } catch (e) { }
+          } catch { }
         }
       }
 
@@ -311,7 +313,7 @@ export default function AdminDashboardPage({
         setHeroSettings(heroResult.value.data);
         try {
           localStorage.setItem('eventhub_hero_settings', JSON.stringify(heroResult.value.data));
-        } catch (e) { }
+        } catch { }
       }
     } catch (err) {
       console.error('Error loading admin dashboard data:', err);
@@ -389,6 +391,7 @@ export default function AdminDashboardPage({
     if (heroMockupSlideIndex >= heroPhotosList.length) {
       setHeroMockupSlideIndex(0);
     }
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [heroPhotosList.length]);
 
   // Upload multiple hero photos from computer (up to 10)
@@ -520,6 +523,7 @@ export default function AdminDashboardPage({
 
   useEffect(() => {
     fetchDashboardData(events.length > 0);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
   // Sync state when a registration is selected for the slide-over drawer
@@ -723,7 +727,7 @@ export default function AdminDashboardPage({
         ) {
           return false;
         }
-      } catch (e) {
+      } catch {
         // ignore date parse issues
       }
     }
@@ -816,9 +820,17 @@ export default function AdminDashboardPage({
       return;
     }
 
-    const eventName = regEventFilter === 'all' ? 'All Events' : regEventFilter;
-    const statusName = regStatusFilter === 'all' ? 'All Statuses' : regStatusFilter;
-    const reportDate = new Date().toLocaleString();
+    const escapeHtml = (value) =>
+      String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const eventName = escapeHtml(regEventFilter === 'all' ? 'All Events' : regEventFilter);
+    const statusName = escapeHtml(regStatusFilter === 'all' ? 'All Statuses' : regStatusFilter);
+    const reportDate = escapeHtml(new Date().toLocaleString());
     const confirmedCount = displayedRegistrations.filter((r) => (r.status || 'Confirmed') === 'Confirmed').length;
     const pendingCount = displayedRegistrations.filter((r) => r.status === 'Pending').length;
     const cancelledCount = displayedRegistrations.filter((r) => r.status === 'Cancelled').length;
@@ -828,10 +840,10 @@ export default function AdminDashboardPage({
         (r, idx) => `
         <tr>
           <td style="text-align:center;color:#64748b;font-weight:600;">${idx + 1}</td>
-          <td><strong>${r.name || 'Anonymous'}</strong></td>
-          <td style="color:#2563eb;">${r.email || '-'}</td>
-          <td>${r.contactNumber || '-'}</td>
-          <td><span style="font-weight:600;color:#0f172a;">${r.eventTitle || 'TRACE Event'}</span></td>
+          <td><strong>${escapeHtml(r.name || 'Anonymous')}</strong></td>
+          <td style="color:#2563eb;">${escapeHtml(r.email || '-')}</td>
+          <td>${escapeHtml(r.contactNumber || '-')}</td>
+          <td><span style="font-weight:600;color:#0f172a;">${escapeHtml(r.eventTitle || 'TRACE Event')}</span></td>
           <td style="text-align:center;">
             <span style="display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;${(r.status || 'Confirmed') === 'Confirmed'
             ? 'background:#dcfce7;color:#15803d;'
@@ -839,10 +851,10 @@ export default function AdminDashboardPage({
               ? 'background:#fef3c7;color:#b45309;'
               : 'background:#fee2e2;color:#b91c1c;'
           }">
-              ${r.status || 'Confirmed'}
+              ${escapeHtml(r.status || 'Confirmed')}
             </span>
           </td>
-          <td style="font-size:12px;color:#64748b;">${r.createdAt ? new Date(r.createdAt).toLocaleDateString() : 'N/A'}</td>
+          <td style="font-size:12px;color:#64748b;">${escapeHtml(r.createdAt ? new Date(r.createdAt).toLocaleDateString() : 'N/A')}</td>
         </tr>
       `
       )
@@ -992,7 +1004,7 @@ export default function AdminDashboardPage({
       } else {
         if (showToast) showToast(data.message || 'Failed to update status', 'error');
       }
-    } catch (err) {
+    } catch {
       if (showToast) showToast('Network error updating inquiry status', 'error');
     }
   };
@@ -1018,7 +1030,7 @@ export default function AdminDashboardPage({
       } else {
         if (showToast) showToast(data.message || 'Failed to delete inquiry', 'error');
       }
-    } catch (err) {
+    } catch {
       if (showToast) showToast('Network error deleting inquiry', 'error');
     }
   };
@@ -1464,599 +1476,48 @@ export default function AdminDashboardPage({
             </React.Suspense>
           ) : isEventsView ? (
             /* VIEW 3: MANAGE EVENTS VIEW */
-            <div className="manage-events-container">
-              <div className="admin-dashboard-title-row">
-                <div>
-                  <h1 className="admin-page-title">Manage Events</h1>
-                  <p style={{ fontSize: '0.95rem', color: '#64748b', marginTop: '0.2rem' }}>
-                    Overview and administration of all organizational events.
-                  </p>
-                </div>
-                <button
-                  className="btn-create-event-blue"
-                  onClick={() => setActiveMenu('create-event')}
-                >
-                  <i className="fa-solid fa-plus"></i> Create New Event
-                </button>
-              </div>
-
-              {/* Subtabs & Filter Toolbar */}
-              <div className="manage-events-toolbar">
-                <div className="manage-events-tabs">
-                  <button
-                    className={`tab-btn ${eventTab === 'all' ? 'active' : ''}`}
-                    onClick={() => setEventTab('all')}
-                  >
-                    All Events
-                  </button>
-                  <button
-                    className={`tab-btn ${eventTab === 'upcoming' ? 'active' : ''}`}
-                    onClick={() => setEventTab('upcoming')}
-                  >
-                    Upcoming
-                  </button>
-                  <button
-                    className={`tab-btn ${eventTab === 'past' ? 'active' : ''}`}
-                    onClick={() => setEventTab('past')}
-                  >
-                    Past
-                  </button>
-                </div>
-
-                <div className="manage-events-filters">
-                  <div className="filter-search-input">
-                    <i className="fa-solid fa-magnifying-glass"></i>
-                    <input
-                      type="text"
-                      placeholder="Search Events"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                  </div>
-
-                  <select
-                    className="filter-select-dropdown"
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                  >
-                    <option value="all">Status: All</option>
-                    <option value="upcoming">Upcoming</option>
-                    <option value="past">Past</option>
-                  </select>
-
-                  <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
-                    <input
-                      type="date"
-                      ref={dateInputRef}
-                      value={eventDateFilter}
-                      onChange={(e) => setEventDateFilter(e.target.value)}
-                      style={{
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        width: 0,
-                        height: 0,
-                        opacity: 0,
-                        pointerEvents: 'none',
-                        border: 'none',
-                        padding: 0,
-                        margin: 0,
-                      }}
-                    />
-                    <button
-                      className="filter-btn-outline"
-                      type="button"
-                      onClick={() => {
-                        try {
-                          if (dateInputRef.current && typeof dateInputRef.current.showPicker === 'function') {
-                            dateInputRef.current.showPicker();
-                          } else if (dateInputRef.current) {
-                            dateInputRef.current.focus();
-                          }
-                        } catch (err) {
-                          dateInputRef.current?.focus();
-                        }
-                      }}
-                      title={eventDateFilter ? 'Click to change date' : 'Filter by date'}
-                    >
-                      <i className="fa-regular fa-calendar"></i>
-                      <span>
-                        {eventDateFilter
-                          ? new Date(eventDateFilter + 'T00:00:00').toLocaleDateString('en-US', {
-                            month: 'short',
-                            day: 'numeric',
-                          })
-                          : 'Any Date'}
-                      </span>
-                      {eventDateFilter && (
-                        <span
-                          role="button"
-                          tabIndex={0}
-                          title="Clear date filter"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setEventDateFilter('');
-                          }}
-                          style={{
-                            marginLeft: '4px',
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            color: '#94a3b8',
-                            fontSize: '0.85rem',
-                          }}
-                          onMouseEnter={(e) => (e.currentTarget.style.color = '#ef4444')}
-                          onMouseLeave={(e) => (e.currentTarget.style.color = '#94a3b8')}
-                        >
-                          <i className="fa-solid fa-xmark"></i>
-                        </span>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Events Data Table Card */}
-              <div className="admin-card-panel" style={{ padding: 0, overflow: 'hidden' }}>
-                <div className="table-responsive-wrapper">
-                  <table className="admin-data-table">
-                    <thead>
-                      <tr>
-                        <th>EVENT</th>
-                        <th>DATE & TIME</th>
-                        <th>LOCATION</th>
-                        <th>REGISTRATIONS</th>
-                        <th>STATUS</th>
-                        <th>ACTIONS</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {displayedEvents.length === 0 ? (
-                        <tr>
-                          <td colSpan="6" style={{ textAlign: 'center', padding: '3rem', color: '#64748b' }}>
-                            No events found matching criteria.
-                          </td>
-                        </tr>
-                      ) : (
-                        displayedEvents.map((evt) => (
-                          <tr key={evt._id}>
-                            <td>
-                              <div className="event-table-cell">
-                                <img
-                                  src={
-                                    optimizeImageUrl(evt.coverImage, 300) ||
-                                    DEFAULT_EVENT_BANNER
-                                  }
-                                  alt={evt.title}
-                                  className="event-thumb"
-                                  loading="lazy"
-                                  onError={(e) => {
-                                    e.target.onerror = null;
-                                    e.target.src = DEFAULT_EVENT_BANNER;
-                                  }}
-                                  decoding="async"
-                                />
-                                <div>
-                                  <div className="event-cell-title">{evt.title}</div>
-                                  <span className="event-cell-id">ID: EVT-{(evt._id || '9824').toString().slice(-4).toUpperCase()}</span>
-                                </div>
-                              </div>
-                            </td>
-                            <td>
-                              <div className="cell-date-time">
-                                <div>
-                                  {new Date(evt.date).toLocaleDateString('en-US', {
-                                    month: 'short',
-                                    day: 'numeric',
-                                    year: 'numeric',
-                                  })}
-                                </div>
-                                <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                                  {evt.time || '09:00 AM - 05:00 PM'}
-                                </span>
-                              </div>
-                            </td>
-                            <td>
-                              <div className="cell-location">
-                                <div style={{ fontWeight: '600', color: '#334155' }}>{evt.location}</div>
-                                <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Colombo, LK</span>
-                              </div>
-                            </td>
-                            <td>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                <div className="progress-bar-track" style={{ width: '80px', height: '6px' }}>
-                                  <div
-                                    className={`progress-fill ${evt.status === 'upcoming' ? 'fill-blue' : 'fill-slate'
-                                      }`}
-                                    style={{
-                                      width: `${Math.min(
-                                        100,
-                                        (getEventRegCount(evt) / (evt.capacity || 100)) * 100
-                                      )}%`,
-                                    }}
-                                  ></div>
-                                </div>
-                                <span className="cell-reg-ratio" style={{ fontSize: '0.82rem' }}>
-                                  {getEventRegCount(evt)} / {evt.capacity || 100}
-                                </span>
-                              </div>
-                            </td>
-                            <td>
-                              <span
-                                className={`status-pill ${evt.status === 'upcoming' ? 'active' : 'draft'
-                                  }`}
-                              >
-                                {evt.status === 'upcoming' ? 'Upcoming' : 'Past'}
-                              </span>
-                            </td>
-                            <td>
-                              <div className="action-buttons-group">
-                                <button
-                                  className="icon-btn-action"
-                                  title="View Details"
-                                  onClick={() =>
-                                    showToast && showToast(`Viewing "${evt.title}"`, 'info')
-                                  }
-                                >
-                                  <i className="fa-regular fa-eye"></i>
-                                </button>
-                                <button
-                                  className="icon-btn-action"
-                                  title="Edit Event & Upload Photos"
-                                  onClick={() => setEditingEvent(evt)}
-                                >
-                                  <i className="fa-regular fa-pen-to-square"></i>
-                                </button>
-                                <button
-                                  className="icon-btn-action"
-                                  title="Duplicate Event"
-                                  onClick={() => handleDuplicateEvent(evt)}
-                                >
-                                  <i className="fa-regular fa-copy"></i>
-                                </button>
-                                <button
-                                  className="icon-btn-action danger"
-                                  title="Delete Event"
-                                  onClick={() => handleDeleteEvent(evt._id, evt.title)}
-                                >
-                                  <i className="fa-regular fa-trash-can"></i>
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Table Pagination Bar */}
-                <div className="table-pagination-bar">
-                  <span className="pagination-info">
-                    Showing 1 to {displayedEvents.length} of {events.length} results
-                  </span>
-                  <div className="pagination-controls">
-                    <button className="page-nav-btn disabled">Previous</button>
-                    <button className="page-num-btn active">1</button>
-                    <button className="page-num-btn">2</button>
-                    <button className="page-num-btn">3</button>
-                    <button className="page-nav-btn">Next</button>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <React.Suspense fallback={<div style={{ padding: '4rem', textAlign: 'center', color: '#64748b' }}>Loading events...</div>}>
+              <AdminManageEventsTab
+                events={events}
+                displayedEvents={displayedEvents}
+                eventTab={eventTab}
+                setEventTab={setEventTab}
+                searchQuery={searchQuery}
+                setSearchQuery={setSearchQuery}
+                statusFilter={statusFilter}
+                setStatusFilter={setStatusFilter}
+                eventDateFilter={eventDateFilter}
+                setEventDateFilter={setEventDateFilter}
+                dateInputRef={dateInputRef}
+                getEventRegCount={getEventRegCount}
+                setActiveMenu={setActiveMenu}
+                setEditingEvent={setEditingEvent}
+                handleDuplicateEvent={handleDuplicateEvent}
+                handleDeleteEvent={handleDeleteEvent}
+                showToast={showToast}
+              />
+            </React.Suspense>
           ) : (
             /* VIEW 4: MAIN DASHBOARD VIEW */
-            <div>
-              <div className="admin-dashboard-title-row">
-                <div>
-                  <h1 className="admin-page-title">Event Management Dashboard</h1>
-                </div>
-                <div className="last-updated-text">
-                  Last updated: Today, {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                </div>
-              </div>
-
-              {/* 4 Stat Cards Row */}
-              <div className="admin-stats-grid">
-                <div className="stat-card">
-                  <div className="stat-info">
-                    <span className="stat-label">Total Events</span>
-                    <div className="stat-value">{totalEventsCount}</div>
-                    <div className="stat-trend positive">
-                      <i className="fa-solid fa-arrow-trend-up"></i> +5% this month
-                    </div>
-                  </div>
-                  <div className="stat-icon-wrapper" style={{ background: '#eff6ff', color: '#2563eb', borderColor: '#bfdbfe' }}>
-                    <i className="fa-regular fa-calendar"></i>
-                  </div>
-                </div>
-
-                <div className="stat-card stat-purple">
-                  <div className="stat-info">
-                    <span className="stat-label">Upcoming Events</span>
-                    <div className="stat-value" style={{ color: '#7c3aed' }}>{upcomingCount}</div>
-                    <div className="stat-trend neutral">Next event in 3 days</div>
-                  </div>
-                  <div className="stat-icon-wrapper" style={{ background: '#f3e8ff', color: '#7c3aed', borderColor: '#ddd6fe' }}>
-                    <i className="fa-regular fa-calendar-check"></i>
-                  </div>
-                </div>
-
-                <div className="stat-card stat-emerald">
-                  <div className="stat-info">
-                    <span className="stat-label">Past Events</span>
-                    <div className="stat-value" style={{ color: '#059669' }}>{pastCount}</div>
-                    <div className="stat-trend positive">
-                      <i className="fa-solid fa-check-double"></i> Completed
-                    </div>
-                  </div>
-                  <div className="stat-icon-wrapper" style={{ background: '#ecfdf5', color: '#059669', borderColor: '#a7f3d0' }}>
-                    <i className="fa-solid fa-clock-rotate-left"></i>
-                  </div>
-                </div>
-
-                <div className="stat-card stat-amber">
-                  <div className="stat-info">
-                    <span className="stat-label">Total Registrations</span>
-                    <div className="stat-value" style={{ color: '#d97706' }}>{totalRegsCount.toLocaleString()}</div>
-                    <div className="stat-trend positive">
-                      <i className="fa-solid fa-arrow-trend-up"></i> +12% this month
-                    </div>
-                  </div>
-                  <div className="stat-icon-wrapper" style={{ background: '#fffbeb', color: '#d97706', borderColor: '#fde68a' }}>
-                    <i className="fa-solid fa-user-group"></i>
-                  </div>
-                </div>
-
-                <div
-                  className="stat-card stat-indigo"
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => setActiveMenu('inquiries')}
-                  title="View Space Inquiries"
-                >
-                  <div className="stat-info">
-                    <span className="stat-label">Space Inquiries</span>
-                    <div className="stat-value" style={{ color: '#4f46e5' }}>{venueBookings.length}</div>
-                    <div className="stat-trend neutral" style={{ color: pendingInquiriesCount > 0 ? '#d97706' : '#059669', fontWeight: 700 }}>
-                      <i className={`fa-solid ${pendingInquiriesCount > 0 ? 'fa-bell' : 'fa-check'}`}></i>{' '}
-                      {pendingInquiriesCount > 0 ? `${pendingInquiriesCount} Pending Review` : 'All Reviewed'}
-                    </div>
-                  </div>
-                  <div className="stat-icon-wrapper" style={{ background: '#eef2ff', color: '#4f46e5', borderColor: '#c7d2fe' }}>
-                    <i className="fa-solid fa-envelope-open-text"></i>
-                  </div>
-                </div>
-              </div>
-
-              {/* Middle Row (2 Columns) */}
-              <div className="admin-middle-grid">
-                {/* Left Box: Upcoming Events Table */}
-                <div className="admin-card-panel">
-                  <div className="panel-header-row">
-                    <h3>Upcoming Events</h3>
-                    <button
-                      className="btn-link-view-all"
-                      onClick={() => {
-                        setActiveMenu('events');
-                        setEventTab('upcoming');
-                      }}
-                    >
-                      View All <i className="fa-solid fa-arrow-right"></i>
-                    </button>
-                  </div>
-
-                  <div className="table-responsive-wrapper">
-                    <table className="admin-data-table">
-                      <thead>
-                        <tr>
-                          <th>EVENT</th>
-                          <th>DATE</th>
-                          <th>LOCATION</th>
-                          <th>REGISTRATIONS</th>
-                          <th>STATUS</th>
-                          <th>ACTIONS</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {upcomingEvents.slice(0, 4).map((evt, idx) => (
-                          <tr key={evt._id || idx}>
-                            <td>
-                              <div className="event-table-cell">
-                                <img
-                                  src={
-                                    optimizeImageUrl(evt.coverImage, 300) ||
-                                    DEFAULT_EVENT_BANNER
-                                  }
-                                  alt={evt.title}
-                                  className="event-thumb"
-                                  loading="lazy"
-                                  onError={(e) => {
-                                    e.target.onerror = null;
-                                    e.target.src = DEFAULT_EVENT_BANNER;
-                                  }}
-                                  decoding="async"
-                                />
-                                <div>
-                                  <div className="event-cell-title">{evt.title}</div>
-                                  <span className="event-cell-id">ID: EVT-{(evt._id || '9824').toString().slice(-4).toUpperCase()}</span>
-                                </div>
-                              </div>
-                            </td>
-                            <td>
-                              <span className="cell-date-text">
-                                {new Date(evt.date).toLocaleDateString('en-US', {
-                                  month: 'short',
-                                  day: 'numeric',
-                                  year: 'numeric',
-                                })}
-                              </span>
-                            </td>
-                            <td>
-                              <span className="cell-location-text">{evt.location}</span>
-                            </td>
-                            <td>
-                              <span className="cell-reg-ratio">
-                                {getEventRegCount(evt)} / {evt.capacity || 100}
-                              </span>
-                            </td>
-                            <td>
-                              <span className="status-pill active">Active</span>
-                            </td>
-                            <td>
-                              <div className="action-buttons-group">
-                                <button
-                                  className="icon-btn-action"
-                                  title="Edit Event"
-                                  onClick={() => setEditingEvent(evt)}
-                                >
-                                  <i className="fa-regular fa-pen-to-square"></i>
-                                </button>
-                                <button
-                                  className="icon-btn-action danger"
-                                  title="Delete Event"
-                                  onClick={() => handleDeleteEvent(evt._id, evt.title)}
-                                >
-                                  <i className="fa-regular fa-trash-can"></i>
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                {/* Right Box: Registrations Overview */}
-                <div className="admin-card-panel">
-                  <div className="panel-header-row">
-                    <div>
-                      <h3>Registrations Overview</h3>
-                      <span className="panel-subtext">Top Events by Registration</span>
-                    </div>
-                  </div>
-
-                  <div className="overview-progress-list">
-                    <div className="progress-item-box">
-                      <div className="progress-label-row">
-                        <span>Tech Symposium 2024</span>
-                        <strong>345</strong>
-                      </div>
-                      <div className="progress-bar-track">
-                        <div className="progress-fill fill-blue" style={{ width: '70%' }}></div>
-                      </div>
-                    </div>
-
-                    <div className="progress-item-box">
-                      <div className="progress-label-row">
-                        <span>Design Patterns Meetup</span>
-                        <strong>120</strong>
-                      </div>
-                      <div className="progress-bar-track">
-                        <div className="progress-fill fill-teal" style={{ width: '40%' }}></div>
-                      </div>
-                    </div>
-
-                    <div className="progress-item-box">
-                      <div className="progress-label-row">
-                        <span>Leadership Workshop</span>
-                        <strong>45</strong>
-                      </div>
-                      <div className="progress-bar-track">
-                        <div className="progress-fill fill-slate" style={{ width: '22%' }}></div>
-                      </div>
-                    </div>
-
-                    <div className="progress-item-box">
-                      <div className="progress-label-row">
-                        <span>Marketing Summit</span>
-                        <strong>28</strong>
-                      </div>
-                      <div className="progress-bar-track">
-                        <div className="progress-fill fill-slate" style={{ width: '15%' }}></div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Bottom Row: Recent Registrations Table */}
-              <div className="admin-card-panel" style={{ marginTop: '1.75rem' }}>
-                <div className="panel-header-row">
-                  <h3>Recent Registrations</h3>
-                  <button
-                    className="btn-link-view-all"
-                    onClick={() => setActiveMenu('registrations')}
-                  >
-                    View All <i className="fa-solid fa-arrow-right"></i>
-                  </button>
-                </div>
-
-                <div className="table-responsive-wrapper">
-                  <table className="admin-data-table">
-                    <thead>
-                      <tr>
-                        <th>NAME</th>
-                        <th>EMAIL</th>
-                        <th>EVENT</th>
-                        <th>REGISTRATION DATE</th>
-                        <th>STATUS</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {displayedRegistrations.slice(0, 6).map((reg, idx) => (
-                        <tr key={reg._id || idx} style={{ cursor: 'pointer' }} onClick={() => { setActiveMenu('registrations'); setSelectedReg(reg); }}>
-                          <td>
-                            <strong className="registrant-name">{reg.name}</strong>
-                          </td>
-                          <td>
-                            <span className="registrant-email">{reg.email}</span>
-                          </td>
-                          <td>
-                            <span className="cell-event-title">{reg.eventTitle || 'Tech Summit 2024'}</span>
-                          </td>
-                          <td>
-                            <span className="cell-date-text">
-                              {reg.createdAt
-                                ? new Date(reg.createdAt).toLocaleDateString('en-US', {
-                                  month: 'short',
-                                  day: 'numeric',
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })
-                                : 'Today, 08:30 AM'}
-                            </span>
-                          </td>
-                          <td onClick={(e) => e.stopPropagation()}>
-                            <select
-                              className="status-pill-select"
-                              value={reg.status || 'Confirmed'}
-                              onChange={(e) => handleDirectStatusChange(reg._id, e.target.value)}
-                              style={{
-                                padding: '4px 12px',
-                                borderRadius: '9999px',
-                                fontSize: '0.82rem',
-                                fontWeight: '700',
-                                border: '1px solid transparent',
-                                cursor: 'pointer',
-                                outline: 'none',
-                                backgroundColor: (reg.status || 'Confirmed') === 'Confirmed' ? '#dcfce7' : (reg.status || 'Confirmed') === 'Pending' ? '#fef3c7' : '#fee2e2',
-                                color: (reg.status || 'Confirmed') === 'Confirmed' ? '#15803d' : (reg.status || 'Confirmed') === 'Pending' ? '#b45309' : '#b91c1c'
-                              }}
-                            >
-                              <option value="Confirmed" style={{ background: '#fff', color: '#0f172a' }}>Confirmed</option>
-                              <option value="Pending" style={{ background: '#fff', color: '#0f172a' }}>Pending</option>
-                              <option value="Cancelled" style={{ background: '#fff', color: '#0f172a' }}>Cancelled</option>
-                            </select>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
+            <React.Suspense fallback={<div style={{ padding: '4rem', textAlign: 'center', color: '#64748b' }}>Loading dashboard...</div>}>
+              <AdminOverviewTab
+                totalEventsCount={totalEventsCount}
+                upcomingCount={upcomingCount}
+                pastCount={pastCount}
+                totalRegsCount={totalRegsCount}
+                venueBookings={venueBookings}
+                pendingInquiriesCount={pendingInquiriesCount}
+                upcomingEvents={upcomingEvents}
+                displayedRegistrations={displayedRegistrations}
+                getEventRegCount={getEventRegCount}
+                setActiveMenu={setActiveMenu}
+                setEventTab={setEventTab}
+                setEditingEvent={setEditingEvent}
+                handleDeleteEvent={handleDeleteEvent}
+                setSelectedReg={setSelectedReg}
+                handleDirectStatusChange={handleDirectStatusChange}
+              />
+            </React.Suspense>
           )}
         </main>
       </div>
@@ -2136,7 +1597,7 @@ export default function AdminDashboardPage({
                     sessionStorage.setItem('eventhub_admin_cached_events', JSON.stringify(next));
                     sessionStorage.setItem('eventhub_cached_events', JSON.stringify(next));
                     localStorage.setItem('eventhub_cached_events', JSON.stringify(next));
-                  } catch (e) { }
+                  } catch { }
                   return next;
                 });
               }

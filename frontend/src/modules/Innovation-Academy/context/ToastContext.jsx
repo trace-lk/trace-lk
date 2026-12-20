@@ -11,6 +11,7 @@ let globalToastHandler = {
   warning: (msg) => console.warn(msg),
 };
 
+// oxlint-disable-next-line react/only-export-components
 export const toast = {
   success: (msg, duration) => globalToastHandler.success(msg, duration),
   error: (msg, duration) => globalToastHandler.error(msg, duration),
@@ -49,6 +50,7 @@ export function ToastProvider({ children }) {
 
   useEffect(() => {
     globalToastHandler = toastMethods;
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [addToast, removeToast]);
 
   return (
@@ -133,6 +135,7 @@ export function ToastProvider({ children }) {
   );
 }
 
+// oxlint-disable-next-line react/only-export-components
 export function useToast() {
   const context = useContext(ToastContext);
   if (!context) {

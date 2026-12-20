@@ -9,6 +9,7 @@ const getBaseURL = () => {
 
 const api = axios.create({
   baseURL: getBaseURL(),
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -29,13 +30,46 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor to handle auth expiration
+// Single-flight refresh promise to avoid duplicate refresh calls on concurrent 401s
+let pendingRefreshPromise = null;
+
+// Response interceptor: silently refresh expired 15m access tokens via httpOnly refresh cookie
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    if (error.response?.status === 401) {
-      if (localStorage.getItem('trace_token')) {
-        console.warn('Session expired or unauthorized. Logging out.');
+    const originalRequest = error.config;
+    const url = originalRequest?.url || '';
+    const isAuthEndpoint =
+      url.includes('/auth/login') ||
+      url.includes('/auth/register') ||
+      url.includes('/auth/refresh') ||
+      url.includes('/auth/logout');
+
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
+      originalRequest._retry = true;
+      try {
+        if (!pendingRefreshPromise) {
+          pendingRefreshPromise = api
+            .post('/auth/refresh')
+            .then((res) => {
+              const newToken = res.data?.token;
+              if (newToken) {
+                localStorage.setItem('trace_token', newToken);
+              }
+              return newToken;
+            })
+            .finally(() => {
+              pendingRefreshPromise = null;
+            });
+        }
+        const refreshedToken = await pendingRefreshPromise;
+        if (refreshedToken) {
+          originalRequest.headers = originalRequest.headers || {};
+          originalRequest.headers.Authorization = `Bearer ${refreshedToken}`;
+          return api(originalRequest);
+        }
+      } catch {
+        // Refresh failed or expired; propagate the original 401
       }
     }
     return Promise.reject(error);
@@ -46,6 +80,14 @@ api.interceptors.response.use(
 export const authService = {
   login: async (credentials) => {
     const res = await api.post('/auth/login', credentials);
+    return res.data;
+  },
+  refresh: async () => {
+    const res = await api.post('/auth/refresh');
+    return res.data;
+  },
+  logout: async () => {
+    const res = await api.post('/auth/logout');
     return res.data;
   },
   register: async (userData) => {
@@ -170,52 +212,7 @@ export const visitService = {
   },
 };
 
-export const contactService = {
-  submitContact: async (data) => {
-    const res = await api.post('/contact', data);
-    return res.data;
-  },
-  getMyMessages: async () => {
-    const res = await api.get('/contact/my-messages');
-    return res.data;
-  },
-  replyMessage: async (id, replyMessage, extra = {}) => {
-    try {
-      const res = await api.post(`/contact/${id}/reply`, { replyMessage, ...extra });
-      return res.data;
-    } catch (err) {
-      if (err.response && err.response.status === 404) {
-        // Fallback for servers running process before route hot-reload
-        const fallbackRes = await api.post('/contact', {
-          name: extra.name || 'TRACE Participant',
-          email: extra.email || 'participant@trace.lk',
-          userId: extra.userId || null,
-          subject: extra.subject || 'Follow-up Reply to TRACE Secretariat',
-          programOfInterest: extra.programOfInterest || '',
-          message: `[Follow-up Reply]: ${replyMessage}`,
-        });
-        return {
-          success: true,
-          data: fallbackRes.data?.data,
-          message: 'Your reply has been sent to TRACE Secretariat!',
-        };
-      }
-      throw err;
-    }
-  },
-  getAllMessages: async (params = {}) => {
-    const res = await api.get('/contact', { params });
-    return res.data;
-  },
-  updateMessageStatus: async (id, data) => {
-    const res = await api.put(`/contact/${id}`, data);
-    return res.data;
-  },
-  deleteMessage: async (id) => {
-    const res = await api.delete(`/contact/${id}`);
-    return res.data;
-  },
-};
+export { contactService } from '../../../common/api/contact';
 
 export const userService = {
   getAdminStats: async () => {

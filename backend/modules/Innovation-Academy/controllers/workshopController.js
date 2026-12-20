@@ -4,6 +4,34 @@ import Program from '../models/Program.js';
 import { mockStore } from '../config/mockStore.js';
 import { connectDB } from '../config/db.js';
 import { parsePagination } from '../../../common/pagination.js';
+import securityUtils from '../../../common/securityUtils.js';
+
+const { pickFields } = securityUtils;
+
+const ALLOWED_WORKSHOP_UPDATE_FIELDS = [
+  'title',
+  'slug',
+  'description',
+  'coverImage',
+  'programId',
+  'programSlug',
+  'programTitle',
+  'date',
+  'startTime',
+  'endTime',
+  'venue',
+  'isOnline',
+  'meetingLink',
+  'speakerName',
+  'speakerDescription',
+  'speakerAvatar',
+  'facilitators',
+  'topicsCovered',
+  'learningOutcomes',
+  'additionalInstructions',
+  'status',
+  'capacity',
+];
 
 const isDbConnected = () => mongoose.connection.readyState === 1;
 
@@ -289,12 +317,7 @@ export const updateWorkshop = async (req, res, next) => {
     }
 
     const id = req.params.id || req.params.slug;
-    const updateData = { ...req.body };
-    delete updateData._id;
-    delete updateData.id;
-    delete updateData.__v;
-    delete updateData.createdAt;
-    delete updateData.updatedAt;
+    const updateData = pickFields(req.body, ALLOWED_WORKSHOP_UPDATE_FIELDS);
 
     if (updateData.topicsCovered !== undefined) {
       updateData.topicsCovered = parseTextList(updateData.topicsCovered);

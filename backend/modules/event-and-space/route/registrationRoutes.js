@@ -9,9 +9,11 @@ const {
   deleteRegistration,
 } = require("../controllers/registrationController");
 
-const { protect, authorize } = require("../middleware/authMiddleware");
+const { protect, authorize } = require("../../../common/middleware/authMiddleware");
+const { validateBody } = require("../../../common/middleware/validate");
+const { registrationCreateSchema } = require("../../../common/validation/schemas");
 
-router.post("/", registerForEvent);
+router.post("/", validateBody(registrationCreateSchema), registerForEvent);
 router.get("/", protect, authorize("admin", "super_admin", "branch_admin"), getAllRegistrations);
 router.get("/user/:email", protect, getUserRegistrations);
 router.get("/event/:eventId", protect, authorize("admin", "super_admin", "branch_admin"), getEventRegistrations);

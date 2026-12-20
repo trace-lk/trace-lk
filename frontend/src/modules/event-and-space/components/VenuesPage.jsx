@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import FormattedText from './FormattedText';
-import ImageCarouselSlider from './ImageCarouselSlider';
-import { optimizeImageUrl, getSpaceTypes, getSpaceType, getSpaceTypeIcon, AVAILABLE_SPACE_TYPES, getSpaceProvince, isWesternSpace } from '../utils/eventUtils';
+import { optimizeImageUrl, getSpaceTypes, getSpaceTypeIcon, AVAILABLE_SPACE_TYPES, getSpaceProvince, isWesternSpace } from '../utils/eventUtils';
 import { cachedFetchJson } from '../../../common/apiCache';
 import bay07Photo from '../assets/bay-07.jpeg';
 
@@ -139,7 +138,7 @@ export default function VenuesPage({ showToast }) {
     try {
       const cached = sessionStorage.getItem('eventhub_cached_venues');
       return cached ? JSON.parse(cached) : [];
-    } catch (e) {
+    } catch {
       return [];
     }
   });
@@ -148,7 +147,7 @@ export default function VenuesPage({ showToast }) {
       const cached = sessionStorage.getItem('eventhub_cached_venues');
       const parsed = cached ? JSON.parse(cached) : [];
       return !(Array.isArray(parsed) && parsed.length > 0);
-    } catch (e) {
+    } catch {
       return true;
     }
   });
@@ -185,11 +184,11 @@ export default function VenuesPage({ showToast }) {
     try {
       const u = localStorage.getItem('eventhub_user');
       return u ? JSON.parse(u) : null;
-    } catch (e) {
+    } catch {
       return null;
     }
   })();
-  const isAdmin = currentUser && (
+  const _isAdmin = currentUser && (
     currentUser.role === 'admin' ||
     currentUser.role === 'super_admin' ||
     currentUser.role === 'branch_admin' ||
@@ -261,7 +260,7 @@ export default function VenuesPage({ showToast }) {
     return getVenuePriceDetails(v).fullText;
   };
 
-  const isVenuePriceOnDemand = (v) => {
+  const _isVenuePriceOnDemand = (v) => {
     return getVenuePriceDetails(v).isDemand;
   };
 
@@ -329,7 +328,7 @@ export default function VenuesPage({ showToast }) {
         setVenues(data.data);
         try {
           sessionStorage.setItem('eventhub_cached_venues', JSON.stringify(data.data));
-        } catch (e) { }
+        } catch { }
       }
     } catch (err) {
       console.error('Error fetching venues:', err);
@@ -352,7 +351,7 @@ export default function VenuesPage({ showToast }) {
         setActiveVenueModal((prev) => (String(prev?._id || prev?.id) === id ? null : prev));
         try {
           sessionStorage.removeItem('eventhub_cached_venues');
-        } catch (e) { }
+        } catch { }
         fetchVenues(true);
         return;
       }
@@ -367,7 +366,7 @@ export default function VenuesPage({ showToast }) {
       setActiveVenueModal((prev) => (String(prev?._id || prev?.id) === id ? { ...prev, ...updatedVenue } : prev));
       try {
         sessionStorage.removeItem('eventhub_cached_venues');
-      } catch (e) { }
+      } catch { }
       fetchVenues(true);
     };
 
@@ -383,7 +382,7 @@ export default function VenuesPage({ showToast }) {
             handleLiveVenueUpdate(msg.data.detail);
           }
         };
-      } catch (err) { }
+      } catch { }
     }
 
     const handleStorage = (e) => {
@@ -391,7 +390,7 @@ export default function VenuesPage({ showToast }) {
         try {
           const parsed = JSON.parse(e.newValue);
           if (parsed?.detail) handleLiveVenueUpdate(parsed.detail);
-        } catch (err) { }
+        } catch { }
       }
     };
     window.addEventListener('storage', handleStorage);
@@ -409,6 +408,7 @@ export default function VenuesPage({ showToast }) {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (bc) bc.close();
     };
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Filter and sort logic (Western Province spaces display first)
@@ -483,12 +483,12 @@ export default function VenuesPage({ showToast }) {
   }, [venues, provinceFilter, selectedBranch, searchQuery, spaceTypeFilter, statusFilter]);
 
   // Calculate statistics across all venues
-  const totalVenuesCount = venues.length;
-  const availableVenuesCount = venues.filter((v) => v.status === 'Available').length;
-  const totalCapacitySum = venues.reduce((acc, v) => acc + (v.capacity || 0), 0);
+  const _totalVenuesCount = venues.length;
+  const _availableVenuesCount = venues.filter((v) => v.status === 'Available').length;
+  const _totalCapacitySum = venues.reduce((acc, v) => acc + (v.capacity || 0), 0);
 
   // Group venues count by branch
-  const getBranchVenueCount = (branchId) => {
+  const _getBranchVenueCount = (branchId) => {
     return venues.filter((v) => {
       const b = v.branch || 'TRACE Expert City (Colombo)';
       return b.toLowerCase() === branchId.toLowerCase();
@@ -496,7 +496,7 @@ export default function VenuesPage({ showToast }) {
   };
 
   // Currently active branch metadata
-  const activeBranchMeta = TRACE_BRANCHES_META.find(
+  const _activeBranchMeta = TRACE_BRANCHES_META.find(
     (b) => b.id.toLowerCase() === selectedBranch.toLowerCase()
   );
 

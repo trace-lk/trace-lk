@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Database, ShieldCheck, Building, Key, Server, CheckCircle2, Save } from 'lucide-react';
+import { Database, Building, Server, Save } from 'lucide-react';
 import { toast } from '../../context/ToastContext';
 
 export default function AdminSettings() {
@@ -15,7 +15,7 @@ export default function AdminSettings() {
     databaseEngine: 'MongoDB with Mongoose ODM',
   });
 
-  const [saved, setSaved] = useState(false);
+  const [_saved, _setSaved] = useState(false);
 
   const handleSave = (e) => {
     e.preventDefault();
