@@ -1,5 +1,5 @@
 const jwt = require("jsonwebtoken");
-const User = require("../model/User");
+const User = require("../../modules/event-and-space/model/User");
 
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) {

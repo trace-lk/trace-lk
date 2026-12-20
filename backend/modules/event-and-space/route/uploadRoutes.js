@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { upload } = require('../../../common/cloudinary');
-const { protect } = require('../middleware/authMiddleware');
+const { protect } = require('../../../common/middleware/authMiddleware');
 const logger = require('../../../common/logger');
 const path = require('path');
 

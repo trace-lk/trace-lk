@@ -8,7 +8,7 @@ const {
   deleteEvent,
 } = require("../controllers/eventController");
 
-const { protect, authorize } = require("../middleware/authMiddleware");
+const { protect, authorize } = require("../../../common/middleware/authMiddleware");
 
 router.get("/", getEvents);
 router.get("/:id", getEventById);

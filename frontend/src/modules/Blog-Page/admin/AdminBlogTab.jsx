@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye, FilePenLine, Upload, X } from 'lucide-react';
-import { Article } from '../../../Blog-Page/components/ArticlePage';
+import { Article } from '../components/ArticlePage';
 import BlogContentEditor from './BlogContentEditor';
 import './AdminBlogTab.css';
-import { invalidateApiCache, resolveApiUrl } from '../../../../common/apiCache';
-import { BLOG_CATEGORIES, formatBlogCategory, articleHref } from '../../../Blog-Page/data/blogData';
+import { invalidateApiCache, resolveApiUrl } from '../../../common/apiCache';
+import { BLOG_CATEGORIES, formatBlogCategory, articleHref } from '../data/blogData';
 
 const BLOG_EDITOR_CATEGORIES = BLOG_CATEGORIES.slice(1);
 const blogsUrl = resolveApiUrl('/api/blogs');

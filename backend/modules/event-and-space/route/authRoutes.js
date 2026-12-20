@@ -18,7 +18,7 @@ const {
   resetPassword,
   changePassword,
 } = require("../controllers/authController");
-const { protect, authorize } = require("../middleware/authMiddleware");
+const { protect, authorize } = require("../../../common/middleware/authMiddleware");
 
 // Rate limiting for auth endpoints (prevents brute-force attacks)
 const authLimiter = rateLimit({

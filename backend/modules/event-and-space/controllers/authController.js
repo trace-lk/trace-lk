@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const User = require("../model/User");
-const { signToken, signRefreshToken, verifyToken } = require("../middleware/authMiddleware");
+const { signToken, signRefreshToken, verifyToken } = require("../../../common/middleware/authMiddleware");
 const crypto = require("crypto");
 const logger = require("../../../common/logger");
 const { parsePagination } = require("../../../common/pagination");

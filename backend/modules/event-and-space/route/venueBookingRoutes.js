@@ -8,7 +8,7 @@ const {
   deleteVenueBooking,
 } = require("../controllers/venueBookingController");
 
-const { protect, authorize } = require("../middleware/authMiddleware");
+const { protect, authorize } = require("../../../common/middleware/authMiddleware");
 
 // GET all venue booking inquiries (Admin)
 router.get("/", protect, authorize("admin", "super_admin", "branch_admin"), getAllVenueBookings);

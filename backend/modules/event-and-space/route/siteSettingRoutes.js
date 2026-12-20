@@ -2,7 +2,7 @@ const express = require("express");
 const fs = require("node:fs/promises");
 const router = express.Router();
 const SiteSetting = require("../model/SiteSetting");
-const { protect, authorize } = require("../middleware/authMiddleware");
+const { protect, authorize } = require("../../../common/middleware/authMiddleware");
 const logger = require("../../../common/logger");
 const { uploadVideo } = require("../../../common/cloudinary");
 

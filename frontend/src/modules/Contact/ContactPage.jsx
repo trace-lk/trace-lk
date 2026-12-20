@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { contactService } from '../Innovation-Academy/services/api';
+import { contactService } from '../../common/api/contact';
 import './index.css';
 
 const TOPICS = [
