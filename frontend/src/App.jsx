@@ -97,6 +97,9 @@ const MODULE_LAYOUT_CONFIG = {
   },
   'startup-directory': {
     title: 'Startup Directory | TRACE Sri Lanka',
+    description:
+      'Explore startups incubated and supported across the TRACE Sri Lanka innovation ecosystem.',
+    canonicalPath: '/community/startups',
     wrapperClassName: 'tw-module community-app',
     defaultNav: { activeKey: 'community', fixed: false },
   },
@@ -200,8 +203,6 @@ export default function App() {
       return;
     }
     const config = MODULE_LAYOUT_CONFIG[activeModule] || MODULE_LAYOUT_CONFIG['events-spaces'];
-    document.title = config.title;
-    if (activeModule === 'community' && window.location.hash && window.location.hash !== '#startups') {
     const clean = (pathname || '/').toLowerCase();
     if (activeModule === 'events-spaces') {
       const isSpaces =
@@ -227,11 +228,11 @@ export default function App() {
               : pathname.replace(/\/+$/, '') || config.canonicalPath;
       updateHeadMeta({
         title: config.title,
-        description: config.description,
+        description: config.description || MODULE_LAYOUT_CONFIG.home.description,
         canonicalUrl: `${SITE_ORIGIN}${normalizedPath}`,
       });
     }
-    if (activeModule === 'community' && window.location.hash) {
+    if (activeModule === 'community' && window.location.hash && window.location.hash !== '#startups') {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
   }, [activeModule, pathname]);
