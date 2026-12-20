@@ -12,6 +12,7 @@ export function App() {
 
           <Routes>
             <Route path="/projects" element={<Home />} />
+            <Route path="/our-rnd-fund" element={<Navigate to="/projects/research-plus#rd-grant" replace />} />
             <Route path="/projects/:slug" element={<ProjectPage />} />
             <Route path="/projects/*" element={<Navigate to="/projects" replace />} />
           </Routes>

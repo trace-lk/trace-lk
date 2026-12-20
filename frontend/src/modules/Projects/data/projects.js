@@ -1,7 +1,6 @@
 import expertCityImg from '../assets/expert-city.jpeg';
 import angelXImg from '../assets/angel-x.jpeg';
 import researchPlusImg from '../assets/research-plus.jpeg';
-import researchPlusVisionImg from '../assets/research-plus-vision.jpg';
 import breadCenterImg from '../assets/bread-center.jpeg';
 import theoryToTradeImg from '../assets/theory-to-trade.jpeg';
 import studentFounderImg from '../assets/unicorns.jpeg';
@@ -23,7 +22,7 @@ export function mergeProjects(items) {
   const bySlug = new Map(projects.map((project) => [project.slug, project]));
   return items.map((item) => {
     const base = bySlug.get(projectSlug(item.slug));
-    if (base?.slug === 'student-founder' || base?.slug === 'speakup-sri-lanka') return base;
+    if (['student-founder', 'speakup-sri-lanka', 'research-plus'].includes(base?.slug)) return base;
     return { ...base, ...item, image: item.image || base?.image };
   });
 }
@@ -311,178 +310,15 @@ export const projects = [
     id: 'research-plus',
     slug: 'research-plus',
     name: 'Research Plus',
-    shortDescription:
-      'Research and Development Grant together with Leadership and Innovation Skills Development Program.',
+    shortDescription: 'R&D grants, mentoring and leadership training for researchers developing new products and services.',
     category: 'Grants',
-    statusLabel: 'Grant Open',
-    eyebrow: 'Our Research and Development Fund • TRACE Research Plus',
     image: researchPlusImg,
     detailImage: researchPlusBanner,
-    imageFit: 'contain',
-    imageBg: '#FFFFFF',
-    intro:
-      'TRACE Research and Development Grant: Fuelling Ideas That Shape the Future — a flagship national initiative empowering innovators ready to turn applied research into real-world impact.',
-    heroStats: [
-      { icon: 'Wallet', label: 'Grant Funding', value: 'Up to LKR 500,000' },
-      { icon: 'Compass', label: 'Monitoring', value: '3 – 6 Months Milestone' },
-      { icon: 'TrendingUp', label: '2026 Target', value: 'Up to 30 Projects' },
-    ],
     about: {
-      title: 'Grant',
+      title: 'About Research Plus',
       paragraphs: [
-        'The TRACE Research and Development (R&D) Grant is a flagship national initiative led by TRACE (Technologically Re-Awakening Culture of Excellence) to support applied research that addresses pressing challenges while strengthening Sri Lanka’s innovation ecosystem.',
-        'The grant exists to bridge the gap between research and commercialization, encouraging bold, practical ideas and nurturing a culture of creativity, entrepreneurship, and collaboration. It is open to researchers, university teams, startups, and independent innovators who have progressed beyond the idea stage and are prepared to scale their solutions.',
-        'Selected projects can receive up to LKR 500,000, along with structured milestone-based monitoring over three to six months. Beyond funding, winners gain access to mentorship, industry exposure, and direct connections to pre-seed investors, angel networks, and venture capital platforms—unlocking opportunities to transform research into scalable startups with national and global potential.',
-      ],
-      applyNow: {
-        label: 'Apply Now',
-        url: 'https://forms.gle/1DnjpNpBqCGBeEX47',
-      },
-    },
-    spotlight: {
-      eyebrow: 'Our Vision & Pledge • LKR 100 Million Fund by 2027',
-      title: 'Empowering Researchers to Build Scalable Startups',
-      description:
-        '“To empower researchers in transforming their innovative ideas into scalable startups, driving economic growth and advancing the nation’s prosperity through cutting-edge solutions. Our goal is to establish a LKR 100 million fund by 2027 to support the nation’s researchers in achieving impactful, sustainable outcomes for the economy.”',
-      secondaryNote:
-        'As a non-profit organization, TRACE is committed to the betterment of our nation, demonstrated by our pledge of LKR 3 million out of a LKR 15 million initiative to foster economic and social progress. We seek your generous support to amplify our impact and drive transformative change for the country.',
-      speaker: 'TRACE Sri Lanka',
-      role: 'TRACE Research & Development Fund',
-    },
-    gallery: {
-      eyebrow: 'Awards Ceremony & Gallery',
-      title: 'Winners of the R&D Grant 2026',
-      paragraphs: [
-        'The initiative reached a major milestone with the final R&D Grant winners being awarded on 18th December in the presence of the TRACE Director Board and Board Members. The awards ceremony was further elevated by the participation of the Guest Speaker, Mr. Manju Gunawardane, Chief Executive Officer of the LOLC Group Innovation and Research, reinforcing the project’s strong industry relevance and national significance.',
-        'In 2025, TRACE funded seven selected research projects through the R&D Grant. Looking ahead, TRACE plans to significantly expand the initiative in 2026, with the goal of funding up to 30 similar research projects, further accelerating innovation and technology-driven solutions across Sri Lanka.',
-      ],
-      websiteUrl: 'https://tracesrilanka.lk/',
-      photos: [
-        {
-          src: researchPlusImg,
-          title: 'R&D Grant Awards Ceremony',
-          caption:
-            'Final R&D Grant winners awarded on 18th December alongside the TRACE Director Board and Guest Speaker Mr. Manju Gunawardane.',
-        },
-        {
-          src: researchPlusVisionImg,
-          title: 'LKR 100M R&D Fund Vision & Pledge',
-          caption:
-            'TRACE’s pledge of LKR 3 million out of a LKR 15 million initiative toward establishing a LKR 100 million fund by 2027.',
-        },
-        {
-          placeholder: true,
-          title: '2026 Cohort Highlights',
-          caption: 'Add additional award ceremony, lab prototype, or research showcase photos here.',
-        },
-        // Add more gallery photos here:
-        // { src: yourImportedPhoto, title: 'Photo Title', caption: 'Short description' },
-      ],
-    },
-    whatWeDo: [
-      {
-        icon: 'Wallet',
-        title: 'Applied R&D Grant Funding',
-        description:
-          'Providing up to LKR 500,000 per selected project for researchers, university teams, startups, and independent innovators ready to move beyond the idea stage.',
-      },
-      {
-        icon: 'Compass',
-        title: 'Milestone-Based Monitoring',
-        description:
-          'Structured 3-to-6-month technical and commercial milestone tracking alongside leadership and innovation skills development.',
-      },
-      {
-        icon: 'FlaskConical',
-        title: 'Mentorship & Industry Exposure',
-        description:
-          'Connecting grant recipients with industry leaders, technical advisors, and corporate R&D champions to validate real-world impact.',
-      },
-      {
-        icon: 'TrendingUp',
-        title: 'Investor & VC Pathways',
-        description:
-          'Direct links to pre-seed investors, angel networks (including Angel X), and venture capital platforms to scale research into global startups.',
-      },
-    ],
-    keyFeatures: [
-      {
-        icon: 'Award',
-        title: 'Up to LKR 500,000 Grant',
-        description:
-          'Direct non-dilutive financial support for applied research prototypes and commercialization readiness.',
-      },
-      {
-        icon: 'Users',
-        title: 'Executive Mentorship',
-        description:
-          'Guidance from TRACE Board Members, industry executives, and innovation specialists.',
-      },
-      {
-        icon: 'Cpu',
-        title: '3–6 Month Acceleration',
-        description:
-          'Milestone-driven monitoring to keep projects progressing from lab validation to market launch.',
-      },
-      {
-        icon: 'Sparkles',
-        title: 'Angel & VC Access',
-        description:
-          'Warm introductions to pre-seed backers, angel syndicates, and follow-on venture capital.',
-      },
-    ],
-    targetAudience: [
-      {
-        number: '01',
-        title: 'Applied Researchers',
-        description:
-          'Researchers moving beyond initial concepts to validate and commercialize practical solutions.',
-        tag: 'R&D Grants',
-      },
-      {
-        number: '02',
-        title: 'University Teams',
-        description:
-          'Academic and postgraduate teams turning laboratory breakthroughs into scalable national innovations.',
-        tag: 'Lab to Market',
-      },
-      {
-        number: '03',
-        title: 'Early-Stage Startups',
-        description:
-          'Science and tech startups seeking milestone funding, mentorship, and pre-seed investor connections.',
-        tag: 'Scale Ready',
-      },
-      {
-        number: '04',
-        title: 'Independent Innovators',
-        description:
-          'Inventors and builders tackling pressing national and global challenges through applied R&D.',
-        tag: 'Ecosystem Support',
-      },
-    ],
-    impact: {
-      title: 'Scaling National R&D Impact',
-      subtitle:
-        'Expanding from 7 funded projects in 2025 toward up to 30 projects in 2026 and a LKR 100M fund by 2027.',
-      metrics: [
-        { value: '7 → 30', label: 'Funded Projects (2025 → 2026 Goal)' },
-        { value: 'LKR 100M', label: 'Target R&D Fund by 2027' },
-      ],
-      progressLabel: 'TRACE Initial Pledge (LKR 3M / LKR 15M)',
-      progressValue: 20,
-    },
-    cta: {
-      title: 'Apply or Partner with the TRACE R&D Grant',
-      description:
-        'Submit your applied research proposal for the R&D Grant or support TRACE’s LKR 100 million fund initiative.',
-      email: 'researchplus@tracesrilanka.org',
-      learnMoreSummary:
-        'The TRACE Research and Development Grant empowers researchers, university teams, startups, and independent innovators with funding up to LKR 500,000, milestone monitoring, and investor access.',
-      highlights: [
-        'Up to LKR 500,000 in milestone-based grant funding over 3–6 months',
-        'Mentorship, industry exposure, and connections to angel & VC networks',
-        'Expanding to up to 30 funded research projects in 2026',
+        'TRACE Research Plus helps university students, academics, independent researchers and startups turn research findings into products and services that solve everyday problems.',
+        'TRACE Sri Lanka connects teams with funding, mentors and industry partners. Researchers can build prototypes, test them with potential users and explore whether their work could become a business.',
       ],
     },
   },

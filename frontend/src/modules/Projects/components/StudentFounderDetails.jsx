@@ -5,6 +5,7 @@ import { canEditProjects } from '../canEditProjects';
 import { resolveApiUrl } from '../../../common/apiCache';
 import students from '../assets/uwu-students.jpg';
 import campus from '../assets/uwu-campus.jpg';
+import './ProjectProgrammes.css';
 import './StudentFounderDetails.css';
 
 const innovatorsTitle = '1,000 Young Innovators';
@@ -106,11 +107,11 @@ const programmes = [
 
 export function StudentFounderDetails() {
   return (
-    <div className="student-founder">
+    <div className="student-founder project-programmes">
       <ProjectJumpLinks label="Student Founder programmes" links={programmes} />
 
       <section id="usi-network" aria-labelledby="usi-title" tabIndex={-1}>
-        <div className="founder-row">
+        <div className="programme-row">
           <div>
             <span className="section-label">University Startup Incubator Network</span>
             <h2 id="usi-title">USI Network</h2>
@@ -118,7 +119,7 @@ export function StudentFounderDetails() {
           </div>
           <img src={students} width="520" height="378" alt="Uva Wellassa students working together on a laptop" loading="lazy" />
         </div>
-        <article className="founder-row founder-campus">
+        <article className="programme-row programme-row--reverse founder-campus">
           <div>
             <span className="section-label">First university incubator programme</span>
             <h3>Uva Wellassa University Startup Incubator Programme</h3>
@@ -132,7 +133,7 @@ export function StudentFounderDetails() {
         <small className="founder-credit">Photos courtesy of <a href="https://www.uwu.ac.lk/">Uva Wellassa University</a></small>
       </section>
 
-      <section id="young-innovators" className="founder-row" aria-labelledby="innovators-title" tabIndex={-1}>
+      <section id="young-innovators" className="programme-row" aria-labelledby="innovators-title" tabIndex={-1}>
         <div>
           <span className="section-label">School students and teenagers</span>
           <h2 id="innovators-title">{innovatorsTitle}</h2>

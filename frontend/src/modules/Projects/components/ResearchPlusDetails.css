@@ -1,0 +1,154 @@
+.research-plus {
+  overflow-wrap: anywhere;
+}
+
+.research-grant {
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  border-radius: var(--radius-lg);
+  background: var(--trace-grad-dark);
+  color: var(--trace-white);
+  box-shadow: var(--shadow-card);
+}
+
+.research-grant > strong {
+  display: block;
+  margin: 0.25rem 0;
+  font: 700 clamp(1.8rem, 4.3vw, 3.6rem)/1.1 var(--font-display);
+  letter-spacing: -0.03em;
+  color: var(--trace-aanamalu);
+}
+
+.research-grant dl {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+  padding: 1.25rem 0;
+  border-block: 1px solid rgb(255 255 255 / 25%);
+}
+
+.research-grant dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.research-grant dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.research-plus :is(.research-grant, .research-contact) a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  text-underline-offset: 0.25rem;
+}
+
+.research-plus .research-grant a {
+  margin-top: 1rem;
+  text-decoration: underline;
+}
+
+.research-process {
+  border-top: 1px solid var(--border-light);
+  padding-top: var(--programme-gap);
+}
+
+.research-process .section-heading {
+  margin-bottom: 0.5rem;
+}
+
+.research-process p {
+  color: var(--text-secondary);
+}
+
+.research-process ol {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.research-process li {
+  position: relative;
+}
+
+.research-process li::before {
+  content: counter(list-item, decimal-leading-zero);
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: var(--trace-iris-700);
+  background: var(--trace-iris-100);
+  font-weight: 700;
+}
+
+.research-process li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset: 1.375rem -0.75rem auto 3.5rem;
+  height: 2px;
+  background: var(--trace-iris-100);
+}
+
+.research-process li h3 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+.research-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+.research-plus .research-contact h2 {
+  margin-right: auto;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.research-plus .research-contact a {
+  color: var(--trace-iris-700);
+}
+
+.research-plus .research-contact a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 960px) {
+  .research-process ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .research-process li {
+    padding-left: 3.75rem;
+  }
+
+  .research-process li::before {
+    position: absolute;
+    left: 0;
+  }
+
+  .research-process li:not(:last-child)::after {
+    inset: 3.125rem auto -1.125rem 1.375rem;
+    width: 2px;
+    height: auto;
+  }
+
+  .research-process li h3 {
+    margin-top: 0;
+  }
+}

@@ -1,6 +1,41 @@
 export const BLOG_CATEGORIES = ['All', 'Delegation Visit', 'Visit', 'Events', 'Session', 'Technology', 'News', 'Innovation', 'Community'];
 
-export const DEFAULT_BLOG_FALLBACK_IMAGE = '/about-us/hero.jpeg';
+// The former CMS media route no longer exists. Only use verified photos
+// from the same event for those exact retired links, never for new uploads.
+const legacyPhotos = new Map([
+  ['GV_1-1.jpg', new URL('../../Home/assets/germany-visit.jpg', import.meta.url).href],
+  ['WhatsApp Image 2026-10-21 at 14.19.08.jpg', '/uploads/event-gallery-6ab0ea12f6bd124e043de0dc-0-1792467145220-86910.jpg'],
+  ['WhatsApp Image 2026-10-08 at 13.50.09.jpg', '/uploads/event-gallery-6aa266dd2e3f2695c1294832-2-1792467145207-71930.jpg'],
+  ['WhatsApp Image 2026-08-21 at 12.42.35 (1).jpg', '/uploads/file-1792478102195-849451272.jpg'],
+]);
+
+function recoveredPhoto(src) {
+  const legacy = src.match(/^https?:\/\/(?:www\.)?tracesrilanka\.lk\/api\/media\/file\/([^?#]+)(?:[?#].*)?$/i);
+  if (!legacy) return '';
+  try {
+    return legacyPhotos.get(decodeURIComponent(legacy[1])) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function blogPhotoUrl(value, apiBase = import.meta.env?.VITE_API_BASE_URL) {
+  if (typeof value !== 'string' || !value.trim()) return '';
+  const src = value.trim();
+  // Uploaded media lives on the API host. Public site assets stay on the frontend.
+  const base = (apiBase || '').trim().replace(/\/+$/, '');
+  if (/^\/?uploads\//.test(src)) return `${base}/${src.replace(/^\//, '')}`;
+  return src;
+}
+
+export function availableBlogPhotos(images, failed = []) {
+  if (!Array.isArray(images)) return [];
+  const urls = images.map(image => blogPhotoUrl(image)).filter(Boolean);
+  const working = urls.filter(url => !failed.includes(url));
+  if (working.length) return [...new Set(working)];
+  // Prefer every original gallery URL over an alternative event photo.
+  return urls.map(recoveredPhoto).filter(url => url && !failed.includes(url));
+}
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

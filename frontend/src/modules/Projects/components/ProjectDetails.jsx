@@ -17,11 +17,13 @@ import {
 import { DynamicIcon } from './IconMap';
 import { ProjectPhotoHero, ExpertCityOfferings } from './ExpertCityDetails';
 import { StudentFounderDetails } from './StudentFounderDetails';
+import { ResearchPlusDetails } from './ResearchPlusDetails';
 import { SpeakUpDetails } from './SpeakUpDetails';
 
 const projectSections = {
   'expert-city': ExpertCityOfferings,
   'student-founder': StudentFounderDetails,
+  'research-plus': ResearchPlusDetails,
   'speakup-sri-lanka': SpeakUpDetails,
 };
 

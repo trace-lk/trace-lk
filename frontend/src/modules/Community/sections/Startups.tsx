@@ -1,11 +1,7 @@
-import React, { useState } from 'react';
-import { Rocket } from 'lucide-react';
+import React from 'react';
+import { ArrowRight, Rocket } from 'lucide-react';
 import type { Organization } from '../types/organization';
 import { OrganizationGrid } from '../components/OrganizationGrid';
-import { STARTUP_INDUSTRIES } from '../data/startupIndustries';
-import type { StartupIndustry } from '../data/startupIndustries';
-
-const STARTUP_FILTERS = [{ id: 'all', label: 'All' }, ...STARTUP_INDUSTRIES] as const;
 
 interface StartupsProps {
   organizations: Organization[];
@@ -18,9 +14,13 @@ export const Startups: React.FC<StartupsProps> = ({
   onCardClick,
   highlightedSlug,
 }) => {
-  const [selectedIndustry, setSelectedIndustry] = useState<StartupIndustry | 'all'>('all');
-  const showAll = selectedIndustry === 'all';
-  const visibleCount = showAll ? organizations.length : 0;
+  const visibleCount = organizations.length;
+
+  React.useEffect(() => {
+    if (window.location.hash === '#startups') {
+      document.getElementById('startups')?.scrollIntoView({ behavior: 'instant' });
+    }
+  }, []);
 
   return (
     <section id="startups" className="scroll-mt-32 py-12 sm:py-16 bg-trace-surface border-b border-trace-line">
@@ -36,41 +36,27 @@ export const Startups: React.FC<StartupsProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto">
+          <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-display font-semibold community-sector-chip">
               <Rocket className="w-3.5 h-3.5" />
               <span aria-live="polite">{visibleCount} {visibleCount === 1 ? 'Organization' : 'Organizations'}</span>
             </span>
+            <a
+              href="/community/startups"
+              className="inline-flex items-center gap-1.5 text-sm font-display font-semibold text-trace-iris hover:text-trace-iris-hover transition-colors"
+            >
+              <span>Explore More</span>
+              <ArrowRight size={15} aria-hidden="true" />
+            </a>
           </div>
         </div>
 
-        <div
-          role="group"
-          aria-label="Filter startups by industry"
-          className="mb-6 flex gap-2 overflow-x-auto p-1 sm:flex-wrap"
-        >
-          {STARTUP_FILTERS.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={selectedIndustry === id}
-              aria-controls="startup-results"
-              onClick={() => setSelectedIndustry(id)}
-              className="min-h-9 shrink-0 whitespace-nowrap rounded-lg border border-trace-line bg-white px-3 py-1.5 text-xs text-trace-copy transition-colors hover:border-trace-iris hover:text-trace-iris-hover aria-pressed:border-trace-iris aria-pressed:bg-trace-iris aria-pressed:text-white aria-pressed:hover:text-white"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
         <div id="startup-results">
-          {showAll && (
-            <OrganizationGrid
-              organizations={organizations}
-              onCardClick={onCardClick}
-              highlightedSlug={highlightedSlug}
-            />
-          )}
+          <OrganizationGrid
+            organizations={organizations}
+            onCardClick={onCardClick}
+            highlightedSlug={highlightedSlug}
+          />
         </div>
       </div>
     </section>
