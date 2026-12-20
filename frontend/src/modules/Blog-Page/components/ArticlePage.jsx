@@ -2,9 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Markdown from 'react-markdown';
 import { ArrowLeft, ArrowUpRight, Calendar, Check, Facebook, Linkedin, MapPin, Share2, User } from 'lucide-react';
 import { resolveApiUrl } from '../../../common/apiCache';
-import SiteFooter from '../../../common/SiteFooter';
 import { articleHref, formatBlogDate } from '../data/blogData';
-import Navbar from './Navbar';
 import './ArticlePage.css';
 
 function ShareLinks({ blog }) {
@@ -114,17 +112,13 @@ export default function ArticlePage({ slug }) {
   }, [slug]);
 
   return (
-    <>
-      <Navbar />
-      <main className="blog-article">
-        {blog ? <Article blog={blog} /> : (
-          <div className="article-message" role="status">
-            <h1>{error || 'Loading article…'}</h1>
-            {error && <a className="article-back" href="/blog"><ArrowLeft size={18} /> All articles</a>}
-          </div>
-        )}
-      </main>
-      <SiteFooter />
-    </>
+    <main className="blog-article">
+      {blog ? <Article blog={blog} /> : (
+        <div className="article-message" role="status">
+          <h1>{error || 'Loading article…'}</h1>
+          {error && <a className="article-back" href="/blog"><ArrowLeft size={18} /> All articles</a>}
+        </div>
+      )}
+    </main>
   );
 }

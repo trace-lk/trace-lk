@@ -9,6 +9,9 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    optimizeDeps: {
+      include: ['react-markdown'],
+    },
     esbuild: {
       drop: mode === 'production' ? ['console', 'debugger'] : [],
     },

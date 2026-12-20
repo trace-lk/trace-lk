@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import Navbar from '../components/common/Navbar';
-import Footer from '../components/common/Footer';
 import {
   workshopService,
   getWorkshopFacilitators,
@@ -90,23 +88,20 @@ export default function WorkshopDetailPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex flex-col bg-trace-surface">
-        <Navbar />
-        <div className="flex-1 flex items-center justify-center">
+                <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-3">
             <div className="w-10 h-10 border-4 border-trace-royal border-t-transparent rounded-full animate-spin" />
             <span className="text-sm font-semibold text-trace-copy">Loading Workshop...</span>
           </div>
         </div>
-        <Footer />
-      </div>
+              </div>
     );
   }
 
   if (error || !workshop) {
     return (
       <div className="min-h-screen flex flex-col bg-trace-surface">
-        <Navbar />
-        <div className="flex-1 flex items-center justify-center p-6 text-center">
+                <div className="flex-1 flex items-center justify-center p-6 text-center">
           <div className="max-w-md bg-white p-8 rounded-2xl border border-trace-line shadow-sm">
             <AlertCircle className="w-12 h-12 text-[#ba1a1a] mx-auto mb-3" />
             <h2 className="text-2xl font-bold text-trace-ink">Workshop Not Found</h2>
@@ -121,8 +116,7 @@ export default function WorkshopDetailPage() {
             </Link>
           </div>
         </div>
-        <Footer />
-      </div>
+              </div>
     );
   }
 
@@ -152,8 +146,7 @@ export default function WorkshopDetailPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-trace-surface">
-      <Navbar />
-
+      
       <main className="flex-1 py-6 sm:py-9">
         <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
           {/* Compact Breadcrumb */}
@@ -612,7 +605,6 @@ export default function WorkshopDetailPage() {
         </div>
       </main>
 
-      <Footer />
-    </div>
+          </div>
   );
 }

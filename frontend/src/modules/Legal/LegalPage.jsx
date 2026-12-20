@@ -1,7 +1,5 @@
 import React from 'react';
 import { PRIVACY_HREF } from '../../common/navigation';
-import SiteFooter from '../../common/SiteFooter';
-import { TraceNavbar } from '../../common/TraceNavbar';
 import termsText from './terms-and-conditions.txt?raw';
 import privacyText from './privacy-policy.txt?raw';
 import './index.css';
@@ -48,9 +46,7 @@ export default function LegalPage({ documentType }) {
   const { title, updated, sections } = DOCUMENTS[documentType];
 
   return (
-    <>
-      <TraceNavbar activeKey="legal" />
-      <main className="legal-page" aria-labelledby="legal-title">
+    <main className="legal-page" aria-labelledby="legal-title">
         <article className="legal-document">
           <header>
             <h1 id="legal-title">{title}</h1>
@@ -78,9 +74,7 @@ export default function LegalPage({ documentType }) {
               })}
             </section>
           ))}
-        </article>
-      </main>
-      <SiteFooter />
-    </>
+      </article>
+    </main>
   );
 }

@@ -1,8 +1,6 @@
 import traceLogo from '../../../../../TRACE_Complete_Branding/assets/logos/svg/trace-logo-gradient.svg';
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import Navbar from '../components/common/Navbar';
-import Footer from '../components/common/Footer';
 import { useAuth } from '../context/AuthContext';
 import { toast } from '../context/ToastContext';
 import { Lock, Mail, User, Building, Phone, AlertCircle, ArrowRight } from 'lucide-react';
@@ -68,7 +66,6 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-trace-iris-tint">
-      <Navbar />
 
       <main className="flex-1 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-md w-full">
@@ -223,7 +220,6 @@ export default function RegisterPage() {
         </div>
       </main>
 
-      <Footer />
     </div>
   );
 }

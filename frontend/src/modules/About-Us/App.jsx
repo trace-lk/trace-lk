@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import '../../common/tailwind-modules.css';
-import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
 import StorySection from './components/StorySection';
 import PillarsSection from './components/PillarsSection';
 import ImpactSection from './components/ImpactSection';
 import GovernanceSection from './components/GovernanceSection';
-import SiteFooter from '../../common/SiteFooter';
 import { MemberModal } from './components/Modals';
 
 export default function App() {
@@ -32,8 +30,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-trace-ink">
-      <Navbar />
-
       <main className="flex-1">
         <HeroSection />
         <StorySection />
@@ -41,8 +37,6 @@ export default function App() {
         <ImpactSection onExploreFacilities={handleExploreFacilities} />
         <GovernanceSection onSelectMember={setSelectedMember} />
       </main>
-
-      <SiteFooter />
 
       <MemberModal
         member={selectedMember}

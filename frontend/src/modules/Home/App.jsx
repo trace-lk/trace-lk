@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { PILLARS_DATA } from '../About-Us/data/aboutData';
-import SiteFooter from '../../common/SiteFooter';
-import { TraceNavbar } from '../../common/TraceNavbar';
 import GlobalInnovationSection from './GlobalInnovationSection';
 import DelegationVisitsSection from './DelegationVisitsSection';
 import SpacesNetworkSection from './SpacesNetworkSection';
@@ -98,7 +96,7 @@ export default function App() {
     if (!root) return;
 
     if (window.location.hash === '#contact') {
-      root.querySelector('#contact')?.scrollIntoView({ behavior: 'instant' });
+      document.getElementById('contact')?.scrollIntoView({ behavior: 'instant' });
     }
 
     const animateStat = (idx, target) => {
@@ -150,8 +148,6 @@ export default function App() {
 
   return (
     <div className="home-page" ref={rootRef}>
-      <TraceNavbar activeKey="home" fixed />
-
       <main id="home">
         <section className="hero">
           <div className="wrap">
@@ -250,8 +246,6 @@ export default function App() {
         <GlobalInnovationSection />
         <DelegationVisitsSection />
       </main>
-
-      <SiteFooter />
     </div>
   );
 }

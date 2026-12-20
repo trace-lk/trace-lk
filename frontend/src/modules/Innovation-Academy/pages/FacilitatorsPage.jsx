@@ -1,6 +1,4 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import Navbar from '../components/common/Navbar';
-import Footer from '../components/common/Footer';
 import { facilitatorService } from '../services/api';
 import { formatImageUrl, handleImageError } from '../utils/imageUrl';
 import {
@@ -81,7 +79,6 @@ export default function FacilitatorsPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-trace-surface">
-      <Navbar />
 
       {/* Clean White Header + Search Bar */}
       <section className="bg-white border-b border-trace-line/80 pt-10 pb-6">
@@ -347,7 +344,6 @@ export default function FacilitatorsPage() {
         </div>
       )}
 
-      <Footer />
     </div>
   );
 }

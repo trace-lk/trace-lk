@@ -4,11 +4,10 @@ import { CalendarDays, History } from 'lucide-react';
 import { cachedFetchJson } from '../../common/apiCache';
 import HeroSectionTabs from '../../common/HeroSectionTabs';
 import { ADMIN_HUB_HREF } from '../../common/navigation';
-import Navbar from './components/Navbar';
+import { useSiteLayout } from '../../common/SiteLayout';
 import HeroSection from './components/HeroSection';
 import UpcomingEventsPage from './components/UpcomingEventsPage';
 import PastEventsSection from './components/PastEventsSection';
-import SiteFooter from '../../common/SiteFooter';
 import { isEventPast } from './utils/eventUtils';
 import ToastNotification from './components/modals/ToastNotification';
 import {
@@ -661,7 +660,48 @@ export default function App() {
     }
   }, [currentUser]);
 
-  const hasOwnFooter = activeTab === 'event-details';
+  const siteLayout = useSiteLayout();
+
+  useEffect(() => {
+    if (!siteLayout) return;
+    const isAdmin = ['admin', 'super_admin', 'branch_admin'].includes(currentUser?.role);
+    const goToTab = (tab) => {
+      setActiveTab(tab);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    const handleNavigate = (event, key) => {
+      if (key !== 'events' && key !== 'spaces') return;
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      goToTab(key === 'events' ? 'home' : 'venues-page');
+    };
+
+    const actions = [];
+    if (currentUser) {
+      if (isAdmin) {
+        actions.push({ label: 'Admin', onClick: openEventAdmin });
+      } else {
+        actions.push(
+          { label: 'My Events', onClick: () => goToTab('my-events') },
+          { label: 'Calendar', onClick: () => goToTab('calendar') },
+        );
+      }
+      actions.push(
+        { label: 'Profile', onClick: () => goToTab('profile') },
+        { label: 'Log Out', onClick: promptLogout },
+      );
+    }
+
+    siteLayout.setNavOverrides({
+      activeKey: activeTab === 'venues-page' ? 'spaces' : 'events',
+      fixed: true,
+      actions,
+      onNavigate: handleNavigate,
+    });
+  }, [siteLayout, activeTab, currentUser]);
+
+  useEffect(() => () => siteLayout?.resetLayout(), [siteLayout]);
+
   const isEventList = EVENT_LIST_TABS.some(({ id }) => id === activeTab);
   const eventNavigation = (
     <nav className="event-list-tabs" aria-label="Browse events">
@@ -680,18 +720,6 @@ export default function App() {
 
   return (
     <div className="app-root">
-      <Navbar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        currentUser={currentUser}
-        logout={promptLogout}
-        openAdminModal={openEventAdmin}
-        openMyRegistrationsModal={() => {
-          setActiveTab('my-events');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
-
       <main className={`main-content ${activeTab === 'home' ? 'is-home' : 'has-nav-offset'}`}>
         {isEventList && (
           <div className="event-list-heading">
@@ -825,8 +853,6 @@ export default function App() {
 
         </React.Suspense>
       </main>
-
-      {!hasOwnFooter && <SiteFooter />}
 
       {/* Modals - Async Lazy-Loaded and Conditionally Mounted */}
       <React.Suspense fallback={null}>

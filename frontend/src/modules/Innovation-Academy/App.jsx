@@ -6,6 +6,7 @@ import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import AuthModal from './components/auth/AuthModal';
+import AcademyLayoutSync from './components/common/AcademyLayoutSync';
 
 // Direct import for instant initial landing render
 import HomePage from './pages/HomePage';
@@ -81,6 +82,7 @@ export default function App() {
     <AuthProvider>
       <ToastProvider>
         <Router basename="/innovation-academy">
+          <AcademyLayoutSync />
           <AuthModal />
           <AcademyErrorBoundary>
             <Suspense fallback={<PageFallback />}>

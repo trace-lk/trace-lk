@@ -1,6 +1,4 @@
 import React, { useState } from 'react';
-import Navbar from '../components/common/Navbar';
-import Footer from '../components/common/Footer';
 import { useAuth } from '../context/AuthContext';
 import { visitService } from '../services/api';
 import { toast } from '../context/ToastContext';
@@ -116,7 +114,6 @@ export default function IndustryVisitsPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-trace-iris-tint">
-      <Navbar />
 
       <main className="flex-1">
         {/* Hero Section */}
@@ -484,7 +481,6 @@ export default function IndustryVisitsPage() {
         </div>
       </main>
 
-      <Footer />
     </div>
   );
 }

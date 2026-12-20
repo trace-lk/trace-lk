@@ -1,6 +1,5 @@
 import React from 'react';
 import '../../common/tailwind-modules.css';
-import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { CorporatePartners } from './sections/CorporatePartners';
 import { Startups } from './sections/Startups';
@@ -8,7 +7,6 @@ import { LocalPartners } from './sections/LocalPartners';
 import { InternationalPartners } from './sections/InternationalPartners';
 import { GovernmentPartners } from './sections/GovernmentPartners';
 import { UniversityPartners } from './sections/UniversityPartners';
-import SiteFooter from '../../common/SiteFooter';
 import { useActiveSection } from './hooks/useActiveSection';
 import { Organization } from './types/organization';
 import { fallbackOrganizations } from './data/fallbackData';
@@ -64,9 +62,6 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-trace-surface text-trace-ink">
-      {/* 1. Header */}
-      <Header />
-
       {/* Hero Overview & Interactive Category Boxes */}
       <HeroSection
         totalCount={organizations.length}
@@ -113,9 +108,6 @@ export const App: React.FC = () => {
           onCardClick={handleCardClick}
         />
       </main>
-
-      {/* Footer */}
-      <SiteFooter />
     </div>
   );
 };

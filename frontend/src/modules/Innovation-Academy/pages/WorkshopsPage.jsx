@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import Navbar from '../components/common/Navbar';
-import Footer from '../components/common/Footer';
 import {
   workshopService,
   programService,
@@ -121,7 +119,6 @@ export default function WorkshopsPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-trace-iris-tint">
-      <Navbar />
 
       <main className="flex-1 py-12 sm:py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -459,7 +456,6 @@ export default function WorkshopsPage() {
         </div>
       </main>
 
-      <Footer />
     </div>
   );
 }

@@ -1,6 +1,4 @@
 import React, { useState } from 'react';
-import SiteFooter from '../../common/SiteFooter';
-import { TraceNavbar } from '../../common/TraceNavbar';
 import { contactService } from '../Innovation-Academy/services/api';
 import './index.css';
 
@@ -59,9 +57,7 @@ export default function ContactPage() {
   };
 
   return (
-    <>
-      <TraceNavbar activeKey="contact" />
-      <main className="contact-page">
+    <main className="contact-page">
         <div className="contact-page-grid">
           <div className="contact-topic-list" role="group" aria-label="Inquiry topic">
             {TOPICS.map((item) => (
@@ -104,8 +100,6 @@ export default function ContactPage() {
             </form>
           </div>
         </div>
-      </main>
-      <SiteFooter />
-    </>
+    </main>
   );
 }

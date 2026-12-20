@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import Navbar from '../components/common/Navbar';
-import Footer from '../components/common/Footer';
 import { programService } from '../services/api';
 import { DEFAULT_PROGRAMS, isMasterclassProgram } from '../data/defaultPrograms';
 import ProgramCover from '../components/common/ProgramCover';
@@ -42,7 +40,6 @@ export default function ProgramsPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-trace-iris-tint">
-      <Navbar />
 
       <main className="flex-1 py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -199,7 +196,6 @@ export default function ProgramsPage() {
         </div>
       </main>
 
-      <Footer />
     </div>
   );
 }

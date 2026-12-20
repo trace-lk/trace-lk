@@ -3,11 +3,9 @@ import { ChevronDown, Search, X } from 'lucide-react';
 import '../../common/tailwind-modules.css';
 import { resolveApiUrl } from '../../common/apiCache';
 import { BLOG_CATEGORIES, formatBlogCategory } from './data/blogData';
-import Navbar from './components/Navbar';
 import FeaturedCard from './components/FeaturedCard';
 import ArticleCard from './components/ArticleCard';
 import ArticlePage from './components/ArticlePage';
-import SiteFooter from '../../common/SiteFooter';
 
 const INITIAL_GRID_COUNT = 6;
 const LOAD_MORE_STEP = 6;
@@ -80,8 +78,6 @@ function BlogIndex() {
 
   return (
     <div className="min-h-screen flex flex-col bg-trace-surface text-trace-ink">
-      <Navbar />
-
       <main className="flex-1">
         {/* Top Page Title & Featured Card */}
         <section className="bg-gradient-to-b from-[#EFF5FC] via-[#F5F9FE] to-[#F8FAFC] pt-[var(--trace-navbar-offset)] pb-8">
@@ -214,8 +210,6 @@ function BlogIndex() {
           </section>
         )}
       </main>
-
-      <SiteFooter />
     </div>
   );
 }

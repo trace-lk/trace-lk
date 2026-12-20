@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
-import Navbar from '../components/common/Navbar';
-import Footer from '../components/common/Footer';
 import ProgramCover from '../components/common/ProgramCover';
 import ActivityTopics from '../components/common/ActivityTopics';
 import { useAuth } from '../context/AuthContext';
@@ -179,23 +177,20 @@ export default function ProgramDetailPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex flex-col bg-trace-iris-tint">
-        <Navbar />
-        <div className="flex-1 flex items-center justify-center">
+                <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-3">
             <div className="w-10 h-10 border-4 border-trace-royal border-t-transparent rounded-full animate-spin"></div>
             <span className="text-sm font-semibold text-trace-copy">Loading Program Syllabus...</span>
           </div>
         </div>
-        <Footer />
-      </div>
+              </div>
     );
   }
 
   if (error || !program) {
     return (
       <div className="min-h-screen flex flex-col bg-trace-iris-tint">
-        <Navbar />
-        <div className="flex-1 flex items-center justify-center p-6 text-center">
+                <div className="flex-1 flex items-center justify-center p-6 text-center">
           <div className="max-w-md bg-white p-8 rounded-2xl border border-trace-line shadow-md">
             <ShieldAlert className="w-12 h-12 text-[#ba1a1a] mx-auto mb-3" />
             <h2 className="text-2xl font-bold text-trace-ink">Program Not Found</h2>
@@ -210,8 +205,7 @@ export default function ProgramDetailPage() {
             </Link>
           </div>
         </div>
-        <Footer />
-      </div>
+              </div>
     );
   }
 
@@ -221,8 +215,7 @@ export default function ProgramDetailPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-trace-iris-tint">
-      <Navbar />
-
+      
       <main className="flex-1">
         {/* Hero Banner */}
         <ProgramCover as="section" image={program.coverImage} className="academy-program-cover--detail py-16 text-white">
@@ -690,8 +683,7 @@ export default function ProgramDetailPage() {
         </div>
       </main>
 
-      <Footer />
-    </div>
+          </div>
   );
 }
 

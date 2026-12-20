@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { cachedFetchJson } from '../../../common/apiCache';
-import SiteFooter from '../../../common/SiteFooter';
 import FormattedText from './FormattedText';
 
 export default function EventDetailsPage({
@@ -707,9 +706,6 @@ export default function EventDetailsPage({
           )}
         </div>
       </main>
-
-      {/* Master TRACE Event Hub Footer */}
-      <SiteFooter />
     </div>
   );
 }

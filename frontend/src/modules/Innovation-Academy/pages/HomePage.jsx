@@ -11,8 +11,6 @@ import {
   Share2,
   Settings,
 } from 'lucide-react';
-import Navbar from '../components/common/Navbar';
-import Footer from '../components/common/Footer';
 import HeroSection from '../components/home/HeroSection';
 import ProgramsSection from '../components/home/ProgramsSection';
 import WorkshopsSection from '../components/home/WorkshopsSection';
@@ -225,7 +223,6 @@ export default function HomePage() {
 
   return (
     <div className="academy-home min-h-screen flex flex-col">
-      <Navbar fixed />
 
       <main className="flex-1">
         {/* 2. Hero Section */}
@@ -490,8 +487,6 @@ export default function HomePage() {
         <WorkshopsSection workshops={workshops} loading={loading} />
       </main>
 
-      {/* 7. Footer */}
-      <Footer />
     </div>
   );
 }

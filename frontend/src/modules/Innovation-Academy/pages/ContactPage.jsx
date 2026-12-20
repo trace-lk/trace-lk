@@ -1,6 +1,4 @@
 import React, { useEffect } from 'react';
-import Navbar from '../components/common/Navbar';
-import Footer from '../components/common/Footer';
 import ContactSection from '../components/home/ContactSection';
 
 export default function ContactPage() {
@@ -10,11 +8,9 @@ export default function ContactPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-trace-royal-tint">
-      <Navbar />
       <main className="flex-1 flex flex-col justify-center">
         <ContactSection />
       </main>
-      <Footer />
     </div>
   );
 }

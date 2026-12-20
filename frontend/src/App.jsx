@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { ADMIN_HUB_HREF, PRIVACY_HREF, TERMS_HREF, getLegacyAdminHref } from './common/navigation';
+import SiteLayout from './common/SiteLayout';
 
 const EventsSpacesApp = lazy(() => import('./modules/event-and-space/EventsSpacesApp'));
 const CommunityApp = lazy(() => import('./modules/Community/App.tsx'));
@@ -49,6 +50,53 @@ const getActiveModule = (pathname) => {
   return 'events-spaces';
 };
 
+const MODULE_LAYOUT_CONFIG = {
+  home: {
+    title: 'TRACE Sri Lanka — Sri Lanka’s Largest Innovation Ecosystem',
+    defaultNav: { activeKey: 'home', fixed: true },
+  },
+  about: {
+    title: 'About Us | TRACE Sri Lanka',
+    wrapperClassName: 'tw-module about-us-app',
+    defaultNav: { activeKey: 'about', fixed: true },
+  },
+  projects: {
+    title: 'Our Projects | TRACE Sri Lanka',
+    defaultNav: { activeKey: 'projects', fixed: false },
+  },
+  academy: {
+    title: 'TRACE Sri Lanka | Innovation Academy',
+    wrapperClassName: 'tw-module academy-app',
+    defaultNav: { activeKey: 'academy', fixed: false },
+  },
+  community: {
+    title: 'TRACE Community – Ecosystem Directory Platform',
+    wrapperClassName: 'tw-module community-app',
+    defaultNav: { activeKey: 'community', fixed: true },
+  },
+  blog: {
+    title: 'Blog & Latest News | TRACE Sri Lanka',
+    wrapperClassName: 'tw-module blog-page-app',
+    defaultNav: { activeKey: 'blog', fixed: true },
+  },
+  contact: {
+    title: 'Contact Us | TRACE Sri Lanka',
+    defaultNav: { activeKey: 'contact', fixed: false },
+  },
+  terms: {
+    title: 'Terms and Conditions | TRACE Sri Lanka',
+    defaultNav: { activeKey: 'legal', fixed: false },
+  },
+  privacy: {
+    title: 'Privacy Policy | TRACE Sri Lanka',
+    defaultNav: { activeKey: 'legal', fixed: false },
+  },
+  'events-spaces': {
+    title: 'TRACE EventHub & Spaces Tracker - Discover Tech Events & Book Hub Facilities in Sri Lanka',
+    defaultNav: { activeKey: 'events', fixed: true },
+  },
+};
+
 const ModuleLoader = () => (
   <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--trace-royal)', fontFamily: 'var(--font-display)', fontWeight: 600 }}>
     Loading TRACE platform...
@@ -66,105 +114,16 @@ export default function App() {
 
   // Keep page title accurate per module and remove any stray '#' on /community
   useEffect(() => {
-    if (activeModule === 'community') {
-      document.title = 'TRACE Community – Ecosystem Directory Platform';
-      if (window.location.hash) {
-        window.history.replaceState(null, '', window.location.pathname + window.location.search);
-      }
-    } else if (activeModule === 'academy') {
-      document.title = 'TRACE Sri Lanka | Innovation Academy';
-    } else if (activeModule === 'projects') {
-      document.title = 'Our Projects | TRACE Sri Lanka';
-    } else if (activeModule === 'about') {
-      document.title = 'About Us | TRACE Sri Lanka';
-    } else if (activeModule === 'blog') {
-      document.title = 'Blog & Latest News | TRACE Sri Lanka';
-    } else if (activeModule === 'home') {
-      document.title = 'TRACE Sri Lanka — Sri Lanka’s Largest Innovation Ecosystem';
-    } else if (activeModule === 'contact') {
-      document.title = 'Contact Us | TRACE Sri Lanka';
-    } else if (activeModule === 'terms') {
-      document.title = 'Terms and Conditions | TRACE Sri Lanka';
-    } else if (activeModule === 'privacy') {
-      document.title = 'Privacy Policy | TRACE Sri Lanka';
-    } else if (activeModule === 'admin') {
+    if (activeModule === 'admin') {
       document.title = 'TRACE Admin Portal';
-    } else {
-      document.title = 'TRACE EventHub & Spaces Tracker - Discover Tech Events & Book Hub Facilities in Sri Lanka';
+      return;
+    }
+    const config = MODULE_LAYOUT_CONFIG[activeModule] || MODULE_LAYOUT_CONFIG['events-spaces'];
+    document.title = config.title;
+    if (activeModule === 'community' && window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
   }, [activeModule]);
-
-  if (activeModule === 'community') {
-    return (
-      <div className="tw-module community-app">
-        <Suspense fallback={<ModuleLoader />}>
-          <CommunityApp />
-        </Suspense>
-      </div>
-    );
-  }
-
-  if (activeModule === 'academy') {
-    return (
-      <div className="tw-module academy-app">
-        <Suspense fallback={<ModuleLoader />}>
-          <AcademyApp />
-        </Suspense>
-      </div>
-    );
-  }
-
-  if (activeModule === 'projects') {
-    return (
-      <Suspense fallback={<ModuleLoader />}>
-        <ProjectsApp />
-      </Suspense>
-    );
-  }
-
-  if (activeModule === 'about') {
-    return (
-      <div className="tw-module about-us-app">
-        <Suspense fallback={<ModuleLoader />}>
-          <AboutUsApp />
-        </Suspense>
-      </div>
-    );
-  }
-
-  if (activeModule === 'blog') {
-    return (
-      <div className="tw-module blog-page-app">
-        <Suspense fallback={<ModuleLoader />}>
-          <BlogPageApp />
-        </Suspense>
-      </div>
-    );
-  }
-
-  if (activeModule === 'home') {
-    return (
-      <Suspense fallback={<ModuleLoader />}>
-        <HomeApp />
-      </Suspense>
-    );
-  }
-
-  if (activeModule === 'contact') {
-    return (
-      <Suspense fallback={<ModuleLoader />}>
-        <ContactPage />
-      </Suspense>
-    );
-  }
-
-  if (activeModule === 'terms' || activeModule === 'privacy') {
-    return (
-      <Suspense fallback={<ModuleLoader />}>
-        <LegalPage documentType={activeModule} />
-      </Suspense>
-    );
-  }
 
   if (activeModule === 'admin') {
     return (
@@ -174,9 +133,38 @@ export default function App() {
     );
   }
 
+  const layoutConfig = MODULE_LAYOUT_CONFIG[activeModule] || MODULE_LAYOUT_CONFIG['events-spaces'];
+
+  let moduleElement;
+  if (activeModule === 'community') {
+    moduleElement = <CommunityApp />;
+  } else if (activeModule === 'academy') {
+    moduleElement = <AcademyApp />;
+  } else if (activeModule === 'projects') {
+    moduleElement = <ProjectsApp />;
+  } else if (activeModule === 'about') {
+    moduleElement = <AboutUsApp />;
+  } else if (activeModule === 'blog') {
+    moduleElement = <BlogPageApp />;
+  } else if (activeModule === 'home') {
+    moduleElement = <HomeApp />;
+  } else if (activeModule === 'contact') {
+    moduleElement = <ContactPage />;
+  } else if (activeModule === 'terms' || activeModule === 'privacy') {
+    moduleElement = <LegalPage documentType={activeModule} />;
+  } else {
+    moduleElement = <EventsSpacesApp />;
+  }
+
   return (
-    <Suspense fallback={<ModuleLoader />}>
-      <EventsSpacesApp />
-    </Suspense>
+    <SiteLayout
+      key={activeModule}
+      defaultNav={layoutConfig.defaultNav}
+      wrapperClassName={layoutConfig.wrapperClassName}
+    >
+      <Suspense fallback={<ModuleLoader />}>
+        {moduleElement}
+      </Suspense>
+    </SiteLayout>
   );
 }
