@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { registrationService } from '../../services/api';
 import { formatImageUrl } from '../../utils/imageUrl';
-import { School, CheckCircle2, ArrowRight, Calendar, Award } from 'lucide-react';
+import { School, CheckCircle2, ArrowRight } from 'lucide-react';
 
 export default function MyPrograms() {
   const [registrations, setRegistrations] = useState([]);

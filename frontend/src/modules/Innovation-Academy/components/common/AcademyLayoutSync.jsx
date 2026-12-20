@@ -391,7 +391,5 @@ export default function AcademyLayoutSync() {
     openRegisterModal,
   ]);
 
-  useEffect(() => () => siteLayout?.resetLayout(), [siteLayout]);
-
   return null;
 }

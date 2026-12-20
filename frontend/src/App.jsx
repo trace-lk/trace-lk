@@ -104,15 +104,16 @@ const ModuleLoader = () => (
 );
 
 export default function App() {
-  const [activeModule, setActiveModule] = useState(() => getActiveModule(window.location.pathname));
+  const [pathname, setPathname] = useState(() => window.location.pathname || '/');
+  const activeModule = getActiveModule(pathname);
 
   useEffect(() => {
-    const syncModule = () => setActiveModule(getActiveModule(window.location.pathname));
-    window.addEventListener('popstate', syncModule);
-    window.addEventListener(SPA_NAVIGATE_EVENT, syncModule);
+    const syncLocation = () => setPathname(window.location.pathname || '/');
+    window.addEventListener('popstate', syncLocation);
+    window.addEventListener(SPA_NAVIGATE_EVENT, syncLocation);
     return () => {
-      window.removeEventListener('popstate', syncModule);
-      window.removeEventListener(SPA_NAVIGATE_EVENT, syncModule);
+      window.removeEventListener('popstate', syncLocation);
+      window.removeEventListener(SPA_NAVIGATE_EVENT, syncLocation);
     };
   }, []);
 
@@ -124,8 +125,8 @@ export default function App() {
     }
     const config = MODULE_LAYOUT_CONFIG[activeModule] || MODULE_LAYOUT_CONFIG['events-spaces'];
     if (activeModule === 'events-spaces') {
-      const clean = (window.location.pathname || '').toLowerCase();
-      document.title = clean.startsWith('/spaces') || clean.startsWith('/venues')
+      const clean = (pathname || '').toLowerCase();
+      document.title = clean.startsWith('/spaces') || clean.startsWith('/venues') || clean.startsWith('/events/spaces') || clean.startsWith('/events/venues')
         ? 'Spaces | TRACE Sri Lanka'
         : 'Events | TRACE Sri Lanka';
     } else {
@@ -134,7 +135,7 @@ export default function App() {
     if (activeModule === 'community' && window.location.hash) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
-  }, [activeModule]);
+  }, [activeModule, pathname]);
 
   if (activeModule === 'admin') {
     return (
@@ -145,6 +146,16 @@ export default function App() {
   }
 
   const layoutConfig = MODULE_LAYOUT_CONFIG[activeModule] || MODULE_LAYOUT_CONFIG['events-spaces'];
+  const cleanPath = (pathname || '').toLowerCase();
+  const isSpacesPath =
+    cleanPath.startsWith('/spaces') ||
+    cleanPath.startsWith('/venues') ||
+    cleanPath.startsWith('/events/spaces') ||
+    cleanPath.startsWith('/events/venues');
+  const defaultNav =
+    activeModule === 'events-spaces'
+      ? { ...layoutConfig.defaultNav, activeKey: isSpacesPath ? 'spaces' : 'events' }
+      : layoutConfig.defaultNav;
 
   let moduleElement;
   if (activeModule === 'community') {
@@ -170,7 +181,7 @@ export default function App() {
   return (
     <SiteLayout
       moduleKey={activeModule}
-      defaultNav={layoutConfig.defaultNav}
+      defaultNav={defaultNav}
       wrapperClassName={layoutConfig.wrapperClassName}
     >
       <Suspense fallback={<ModuleLoader />}>

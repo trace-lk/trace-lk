@@ -12,13 +12,8 @@ import {
   Plus,
   Trash2,
   ExternalLink,
-  BookOpen,
-  Calendar,
-  Users,
-  Award,
   Upload,
-  Image as ImageIcon,
-  Loader2,
+  Image as Loader2,
   Lock,
 } from 'lucide-react';
 
@@ -52,7 +47,7 @@ export default function AdminPrograms() {
   const [modalOpen, setModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState(initialFormData);
-  const [saveSuccess, setSaveSuccess] = useState('');
+  const [_saveSuccess, setSaveSuccess] = useState('');
   const [saveError, setSaveError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);

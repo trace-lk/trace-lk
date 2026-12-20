@@ -9,7 +9,7 @@ export default function EditEventModal({
   onEventUpdated,
   showToast,
   token,
-  currentUser,
+  _currentUser,
 }) {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Workshop');
@@ -97,6 +97,7 @@ export default function EditEventModal({
         })
         .catch((err) => console.warn('Could not fetch full event in edit modal:', err));
     }
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, event?._id]);
 
   if (!isOpen || !event) return null;
@@ -211,7 +212,7 @@ export default function EditEventModal({
           authToken = authData.data.token;
           localStorage.setItem('eventhub_token', authToken);
         }
-      } catch (authErr) {}
+      } catch {}
     }
 
     const headers = {};
@@ -400,7 +401,7 @@ export default function EditEventModal({
             const nextAdmin = adminList.map((e) => (String(e._id || e.id) === targetId ? { ...e, ...updatedData } : e));
             sessionStorage.setItem('eventhub_admin_cached_events', JSON.stringify(nextAdmin));
           }
-        } catch (e) { }
+        } catch { }
         notifyEventUpdated(updatedData);
         if (onEventUpdated) onEventUpdated(updatedData);
       } else {

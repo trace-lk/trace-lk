@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { CalendarDays, History } from 'lucide-react';
 import { cachedFetchJson } from '../../common/apiCache';
 import HeroSectionTabs from '../../common/HeroSectionTabs';
-import { ADMIN_HUB_HREF } from '../../common/navigation';
+import { ADMIN_HUB_HREF, SPA_NAVIGATE_EVENT } from '../../common/navigation';
 import { useSiteLayout } from '../../common/SiteLayout';
 import HeroSection from './components/HeroSection';
 import UpcomingEventsPage from './components/UpcomingEventsPage';
@@ -13,10 +13,7 @@ import ToastNotification from './components/modals/ToastNotification';
 import {
   getStoredNotifications,
   addNotification,
-  markAsRead,
-  markAllAsRead,
-  clearAllNotifications,
-} from './utils/notificationUtils';
+  } from './utils/notificationUtils';
 
 // Lazy-loaded pages (reduces initial bundle size and accelerates first page load)
 const EventDetailsPage = React.lazy(() => import('./components/EventDetailsPage'));
@@ -129,7 +126,7 @@ export default function App() {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
-    } catch (e) { }
+    } catch { }
     return [];
   });
   const [activeTab, setActiveTabState] = useState(getInitialTab);
@@ -139,7 +136,7 @@ export default function App() {
       const cached = localStorage.getItem('eventhub_cached_events') || sessionStorage.getItem('eventhub_cached_events');
       const parsed = cached ? JSON.parse(cached) : [];
       return !(Array.isArray(parsed) && parsed.length > 0);
-    } catch (e) {
+    } catch {
       return true;
     }
   });
@@ -154,7 +151,7 @@ export default function App() {
     try {
       const u = localStorage.getItem('eventhub_user');
       return u ? JSON.parse(u) : null;
-    } catch (e) {
+    } catch {
       return null;
     }
   });
@@ -176,7 +173,7 @@ export default function App() {
 
   // In-App Notification Center State
   const [notifications, setNotifications] = useState(() => getStoredNotifications());
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const _unreadCount = notifications.filter((n) => !n.read).length;
 
   // Custom function to update activeTab and URL Path without any '#'
   const setActiveTab = (newTab, entityId = null) => {
@@ -188,6 +185,7 @@ export default function App() {
     }
     if (window.location.pathname !== basePath || window.location.search !== (entityId ? `?id=${entityId}` : '') || window.location.hash) {
       window.history.pushState({ tab: newTab, previousTab: activeTab }, '', targetUrl);
+      window.dispatchEvent(new CustomEvent(SPA_NAVIGATE_EVENT));
     }
     if (['home', 'upcoming', 'past', 'all', 'past-details'].includes(newTab)) {
       fetchEvents(true); // Silent background refresh
@@ -243,7 +241,7 @@ export default function App() {
           try {
             localStorage.setItem('eventhub_cached_events', JSON.stringify(filtered));
             sessionStorage.setItem('eventhub_cached_events', JSON.stringify(filtered));
-          } catch (e) { }
+          } catch { }
           return filtered;
         });
         setSelectedPastEvent((prev) => (String(prev?._id || prev?.id) === targetId ? null : prev));
@@ -272,7 +270,7 @@ export default function App() {
           try {
             localStorage.setItem('eventhub_cached_events', JSON.stringify(updatedList));
             sessionStorage.setItem('eventhub_cached_events', JSON.stringify(updatedList));
-          } catch (e) { }
+          } catch { }
           return updatedList;
         });
         setSelectedPastEvent((prev) =>
@@ -356,7 +354,7 @@ export default function App() {
             setNotifications(msg.data.list);
           }
         };
-      } catch (err) { }
+      } catch { }
     }
 
     const handleStorage = (e) => {
@@ -364,22 +362,22 @@ export default function App() {
         try {
           const parsed = JSON.parse(e.newValue);
           if (parsed?.detail) applyLiveEventUpdate(parsed.detail);
-        } catch (err) { }
+        } catch { }
       } else if (e.key === 'eventhub_last_booking_create' && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue);
           if (parsed?.detail) handleBookingCreated({ detail: parsed.detail });
-        } catch (err) { }
+        } catch { }
       } else if (e.key === 'eventhub_last_registration_create' && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue);
           if (parsed?.detail) handleRegistrationCreated({ detail: parsed.detail });
-        } catch (err) { }
+        } catch { }
       } else if (e.key === 'eventhub_notifications_list' && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue);
           if (Array.isArray(parsed)) setNotifications(parsed);
-        } catch (err) { }
+        } catch { }
       }
     };
     window.addEventListener('storage', handleStorage);
@@ -405,6 +403,7 @@ export default function App() {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (bc) bc.close();
     };
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const showToast = (message, type = 'info', onAction = null, actionText = null) => {
@@ -428,7 +427,7 @@ export default function App() {
             try {
               localStorage.setItem('eventhub_cached_events', JSON.stringify(fresh.data));
               sessionStorage.setItem('eventhub_cached_events', JSON.stringify(fresh.data));
-            } catch (e) { }
+            } catch { }
           }
         },
       });
@@ -437,7 +436,7 @@ export default function App() {
         try {
           localStorage.setItem('eventhub_cached_events', JSON.stringify(result.data));
           sessionStorage.setItem('eventhub_cached_events', JSON.stringify(result.data));
-        } catch (e) { }
+        } catch { }
       } else if (!silent && events.length === 0) {
         showToast(result.message || 'Failed to load events', 'error');
       }
@@ -455,7 +454,7 @@ export default function App() {
       if (data.success && Array.isArray(data.data)) {
         sessionStorage.setItem('eventhub_cached_venues', JSON.stringify(data.data));
       }
-    } catch (e) { }
+    } catch { }
   };
 
   const checkAuthStatus = async (authToken) => {
@@ -512,6 +511,7 @@ export default function App() {
     fetchEvents(events.length > 0);
     prefetchVenues();
     checkAuthStatus(token);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleAuthSuccess = (data) => {
@@ -523,7 +523,7 @@ export default function App() {
     }
     try {
       localStorage.setItem('eventhub_user', JSON.stringify(data.user));
-    } catch (e) { }
+    } catch { }
 
     if (isEventAdmin(data.user)) openEventAdmin();
   };
@@ -546,7 +546,7 @@ export default function App() {
       sessionStorage.removeItem('eventhub_admin_cached_events');
       sessionStorage.removeItem('eventhub_admin_cached_registrations');
       sessionStorage.removeItem('eventhub_admin_cached_users');
-    } catch (e) { }
+    } catch { }
     setActiveTab('home');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     showToast('Logged out successfully.', 'info');
@@ -590,7 +590,7 @@ export default function App() {
     window.scrollTo({ top: 0 });
   };
 
-  const handleNotificationClick = async (notif) => {
+  const _handleNotificationClick = async (notif) => {
     if (!notif) return;
     if (notif.meta?.eventId) {
       let targetEvt = events.find((e) => String(e._id || e.id) === String(notif.meta.eventId));
@@ -599,7 +599,7 @@ export default function App() {
           const res = await fetch(`/api/events/${notif.meta.eventId}`);
           const d = await res.json();
           if (d.success && d.data) targetEvt = d.data;
-        } catch (err) {}
+        } catch {}
       }
       if (targetEvt) {
         openEventDetails(targetEvt);
@@ -695,6 +695,7 @@ export default function App() {
     if (currentUser?.email) {
       checkUpcomingEventReminders(currentUser);
     }
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser]);
 
   const siteLayout = useSiteLayout();
@@ -736,9 +737,8 @@ export default function App() {
       onNavigate: handleNavigate,
     });
     document.title = activeTab === 'venues-page' ? 'Spaces | TRACE Sri Lanka' : 'Events | TRACE Sri Lanka';
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [siteLayout, activeTab, currentUser]);
-
-  useEffect(() => () => siteLayout?.resetLayout(), [siteLayout]);
 
   const isEventList = EVENT_LIST_TABS.some(({ id }) => id === activeTab);
   const eventNavigation = (
@@ -840,7 +840,7 @@ export default function App() {
               event={selectedDetailsEvent}
               onBack={() => returnToEventList('upcoming')}
               currentUser={currentUser}
-              onRegistrationSuccess={(data) => {
+              onRegistrationSuccess={() => {
                 fetchEvents();
               }}
               onOpenMyEvents={() => setActiveTab('my-events')}

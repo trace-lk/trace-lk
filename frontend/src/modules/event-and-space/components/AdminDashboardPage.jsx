@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { notifyEventUpdated, notifyVenueUpdated, optimizeImageUrl, DEFAULT_EVENT_BANNER, PRESET_BRANCHES, getSpaceTypes, getSpaceTypeIcon, AVAILABLE_SPACE_TYPES, isWesternSpace } from '../utils/eventUtils';
+import { notifyEventUpdated, PRESET_BRANCHES, getSpaceTypes, isWesternSpace } from '../utils/eventUtils';
 import { cachedFetchJson } from '../../../common/apiCache';
 
 const EditEventModal = React.lazy(() => import('./modals/EditEventModal'));
 const AddVenueModal = React.lazy(() => import('./modals/AddVenueModal'));
 const CreateEventPage = React.lazy(() => import('./CreateEventPage'));
-const CloudinaryUploader = React.lazy(() => import('./CloudinaryUploader'));
+const _CloudinaryUploader = React.lazy(() => import('./CloudinaryUploader'));
 const AdminHeroTab = React.lazy(() => import('./admin/AdminHeroTab'));
 const AdminRegistrationsTab = React.lazy(() => import('./admin/AdminRegistrationsTab'));
 const AdminUsersTab = React.lazy(() => import('./admin/AdminUsersTab'));
@@ -26,17 +26,17 @@ export default function AdminDashboardPage({
     try {
       const cached = sessionStorage.getItem('eventhub_admin_cached_events') || sessionStorage.getItem('eventhub_cached_events');
       return cached ? JSON.parse(cached) : [];
-    } catch (e) {
+    } catch {
       return [];
     }
   });
   const [registrations, setRegistrations] = useState([]);
   const [refreshingRegistrations, setRefreshingRegistrations] = useState(false);
-  const [loading, setLoading] = useState(() => {
+  const [_loading, setLoading] = useState(() => {
     try {
       const hasEvents = sessionStorage.getItem('eventhub_admin_cached_events') || sessionStorage.getItem('eventhub_cached_events');
       return !hasEvents;
-    } catch (e) {
+    } catch {
       return true;
     }
   });
@@ -70,7 +70,7 @@ export default function AdminDashboardPage({
         return parsed;
       }
       return DEFAULT_HERO_SETTINGS;
-    } catch (e) {
+    } catch {
       return DEFAULT_HERO_SETTINGS;
     }
   });
@@ -105,7 +105,7 @@ export default function AdminDashboardPage({
     permissions: ['manage_events', 'manage_registrations'],
     avatar: '',
   });
-  const [isCustomEditAdminBranch, setIsCustomEditAdminBranch] = useState(false);
+  const [_isCustomEditAdminBranch, _setIsCustomEditAdminBranch] = useState(false);
   const [savingAdminEdit, setSavingAdminEdit] = useState(false);
 
   const [branchAdminForm, setBranchAdminForm] = useState({
@@ -115,7 +115,7 @@ export default function AdminDashboardPage({
     branch: 'TRACE Expert City Colombo 10',
     permissions: ['manage_events', 'manage_registrations'],
   });
-  const [isCustomBranchAdmin, setIsCustomBranchAdmin] = useState(false);
+  const [_isCustomBranchAdmin, setIsCustomBranchAdmin] = useState(false);
   const [emailNotificationModalData, setEmailNotificationModalData] = useState(null);
   const [submittingBranchAdmin, setSubmittingBranchAdmin] = useState(false);
 
@@ -143,7 +143,7 @@ export default function AdminDashboardPage({
       } else {
         if (showToast) showToast(data.message || 'Failed to update admin details', 'error');
       }
-    } catch (err) {
+    } catch {
       if (showToast) showToast('Failed to connect to server', 'error');
     } finally {
       setSavingAdminEdit(false);
@@ -231,7 +231,7 @@ export default function AdminDashboardPage({
     try {
       const cached = sessionStorage.getItem('eventhub_cached_venues');
       return cached ? JSON.parse(cached) : [];
-    } catch (e) {
+    } catch {
       return [];
     }
   });
@@ -276,7 +276,7 @@ export default function AdminDashboardPage({
         try {
           sessionStorage.setItem('eventhub_admin_cached_events', JSON.stringify(data));
           sessionStorage.setItem('eventhub_cached_events', JSON.stringify(data));
-        } catch (e) { }
+        } catch { }
       }
 
       // 2. Registrations
@@ -292,7 +292,7 @@ export default function AdminDashboardPage({
           setVenues(data);
           try {
             sessionStorage.setItem('eventhub_cached_venues', JSON.stringify(data));
-          } catch (e) { }
+          } catch { }
         }
       }
 
@@ -313,7 +313,7 @@ export default function AdminDashboardPage({
         setHeroSettings(heroResult.value.data);
         try {
           localStorage.setItem('eventhub_hero_settings', JSON.stringify(heroResult.value.data));
-        } catch (e) { }
+        } catch { }
       }
     } catch (err) {
       console.error('Error loading admin dashboard data:', err);
@@ -391,6 +391,7 @@ export default function AdminDashboardPage({
     if (heroMockupSlideIndex >= heroPhotosList.length) {
       setHeroMockupSlideIndex(0);
     }
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [heroPhotosList.length]);
 
   // Upload multiple hero photos from computer (up to 10)
@@ -522,6 +523,7 @@ export default function AdminDashboardPage({
 
   useEffect(() => {
     fetchDashboardData(events.length > 0);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
   // Sync state when a registration is selected for the slide-over drawer
@@ -725,7 +727,7 @@ export default function AdminDashboardPage({
         ) {
           return false;
         }
-      } catch (e) {
+      } catch {
         // ignore date parse issues
       }
     }
@@ -994,7 +996,7 @@ export default function AdminDashboardPage({
       } else {
         if (showToast) showToast(data.message || 'Failed to update status', 'error');
       }
-    } catch (err) {
+    } catch {
       if (showToast) showToast('Network error updating inquiry status', 'error');
     }
   };
@@ -1020,7 +1022,7 @@ export default function AdminDashboardPage({
       } else {
         if (showToast) showToast(data.message || 'Failed to delete inquiry', 'error');
       }
-    } catch (err) {
+    } catch {
       if (showToast) showToast('Network error deleting inquiry', 'error');
     }
   };
@@ -1587,7 +1589,7 @@ export default function AdminDashboardPage({
                     sessionStorage.setItem('eventhub_admin_cached_events', JSON.stringify(next));
                     sessionStorage.setItem('eventhub_cached_events', JSON.stringify(next));
                     localStorage.setItem('eventhub_cached_events', JSON.stringify(next));
-                  } catch (e) { }
+                  } catch { }
                   return next;
                 });
               }

@@ -9,13 +9,7 @@
 ## 1. System Overview
 
 This repository is the **single source of truth** for the TRACE Brand Identity System, UI/Web Design Tokens, Official Corporate Documents, and AI/Developer UI Enforcement rules.
-This repository is the **single source of truth** for the TRACE Brand Identity System, UI/Web Design Tokens, Official Corporate Documents (Markdown), and AI/Developer UI Enforcement rules.
 
-It is structured into **four cleanly separated layers**:
-1. **System & Enforcement (`README.md`, `AI_UI_BRAND_PROMPT.md`)** — Architecture, workflows, and mandatory compliance rules for developers and AI agents.
-2. **Modular Design & Branding Specs (`branding/*.md`)** — Dedicated Markdown files for each visual and verbal design discipline (strategy, 5 pillars, logos, colors, typography, UI components, print/merch/social).
-3. **Design Tokens & Brand Assets (`tokens/`, `assets/`)** — Machine-readable CSS/JSON tokens, vector SVGs, high-res PNGs, pillar icons, and bundled fonts.
-4. **Corporate Document Templates (`markdown/`, `documents/`, `pdf/`)** — Official Letterhead, Executive Proposal, Memorandum, Invoice/Quotation, and Certificate of Excellence in Markdown, live-editable HTML, and print-ready PDF formats.
 It is organized into **three cleanly separated layers**:
 1. **System README (`README.md`)** — Root-level system architecture, workflows, and integration guide (kept separate from the branding files).
 2. **All Branding & Document Markdown Files (`trace_branding/*.md`)** — Dedicated `.md` files for brand strategy, 5 pillars, logo/hologram system, color palette, typography, UI components, print/merch/social specs, official corporate document templates, and the mandatory AI/Developer UI prompt.
@@ -26,13 +20,9 @@ It is organized into **three cleanly separated layers**:
 ## 2. Mandatory System Rule (Website & UI Updates)
 
 > **MUST-FOLLOW SCENARIO:**  
-> Before making **any website change, new feature implementation, component build, or UI update**, developers and AI coding agents **MUST** read and follow [`AI_UI_BRAND_PROMPT.md`](AI_UI_BRAND_PROMPT.md) and the relevant files in [`branding/`](branding/).
 > Before making **any website change, new feature implementation, component build, or UI update**, developers and AI coding agents **MUST** read and strictly follow [`trace_branding/AI_UI_BRAND_PROMPT.md`](trace_branding/AI_UI_BRAND_PROMPT.md) and the brand specification files in [`trace_branding/`](trace_branding/).
 
 ### How to Enforce in Any TRACE Web Repository
-1. Copy [`AI_UI_BRAND_PROMPT.md`](AI_UI_BRAND_PROMPT.md) into your web repository's AI rules location (`AGENTS.md`, `.agents/rules/trace-branding.md`, or `.cursorrules`).
-2. Import [`tokens/trace-brand-tokens.css`](tokens/trace-brand-tokens.css) (or load [`tokens/trace-brand-tokens.json`](tokens/trace-brand-tokens.json)) into your frontend application.
-3. Run the **Pre-Merge UI Compliance Checklist** inside [`AI_UI_BRAND_PROMPT.md`](AI_UI_BRAND_PROMPT.md) before shipping any UI update.
 1. Copy [`trace_branding/AI_UI_BRAND_PROMPT.md`](trace_branding/AI_UI_BRAND_PROMPT.md) into your repository's AI rules location (`AGENTS.md`, `.agents/rules/trace-branding.md`, or `.cursorrules`).
 2. Import [`tokens/trace-brand-tokens.css`](tokens/trace-brand-tokens.css) (or load [`tokens/trace-brand-tokens.json`](tokens/trace-brand-tokens.json)) into your frontend project.
 3. Verify every PR/change against the **Pre-Merge UI Compliance Checklist** in [`trace_branding/AI_UI_BRAND_PROMPT.md`](trace_branding/AI_UI_BRAND_PROMPT.md).

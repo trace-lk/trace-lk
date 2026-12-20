@@ -2,7 +2,11 @@ const path = require("path");
 const { loadSharedEnv } = require("./common/env");
 loadSharedEnv();
 
+const { randomUUID } = require("node:crypto");
 const logger = require("./common/logger");
+const { initErrorTracker, captureException } = require("./common/errorTracker");
+
+initErrorTracker();
 
 process.on("unhandledRejection", (reason) => {
   logger.error({ err: reason }, "Unhandled Promise Rejection");
@@ -39,6 +43,19 @@ const app = express();
 
 // Trust reverse proxy headers (Render, Vercel, Cloudflare, AWS ALB) for accurate client IP identification in express-rate-limit
 app.set("trust proxy", 1);
+
+// Attach per-request correlation ID for structured log tracing
+app.use((req, res, next) => {
+  const incoming = req.headers["x-request-id"];
+  const requestId =
+    typeof incoming === "string" && /^[a-zA-Z0-9._-]{4,64}$/.test(incoming)
+      ? incoming
+      : randomUUID();
+  req.id = requestId;
+  req.log = logger.child({ requestId });
+  res.setHeader("X-Request-Id", requestId);
+  next();
+});
 
 // High Performance Gzip / Brotli response compression
 app.use(compression());
@@ -381,11 +398,16 @@ app.use((req, res) => {
 
 // Central Express error handler
 app.use((err, req, res, next) => {
-  logger.error({ err, method: req.method, path: req.originalUrl }, "Unhandled Express error");
-  if (res.headersSent) return next(err);
   const status = err.status || err.statusCode || 500;
+  const log = req.log || logger;
+  log.error({ err, requestId: req.id, method: req.method, path: req.originalUrl, status }, "Unhandled Express error");
+  if (status >= 500) {
+    captureException(err, { requestId: req.id, method: req.method, path: req.originalUrl });
+  }
+  if (res.headersSent) return next(err);
   res.status(status).json({
     success: false,
+    requestId: req.id,
     message:
       status >= 500 && process.env.NODE_ENV === "production"
         ? "Internal server error"

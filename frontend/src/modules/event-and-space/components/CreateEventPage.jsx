@@ -38,7 +38,7 @@ export default function CreateEventPage({ onCancel, onEventCreated, showToast, c
   const [videoUrl, setVideoUrl] = useState('');
   const [facebookLink, setFacebookLink] = useState('');
   const [instagramLink, setInstagramLink] = useState('');
-  const [twitterLink, setTwitterLink] = useState('');
+  const [twitterLink, _setTwitterLink] = useState('');
   const [linkedinLink, setLinkedinLink] = useState('');
   const [enableRegistration, setEnableRegistration] = useState(true);
   const [capacity, setCapacity] = useState(100);
@@ -174,7 +174,7 @@ export default function CreateEventPage({ onCancel, onEventCreated, showToast, c
     let isoDate;
     try {
       isoDate = date ? new Date(date).toISOString() : new Date().toISOString();
-    } catch (err) {
+    } catch {
       isoDate = new Date().toISOString();
     }
 

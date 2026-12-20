@@ -4,6 +4,7 @@ import SiteFooter from './SiteFooter';
 
 const SiteLayoutContext = createContext(null);
 
+// oxlint-disable-next-line react/only-export-components
 export function useSiteLayout() {
   return useContext(SiteLayoutContext);
 }

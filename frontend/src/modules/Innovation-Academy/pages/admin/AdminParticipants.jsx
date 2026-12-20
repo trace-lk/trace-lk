@@ -2,16 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { userService } from '../../services/api';
 import { toast } from '../../context/ToastContext';
 import {
-  Users,
   Search,
-  Mail,
   Phone,
   Building,
-  CheckCircle2,
-  Award,
   Trash2,
-  X,
-  AlertCircle,
   ShieldCheck,
   UserCheck,
 } from 'lucide-react';

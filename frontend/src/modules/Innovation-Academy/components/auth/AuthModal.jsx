@@ -8,11 +8,7 @@ import {
   Lock,
   Mail,
   User,
-  Phone,
-  Building,
   AlertCircle,
-  ShieldCheck,
-  UserCheck,
   X,
   Eye,
   EyeOff,
@@ -200,7 +196,7 @@ export default function AuthModal() {
     setError('');
 
     try {
-      const res = await authService.forgotPassword(forgotEmail);
+      const _res = await authService.forgotPassword(forgotEmail);
       toast.success('A new verification code has been dispatched.');
       setResendCooldown(60);
     } catch (err) {

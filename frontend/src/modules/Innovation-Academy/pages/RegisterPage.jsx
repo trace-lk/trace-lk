@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { toast } from '../context/ToastContext';
-import { Lock, Mail, User, Building, Phone, AlertCircle, ArrowRight } from 'lucide-react';
+import { Lock, Mail, User, Building, Phone, AlertCircle } from 'lucide-react';
 
 export default function RegisterPage() {
   const { register } = useAuth();

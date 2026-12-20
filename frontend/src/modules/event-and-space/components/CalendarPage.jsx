@@ -3,7 +3,7 @@ import { stripHtml } from '../utils/eventUtils';
 
 export default function CalendarPage({
   currentUser,
-  registeredEvents = [],
+  _registeredEvents = [],
   onSelectEvent,
   onOpenUpcoming,
   showToast,
@@ -98,7 +98,7 @@ export default function CalendarPage({
   };
 
   // Google Calendar Integration
-  const openGoogleCalendar = (evt) => {
+  const _openGoogleCalendar = (evt) => {
     if (!evt) return;
     const evtDate = new Date(evt.date || Date.now());
     const startTimeStr = evtDate.toISOString().replace(/-|:|\.\d\d\d/g, '');
@@ -114,7 +114,7 @@ export default function CalendarPage({
   };
 
   // ICS Download Helper
-  const downloadIcs = (evt) => {
+  const _downloadIcs = (evt) => {
     if (!evt) return;
     const evtDate = new Date(evt.date || Date.now());
     const formatDateForIcs = (d) => d.toISOString().replace(/-|:|\.\d\d\d/g, '');

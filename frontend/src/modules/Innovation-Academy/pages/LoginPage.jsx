@@ -8,8 +8,6 @@ import {
   Lock,
   Mail,
   AlertCircle,
-  ShieldCheck,
-  UserCheck,
   Eye,
   EyeOff,
   KeyRound,
@@ -112,7 +110,7 @@ export default function LoginPage() {
     setError('');
 
     try {
-      const res = await authService.forgotPassword(forgotEmail);
+      const _res = await authService.forgotPassword(forgotEmail);
       toast.success('A new verification code has been dispatched.');
       setResendCooldown(60);
     } catch (err) {

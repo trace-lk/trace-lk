@@ -3,13 +3,9 @@ import { useAuth } from '../context/AuthContext';
 import { visitService } from '../services/api';
 import { toast } from '../context/ToastContext';
 import {
-  Calendar,
-  Clock,
-  Users,
   CheckCircle2,
   AlertCircle,
   Send,
-  MapPin,
   Sparkles,
   Compass,
   FileCheck,

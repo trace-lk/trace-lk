@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { authService } from '../../services/api';
 import { toast } from '../../context/ToastContext';
-import { User, Mail, Phone, Building, Save, CheckCircle2, AlertCircle, Lock } from 'lucide-react';
+import { User, Mail, Phone, Building, Save, Lock } from 'lucide-react';
 
 export default function ProfilePage() {
   const { user, refreshUser } = useAuth();
@@ -21,12 +21,12 @@ export default function ProfilePage() {
   });
 
   const [profileLoading, setProfileLoading] = useState(false);
-  const [profileSuccess, setProfileSuccess] = useState('');
-  const [profileError, setProfileError] = useState('');
+  const [_profileSuccess, _setProfileSuccess] = useState('');
+  const [_profileError, _setProfileError] = useState('');
 
   const [pwLoading, setPwLoading] = useState(false);
-  const [pwSuccess, setPwSuccess] = useState('');
-  const [pwError, setPwError] = useState('');
+  const [_pwSuccess, _setPwSuccess] = useState('');
+  const [_pwError, _setPwError] = useState('');
 
   const handleProfileChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
