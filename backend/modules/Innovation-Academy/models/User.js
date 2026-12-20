@@ -79,6 +79,8 @@ userSchema.methods.matchPassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
 };
 
+userSchema.index({ role: 1, createdAt: -1 });
+
 const User = mongoose.models.AcademyUser || mongoose.model('AcademyUser', userSchema, 'academy_users');
 export default User;
 

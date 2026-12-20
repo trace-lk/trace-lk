@@ -134,6 +134,7 @@ const workshopSchema = new mongoose.Schema(
 
 // Index to quickly look up workshops by program
 workshopSchema.index({ programId: 1, status: 1 });
+workshopSchema.index({ status: 1, date: 1 });
 workshopSchema.index({ programSlug: 1, slug: 1 }, { unique: true });
 
 const Workshop = mongoose.model('Workshop', workshopSchema);
