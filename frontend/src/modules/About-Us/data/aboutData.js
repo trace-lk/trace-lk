@@ -1,4 +1,6 @@
-export { PILLARS_DATA } from '../../../common/data/pillarsData';
+import { PILLARS_DATA } from '../../../common/data/pillarsData';
+
+export { PILLARS_DATA };
 
 export const NAV_LINKS = [
   { label: 'Home', href: 'https://tracesrilanka.lk/home', active: false },

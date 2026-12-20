@@ -1,5 +1,7 @@
 import jwt from 'jsonwebtoken';
+import mongoose from 'mongoose';
 import User from '../models/User.js';
+import { mockStore } from '../config/mockStore.js';
 
 const getJwtSecret = () => {
   if (!process.env.JWT_SECRET) {
@@ -27,27 +29,43 @@ export const protect = async (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, getJwtSecret());
-    
-    // Attempt to find user in MongoDB
-    try {
-      const user = await User.findById(decoded.id).select('-password');
-      if (user) {
+
+    if (mongoose.connection.readyState === 1) {
+      try {
+        const user = await User.findById(decoded.id).select('-password');
+        if (!user) {
+          return res.status(401).json({
+            success: false,
+            message: 'Not authorized, user account no longer exists. Please log in again.',
+          });
+        }
         req.user = user;
         return next();
+      } catch (err) {
+        return res.status(503).json({
+          success: false,
+          message: 'Authentication service temporarily unavailable. Please try again.',
+        });
       }
-    } catch (err) {
-      // In case DB is temporarily disconnected or fallback
     }
 
-    // Fallback user object from decoded token payload
-    req.user = {
-      _id: decoded.id,
-      id: decoded.id,
-      name: decoded.name,
-      email: decoded.email,
-      role: decoded.role || 'participant',
-    };
-    next();
+    if (process.env.NODE_ENV !== 'production') {
+      const mockUser = mockStore.users.find((u) => String(u._id || u.id) === String(decoded.id));
+      if (mockUser) {
+        const { password, ...safeUser } = mockUser;
+        req.user = safeUser;
+        return next();
+      }
+      return res.status(401).json({
+        success: false,
+        message: 'Not authorized, user account no longer exists. Please log in again.',
+      });
+    }
+
+    return res.status(503).json({
+      success: false,
+      message: 'Authentication service temporarily unavailable. Please try again.',
+    });
   } catch (error) {
     return res.status(401).json({
       success: false,
@@ -82,19 +100,21 @@ export const optionalAuth = async (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, getJwtSecret());
-    try {
-      const user = await User.findById(decoded.id).select('-password');
-      if (user) {
-        req.user = user;
+    if (mongoose.connection.readyState === 1) {
+      try {
+        const user = await User.findById(decoded.id).select('-password');
+        if (user) {
+          req.user = user;
+        }
+      } catch (e) {
+        // Leave unauthenticated on transient DB errors in optionalAuth
       }
-    } catch (e) {
-      req.user = {
-        _id: decoded.id,
-        id: decoded.id,
-        name: decoded.name,
-        email: decoded.email,
-        role: decoded.role,
-      };
+    } else if (process.env.NODE_ENV !== 'production') {
+      const mockUser = mockStore.users.find((u) => String(u._id || u.id) === String(decoded.id));
+      if (mockUser) {
+        const { password, ...safeUser } = mockUser;
+        req.user = safeUser;
+      }
     }
   } catch (err) {
     // Ignore invalid token in optionalAuth

@@ -42,27 +42,25 @@ const protect = async (req, res, next) => {
   const decoded = token ? verifyToken(token) : null;
 
   if (decoded && decoded.id && decoded.tokenType !== "refresh") {
-    req.user = {
-      _id: decoded.id,
-      id: decoded.id,
-      email: decoded.email,
-      role: decoded.role || "user",
-    };
-
     try {
       const user = await User.findById(decoded.id).select("-password").maxTimeMS(2500);
-      if (user) {
-        if (
-          typeof decoded.tokenVersion === "number" &&
-          (user.tokenVersion || 0) !== decoded.tokenVersion
-        ) {
-          return res.status(401).json({ success: false, message: "Session expired or revoked, please log in again" });
-        }
-        req.user = user;
+      if (!user) {
+        return res.status(401).json({ success: false, message: "Not authorized, user no longer exists" });
       }
-    } catch (error) {}
-
-    return next();
+      if (
+        typeof decoded.tokenVersion === "number" &&
+        (user.tokenVersion || 0) !== decoded.tokenVersion
+      ) {
+        return res.status(401).json({ success: false, message: "Session expired or revoked, please log in again" });
+      }
+      req.user = user;
+      return next();
+    } catch (error) {
+      return res.status(503).json({
+        success: false,
+        message: "Authentication service temporarily unavailable. Please try again.",
+      });
+    }
   }
 
   return res.status(401).json({ success: false, message: "Not authorized, please log in" });

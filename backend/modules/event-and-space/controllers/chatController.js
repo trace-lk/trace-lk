@@ -43,20 +43,31 @@ Instructions:
 
     contents.push({ role: "user", parts: [{ text: userPrompt }] });
 
-    const modelsToTry = ["gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-3.8-flash"];
+    const configuredModels = (process.env.GEMINI_MODELS || "")
+      .split(",")
+      .map((m) => m.trim())
+      .filter(Boolean);
+    const modelsToTry =
+      configuredModels.length > 0
+        ? configuredModels
+        : ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash"];
+
     for (const modelName of modelsToTry) {
       try {
         const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`,
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ 
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey,
+            },
+            body: JSON.stringify({
               systemInstruction: {
                 role: "system",
-                parts: [{ text: systemPromptText }]
+                parts: [{ text: systemPromptText }],
               },
-              contents 
+              contents,
             }),
           }
         );

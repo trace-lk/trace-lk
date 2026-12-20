@@ -49,19 +49,36 @@ const EXTRA_ALLOWED_ORIGINS = (process.env.CORS_ORIGINS || "")
   .map((o) => o.trim())
   .filter(Boolean);
 
+const ALLOWED_EXACT_ORIGINS = new Set([
+  "https://www.traceprojects.org.lk",
+  "https://traceprojects.org.lk",
+  "https://www.trace.lk",
+  "https://trace.lk",
+  "https://www.tracesrilanka.lk",
+  "https://tracesrilanka.lk",
+  ...EXTRA_ALLOWED_ORIGINS,
+]);
+
 const isAllowedOrigin = (origin) => {
   if (!origin) return true; // Same-origin, server-to-server, or health probes
-  if (
-    /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) ||
-    origin === "https://www.traceprojects.org.lk" ||
-    origin === "https://traceprojects.org.lk" ||
-    origin.endsWith(".traceprojects.org.lk") ||
-    origin.endsWith(".trace.lk") ||
-    origin.endsWith(".tracesrilanka.lk") ||
-    origin.endsWith(".vercel.app") ||
-    EXTRA_ALLOWED_ORIGINS.includes(origin)
-  ) {
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
     return true;
+  }
+  if (ALLOWED_EXACT_ORIGINS.has(origin)) {
+    return true;
+  }
+  try {
+    const parsed = new URL(origin);
+    if (
+      parsed.protocol === "https:" &&
+      (parsed.hostname.endsWith(".traceprojects.org.lk") ||
+        parsed.hostname.endsWith(".trace.lk") ||
+        parsed.hostname.endsWith(".tracesrilanka.lk"))
+    ) {
+      return true;
+    }
+  } catch {
+    return false;
   }
   return false;
 };
@@ -131,7 +148,6 @@ const globalApiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 2000,
   skip: (req) =>
-    Boolean(req.headers.authorization) ||
     req.ip === "127.0.0.1" ||
     req.ip === "::1" ||
     req.ip === "::ffff:127.0.0.1",
