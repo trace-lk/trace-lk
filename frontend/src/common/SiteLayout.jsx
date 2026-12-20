@@ -9,17 +9,28 @@ export function useSiteLayout() {
 }
 
 export default function SiteLayout({
+  moduleKey,
   defaultNav = {},
   defaultFooter = {},
   wrapperClassName,
   children,
 }) {
-  const [navOverrides, setNavOverrides] = useState(null);
-  const [footerOverrides, setFooterOverrides] = useState(null);
+  const [navState, setNavState] = useState({ moduleKey: null, value: null });
+  const [footerState, setFooterState] = useState({ moduleKey: null, value: null });
+
+  const setNavOverrides = useCallback(
+    (value) => setNavState({ moduleKey, value }),
+    [moduleKey]
+  );
+
+  const setFooterOverrides = useCallback(
+    (value) => setFooterState({ moduleKey, value }),
+    [moduleKey]
+  );
 
   const resetLayout = useCallback(() => {
-    setNavOverrides(null);
-    setFooterOverrides(null);
+    setNavState({ moduleKey: null, value: null });
+    setFooterState({ moduleKey: null, value: null });
   }, []);
 
   const contextValue = useMemo(
@@ -28,11 +39,14 @@ export default function SiteLayout({
       setFooterOverrides,
       resetLayout,
     }),
-    [resetLayout]
+    [setNavOverrides, setFooterOverrides, resetLayout]
   );
 
-  const navProps = { ...defaultNav, ...(navOverrides || {}) };
-  const footerProps = { ...defaultFooter, ...(footerOverrides || {}) };
+  const activeNavOverrides = navState.moduleKey === moduleKey ? navState.value : null;
+  const activeFooterOverrides = footerState.moduleKey === moduleKey ? footerState.value : null;
+
+  const navProps = { ...defaultNav, ...(activeNavOverrides || {}) };
+  const footerProps = { ...defaultFooter, ...(activeFooterOverrides || {}) };
 
   const content = (
     <SiteLayoutContext.Provider value={contextValue}>
@@ -48,9 +62,9 @@ export default function SiteLayout({
     </SiteLayoutContext.Provider>
   );
 
-  if (wrapperClassName) {
-    return <div className={wrapperClassName}>{content}</div>;
-  }
-
-  return content;
+  return (
+    <div className={wrapperClassName || undefined}>
+      {content}
+    </div>
+  );
 }

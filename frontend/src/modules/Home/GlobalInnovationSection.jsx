@@ -1,5 +1,5 @@
 import React from 'react';
-import netherlandsImage from './assets/netherlands-panel.png';
+import netherlandsImage from './assets/netherlands-panel.webp';
 import indiaImage from './assets/india-visit.jpg';
 import dubaiImage from './assets/dubai-visit.jpg';
 import nepalImage from './assets/nepal-visit.jpg';

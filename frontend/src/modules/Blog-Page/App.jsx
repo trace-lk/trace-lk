@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Search, X } from 'lucide-react';
 import '../../common/tailwind-modules.css';
 import { resolveApiUrl } from '../../common/apiCache';
+import { SPA_NAVIGATE_EVENT } from '../../common/navigation';
 import { BLOG_CATEGORIES, formatBlogCategory } from './data/blogData';
 import FeaturedCard from './components/FeaturedCard';
 import ArticleCard from './components/ArticleCard';
@@ -10,9 +11,23 @@ import ArticlePage from './components/ArticlePage';
 const INITIAL_GRID_COUNT = 6;
 const LOAD_MORE_STEP = 6;
 
+const getArticleSlug = () =>
+  window.location.pathname.match(/^\/blog\/([^/]+)\/?$/i)?.[1] ||
+  new URLSearchParams(window.location.search).get('article');
+
 export default function App() {
-  const article = window.location.pathname.match(/^\/blog\/([^/]+)\/?$/i)?.[1]
-    || new URLSearchParams(window.location.search).get('article');
+  const [article, setArticle] = useState(getArticleSlug);
+
+  useEffect(() => {
+    const sync = () => setArticle(getArticleSlug());
+    window.addEventListener('popstate', sync);
+    window.addEventListener(SPA_NAVIGATE_EVENT, sync);
+    return () => {
+      window.removeEventListener('popstate', sync);
+      window.removeEventListener(SPA_NAVIGATE_EVENT, sync);
+    };
+  }, []);
+
   return article ? <ArticlePage slug={article} /> : <BlogIndex />;
 }
 

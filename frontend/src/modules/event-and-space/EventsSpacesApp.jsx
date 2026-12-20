@@ -204,10 +204,18 @@ export default function App() {
     }
 
     const handleLocationChange = () => {
+      const pathname = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
+      if (
+        !PATH_TO_TAB_MAP[pathname] &&
+        !pathname.startsWith('/events') &&
+        !pathname.startsWith('/spaces') &&
+        !pathname.startsWith('/venues')
+      ) {
+        return;
+      }
       if (window.location.hash) {
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
       }
-      const pathname = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
       const search = window.location.search || '';
       if (search.includes('forgot-password') || search.includes('reset-password') || pathname.includes('reset-password')) {
         setShowForgotPassword(true);

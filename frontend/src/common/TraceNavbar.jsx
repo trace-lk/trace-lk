@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { CONTACT_HREF } from './navigation';
+import { CONTACT_HREF, navigateTo, shouldHandleSpaClick } from './navigation';
 import traceLogo from '../../../TRACE_Complete_Branding/assets/logos/svg/trace-logo-gradient.svg';
 import './TraceNavbar.css';
 
@@ -30,13 +30,28 @@ export function TraceNavbar({
     actionsRef.current?.removeAttribute('open');
   };
 
+  const handleLinkClick = (event, href, key) => {
+    closeMenus();
+    if (key) {
+      onNavigate?.(event, key);
+    }
+    if (shouldHandleSpaClick(event, href)) {
+      event.preventDefault();
+      navigateTo(href);
+    }
+  };
+
   return (
     <header
       className={`trace-header${fixed ? ' trace-header-fixed' : ''}`}
       id="top"
     >
       <div className="nav nav-wrap">
-        <a className="logo" href="/home">
+        <a
+          className="logo"
+          href="/home"
+          onClick={(event) => handleLinkClick(event, '/home', 'home')}
+        >
           <img src={traceLogo} alt="TRACE Sri Lanka" />
         </a>
         <button
@@ -61,10 +76,7 @@ export function TraceNavbar({
                     href={link.href}
                     className={isCurrent ? 'active' : undefined}
                     aria-current={isCurrent ? 'page' : undefined}
-                    onClick={(event) => {
-                      closeMenus();
-                      onNavigate?.(event, link.key);
-                    }}
+                    onClick={(event) => handleLinkClick(event, link.href, link.key)}
                   >
                     {link.label}
                   </a>
@@ -107,13 +119,23 @@ export function TraceNavbar({
               );
             })}
             <li className="mobile-only-contact">
-              <a href={CONTACT_HREF} className="nav-contact-btn" aria-current={activeKey === 'contact' ? 'page' : undefined} onClick={closeMenus}>
+              <a
+                href={CONTACT_HREF}
+                className="nav-contact-btn"
+                aria-current={activeKey === 'contact' ? 'page' : undefined}
+                onClick={(event) => handleLinkClick(event, CONTACT_HREF, 'contact')}
+              >
                 Contact
               </a>
             </li>
           </ul>
         </nav>
-        <a href={CONTACT_HREF} className="nav-contact-btn desktop-only-contact" aria-current={activeKey === 'contact' ? 'page' : undefined} onClick={closeMenus}>
+        <a
+          href={CONTACT_HREF}
+          className="nav-contact-btn desktop-only-contact"
+          aria-current={activeKey === 'contact' ? 'page' : undefined}
+          onClick={(event) => handleLinkClick(event, CONTACT_HREF, 'contact')}
+        >
           Contact
         </a>
         {accountControls}

@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { ADMIN_HUB_HREF, PRIVACY_HREF, TERMS_HREF, getLegacyAdminHref } from './common/navigation';
+import { ADMIN_HUB_HREF, PRIVACY_HREF, SPA_NAVIGATE_EVENT, TERMS_HREF, getLegacyAdminHref } from './common/navigation';
 import SiteLayout from './common/SiteLayout';
 
 const EventsSpacesApp = lazy(() => import('./modules/event-and-space/EventsSpacesApp'));
@@ -109,7 +109,11 @@ export default function App() {
   useEffect(() => {
     const syncModule = () => setActiveModule(getActiveModule(window.location.pathname));
     window.addEventListener('popstate', syncModule);
-    return () => window.removeEventListener('popstate', syncModule);
+    window.addEventListener(SPA_NAVIGATE_EVENT, syncModule);
+    return () => {
+      window.removeEventListener('popstate', syncModule);
+      window.removeEventListener(SPA_NAVIGATE_EVENT, syncModule);
+    };
   }, []);
 
   // Keep page title accurate per module and remove any stray '#' on /community
@@ -158,7 +162,7 @@ export default function App() {
 
   return (
     <SiteLayout
-      key={activeModule}
+      moduleKey={activeModule}
       defaultNav={layoutConfig.defaultNav}
       wrapperClassName={layoutConfig.wrapperClassName}
     >

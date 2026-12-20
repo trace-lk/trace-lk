@@ -12,12 +12,10 @@ export default defineConfig(({ mode }) => {
     optimizeDeps: {
       include: ['react-markdown'],
     },
-    esbuild: {
-      drop: mode === 'production' ? ['console', 'debugger'] : [],
-    },
     build: {
-      rollupOptions: {
+      rolldownOptions: {
         output: {
+          minify: mode === 'production' ? { compress: { dropConsole: true, dropDebugger: true } } : false,
           manualChunks(id) {
             if (id.includes('node_modules')) {
               if (id.includes('react-router') || id.includes('@remix-run')) {

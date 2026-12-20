@@ -52,7 +52,7 @@
   outline-color: var(--trace-aanamalu);
 }
 
-body:has(> #root > .app-root) {
+body:has(#root .app-root) {
   overflow-x: hidden;
 }
 
