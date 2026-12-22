@@ -21,7 +21,7 @@ export const UniversityPartners: React.FC<UniversityPartnersProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-4 border-b border-trace-line">
           <div>
             <h2 className="font-heading font-semibold text-2xl sm:text-[28px] text-trace-ink">
-              University Partners
+              University Partners and Collaborators
             </h2>
             <p className="text-sm text-trace-copy mt-1.5 max-w-2xl leading-relaxed">
               Discover universities and academic institutions supporting innovation, research, and entrepreneurship.

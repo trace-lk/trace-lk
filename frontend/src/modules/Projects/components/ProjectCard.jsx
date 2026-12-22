@@ -6,14 +6,20 @@ export function ProjectCard({ project }) {
   const cardContent = (
     <>
       <div className="project-card-media">
-        <img
-          src={project.image}
-          alt={project.name}
-          className="project-card-img"
-          style={project.imagePosition ? { objectPosition: project.imagePosition } : undefined}
-          loading="lazy"
-          decoding="async"
-        />
+        {project.image ? (
+          <img
+            src={project.image}
+            alt={project.name}
+            className="project-card-img"
+            style={project.imagePosition ? { objectPosition: project.imagePosition } : undefined}
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          <div className="project-card-empty-media" aria-hidden="true">
+            <span>{project.name}</span>
+          </div>
+        )}
         <div className="project-card-overlay" />
         <span className="project-card-badge">{project.category}</span>
       </div>
@@ -31,6 +37,20 @@ export function ProjectCard({ project }) {
       </div>
     </>
   );
+
+  const targetHref = project.href || (project.slug === 'innovation-academy' ? '/innovation-academy' : '');
+
+  if (targetHref) {
+    return (
+      <a
+        href={targetHref}
+        className="project-card"
+        aria-label={`View ${project.name}`}
+      >
+        {cardContent}
+      </a>
+    );
+  }
 
   if (project.externalUrl) {
     return (

@@ -16,15 +16,17 @@ import {
 } from 'lucide-react';
 import { DynamicIcon } from './IconMap';
 import { ProjectPhotoHero, ExpertCityOfferings } from './ExpertCityDetails';
-import { StudentFounderDetails } from './StudentFounderDetails';
+import { StudentFounderDetails, PodcastDetails } from './StudentFounderDetails';
 import { ResearchPlusDetails } from './ResearchPlusDetails';
 import { SpeakUpDetails } from './SpeakUpDetails';
 
 const projectSections = {
   'expert-city': ExpertCityOfferings,
+  unicorn: StudentFounderDetails,
   'student-founder': StudentFounderDetails,
   'research-plus': ResearchPlusDetails,
   'speakup-sri-lanka': SpeakUpDetails,
+  podcast: PodcastDetails,
 };
 
 export function ProjectDetails({ project }) {
@@ -117,34 +119,36 @@ export function ProjectDetails({ project }) {
             </section>
 
             {/* 2. Large project banner / hero section */}
-            <section
-              className={`hero-banner ${hasDetailBanner ? 'hero-banner--wide' : project.imageFit === 'contain' ? 'is-contain' : ''}`}
-              style={!hasDetailBanner && project.imageBg ? { backgroundColor: project.imageBg } : undefined}
-              aria-label={`${project.name} banner`}
-            >
-              <img
-                src={project.detailImage || project.image}
-                alt={project.name}
-                className="hero-banner-img"
-                style={!hasDetailBanner && project.imagePosition ? { objectPosition: project.imagePosition } : undefined}
-                loading="eager" decoding="async"
-              />
-              {!hasDetailBanner && <div className="hero-banner-scrim" />}
+            {(project.detailImage || project.image) && (
+              <section
+                className={`hero-banner ${hasDetailBanner ? 'hero-banner--wide' : project.imageFit === 'contain' ? 'is-contain' : ''}`}
+                style={!hasDetailBanner && project.imageBg ? { backgroundColor: project.imageBg } : undefined}
+                aria-label={`${project.name} banner`}
+              >
+                <img
+                  src={project.detailImage || project.image}
+                  alt={project.name}
+                  className="hero-banner-img"
+                  style={!hasDetailBanner && project.imagePosition ? { objectPosition: project.imagePosition } : undefined}
+                  loading="eager" decoding="async"
+                />
+                {!hasDetailBanner && <div className="hero-banner-scrim" />}
 
-              <div className="hero-stats-bar">
-                {project.heroStats.map((stat) => (
-                  <div className="hero-stat-card" key={stat.label}>
-                    <div className="hero-stat-icon">
-                      <DynamicIcon name={stat.icon} size={18} />
+                <div className="hero-stats-bar">
+                  {project.heroStats.map((stat) => (
+                    <div className="hero-stat-card" key={stat.label}>
+                      <div className="hero-stat-icon">
+                        <DynamicIcon name={stat.icon} size={18} />
+                      </div>
+                      <div>
+                        <span className="hero-stat-label">{stat.label}</span>
+                        <span className="hero-stat-value">{stat.value}</span>
+                      </div>
                     </div>
-                    <div>
-                      <span className="hero-stat-label">{stat.label}</span>
-                      <span className="hero-stat-value">{stat.value}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
+                  ))}
+                </div>
+              </section>
+            )}
           </>
         )}
 
