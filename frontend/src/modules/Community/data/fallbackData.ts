@@ -558,8 +558,9 @@ export const fallbackOrganizations: Organization[] = [
   },
 
   // ==========================================
-  // SECTION 6: UNIVERSITY PARTNERS (9)
+  // SECTION 6: UNIVERSITY PARTNERS AND COLLABORATORS (15)
   // ==========================================
+  // Government Universities
   {
     name: 'UOM',
     slug: 'uom',
@@ -572,7 +573,7 @@ export const fallbackOrganizations: Organization[] = [
     isActive: true,
   },
   {
-    name: 'University of Peradeniya',
+    name: 'UOP',
     slug: 'university-of-peradeniya',
     category: 'university-partner',
     logo: '/university-partners/University_of_Peradeniya_crest.png',
@@ -583,7 +584,7 @@ export const fallbackOrganizations: Organization[] = [
     isActive: true,
   },
   {
-    name: 'University of Colombo',
+    name: 'UOC',
     slug: 'uoc',
     category: 'university-partner',
     logo: '/university-partners/Logo_of_the_University_of_Colombo.png',
@@ -594,7 +595,7 @@ export const fallbackOrganizations: Organization[] = [
     isActive: true,
   },
   {
-    name: 'University of Kelaniya',
+    name: 'UOK',
     slug: 'university-of-kelaniya',
     category: 'university-partner',
     logo: '/university-partners/Kelaniya.png',
@@ -616,12 +617,79 @@ export const fallbackOrganizations: Organization[] = [
     isActive: true,
   },
   {
+    name: 'UOV',
+    slug: 'university-of-vavuniya',
+    category: 'university-partner',
+    logo: '',
+    website: 'https://vau.ac.lk/',
+    shortDescription: 'University of Vavuniya national higher education & research institution.',
+    description: 'Academic institution collaborating on research, development, and entrepreneurship.',
+    featured: true,
+    isActive: true,
+  },
+  {
+    name: 'UOR',
+    slug: 'university-of-ruhuna',
+    category: 'university-partner',
+    logo: '',
+    website: 'https://www.ruh.ac.lk/',
+    shortDescription: 'University of Ruhuna southern Sri Lanka research & innovation hub.',
+    description: 'Academic institution collaborating on research, development, and entrepreneurship.',
+    featured: true,
+    isActive: true,
+  },
+  {
+    name: 'WUSL',
+    slug: 'wayamba-university',
+    category: 'university-partner',
+    logo: '',
+    website: 'https://www.wyb.ac.lk/',
+    shortDescription: 'Wayamba University of Sri Lanka applied sciences, technology & agriculture.',
+    description: 'Academic institution collaborating on research, development, and entrepreneurship.',
+    featured: true,
+    isActive: true,
+  },
+  {
+    name: 'SUSL',
+    slug: 'sabaragamuwa-university',
+    category: 'university-partner',
+    logo: '',
+    website: 'https://www.sab.ac.lk/',
+    shortDescription: 'Sabaragamuwa University of Sri Lanka multidisciplinary research & technology.',
+    description: 'Academic institution collaborating on research, development, and entrepreneurship.',
+    featured: true,
+    isActive: true,
+  },
+  {
+    name: 'USJ',
+    slug: 'university-of-sri-jayewardenepura',
+    category: 'university-partner',
+    logo: '',
+    website: 'https://www.sjp.ac.lk/',
+    shortDescription: 'University of Sri Jayewardenepura national engineering, science & management hub.',
+    description: 'Academic institution collaborating on research, development, and entrepreneurship.',
+    featured: true,
+    isActive: true,
+  },
+  // Private Universities & Institutes
+  {
     name: 'SLIT',
     slug: 'sliit-kandy',
     category: 'university-partner',
     logo: '/university-partners/SLIT.svg',
     website: 'https://www.sliit.lk/about/campus-and-centers/kandy-uni',
     shortDescription: 'Sri Lanka Institute of Information Technology Kandy Uni campus.',
+    description: 'Academic institution collaborating on research, development, and entrepreneurship.',
+    featured: true,
+    isActive: true,
+  },
+  {
+    name: 'SLTC',
+    slug: 'sltc',
+    category: 'university-partner',
+    logo: '/university-partners/sltc.svg',
+    website: 'https://sltc.ac.lk/',
+    shortDescription: 'Sri Lanka Technological Campus research & technology university.',
     description: 'Academic institution collaborating on research, development, and entrepreneurship.',
     featured: true,
     isActive: true,

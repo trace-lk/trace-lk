@@ -23,7 +23,7 @@ export const categoryBoxes = [
   { id: 'local', label: 'Local Partners', shortLabel: 'Local', countKey: 'local-partner', icon: Users2 },
   { id: 'international', label: 'International Partners', shortLabel: 'International', countKey: 'international-partner', icon: Globe2 },
   { id: 'government', label: 'Government Partners', shortLabel: 'Government', countKey: 'government-partner', icon: Landmark },
-  { id: 'university', label: 'University Partners', shortLabel: 'University', countKey: 'university-partner', icon: GraduationCap },
+  { id: 'university', label: 'University Partners and Collaborators', shortLabel: 'University', countKey: 'university-partner', icon: GraduationCap },
 ];
 
 export const HeroSection: React.FC<HeroSectionProps> = ({

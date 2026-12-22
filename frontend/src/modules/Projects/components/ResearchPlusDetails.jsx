@@ -25,6 +25,27 @@ const steps = [
 export function ResearchPlusDetails() {
   return (
     <div className="project-programmes research-plus">
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '28px' }}>
+        <a
+          href="#research-directory"
+          onClick={(e) => e.preventDefault()}
+          className="btn-primary"
+          style={{
+            backgroundColor: '#2563eb',
+            color: '#ffffff',
+            padding: '12px 28px',
+            borderRadius: '999px',
+            fontWeight: 600,
+            textDecoration: 'none',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+          }}
+        >
+          TRACE Research Directory
+        </a>
+      </div>
+
       <ProjectJumpLinks label="Explore Research Plus" links={links} />
 
       <section id="rd-grant" className="programme-row" aria-labelledby="grant-title" tabIndex={-1}>

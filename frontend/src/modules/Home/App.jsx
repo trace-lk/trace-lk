@@ -6,6 +6,13 @@ import DelegationVisitsSection from './DelegationVisitsSection';
 import SpacesNetworkSection from './SpacesNetworkSection';
 import './index.css';
 
+const HERO_IMAGES = [
+  '/home-hero.jpg',
+  '/home-hero-2.jpeg',
+  '/home-hero-3.jpeg',
+  '/home-hero-4.jpeg',
+];
+
 const STATS = [
   {
     n: 5000,
@@ -17,13 +24,14 @@ const STATS = [
   {
     prefix: '$',
     n: 150,
-    suffix: 'M+',
+    unit: 'M',
+    suffix: '+',
     label: 'Annual Ecosystem Revenue',
     featured: true,
     icon: 'M3 16h4v5H3zM10 12h4v9h-4zM17 9h4v12h-4zM3 12l6-6 4 3 7-6M16 3h4v4',
   },
   {
-    n: 250,
+    n: 300,
     suffix: '+',
     label: 'Startups',
     icon: 'M12 3c3 2 5 5 5 9l-2 3H9l-2-3c0-4 2-7 5-9zM9 18l-2 3M15 18l2 3M12 9v.01',
@@ -73,7 +81,8 @@ const STATS = [
   {
     prefix: 'LKR ',
     n: 150,
-    suffix: 'M+',
+    unit: 'M',
+    suffix: '+',
     label: 'Direct Revenue to Government',
     icon: 'M3 21h18M4 18h16M6 18v-7M10 18v-7M14 18v-7M18 18v-7M3 11l9-6 9 6',
   },
@@ -88,8 +97,16 @@ const STATS = [
 
 export default function App() {
   const [counts, setCounts] = useState(() => STATS.map(() => 0));
+  const [heroSlideIndex, setHeroSlideIndex] = useState(0);
   const rootRef = useRef(null);
   const animatedRefs = useRef(new Set());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setHeroSlideIndex((prev) => (prev + 1) % HERO_IMAGES.length);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -150,6 +167,16 @@ export default function App() {
     <div className="home-page" ref={rootRef}>
       <main id="home">
         <section className="hero">
+          <div className="hero-slides" aria-hidden="true">
+            {HERO_IMAGES.map((src, idx) => (
+              <div
+                key={src}
+                className={`hero-slide${idx === heroSlideIndex ? ' is-active' : ''}`}
+                style={{ backgroundImage: `url('${src}')` }}
+              />
+            ))}
+            <div className="hero-shade" />
+          </div>
           <div className="wrap">
             <div className="hero-content">
               <h1 className="rv">
@@ -201,7 +228,7 @@ export default function App() {
                   <div className="stat-body">
                     <div className="stat-value">
                       {stat.prefix && <span className="stat-prefix">{stat.prefix}</span>}
-                      <span>{counts[idx].toLocaleString('en-US')}</span>
+                      <span>{counts[idx].toLocaleString('en-US')}{stat.unit || ''}</span>
                       {stat.suffix && <sup>{stat.suffix}</sup>}
                     </div>
                     <div className="stat-label">{stat.label}</div>

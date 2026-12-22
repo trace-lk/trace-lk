@@ -2,11 +2,17 @@ import React from 'react';
 import { Search, X } from 'lucide-react';
 
 export function ProjectHeader({
+  title = 'Our',
+  accentTitle = 'Projects',
+  subtitle = 'Discover the projects, driving innovation and entrepreneurship through TRACE Sri Lanka.',
+  searchPlaceholder = 'Search projects by name, sector, or keyword...',
+  itemNoun = 'projects',
   searchQuery,
   onSearchChange,
   categories = [],
   selectedCategory = 'All',
   onCategoryChange,
+  showFilters = true,
   totalCount,
   filteredCount,
 }) {
@@ -14,12 +20,11 @@ export function ProjectHeader({
     <header className="project-header">
       <div className="container">
         <h1 className="project-header-title">
-          Our <span className="gradient-accent">Projects</span>
+          {title} <span className="gradient-accent">{accentTitle}</span>
         </h1>
 
         <p className="project-header-subtitle">
-          Discover the projects,driving innovation and entrepreneurship
-          through TRACE Sri Lanka.
+          {subtitle}
         </p>
 
         <div className="showcase-controls" style={{ marginTop: '32px', marginBottom: '0' }}>
@@ -29,10 +34,10 @@ export function ProjectHeader({
               <input
                 type="search"
                 className="search-input"
-                placeholder="Search projects by name, sector, or keyword..."
+                placeholder={searchPlaceholder}
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                aria-label="Search projects"
+                aria-label={`Search ${itemNoun}`}
               />
               {searchQuery && (
                 <button
@@ -46,11 +51,11 @@ export function ProjectHeader({
               )}
             </div>
             <div className="results-badge" aria-live="polite">
-              Showing {filteredCount} of {totalCount} projects
+              Showing {filteredCount} of {totalCount} {itemNoun}
             </div>
           </div>
 
-          {categories.length > 0 && (
+          {showFilters && categories.length > 0 && (
             <div className="filter-pills" role="tablist" aria-label="Filter projects by category">
               <button
                 type="button"

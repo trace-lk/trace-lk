@@ -1,145 +1,163 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowUpRight, Upload, Video } from 'lucide-react';
+import React from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { ProjectJumpLinks } from './ProjectJumpLinks';
-import { canEditProjects } from '../canEditProjects';
-import { resolveApiUrl } from '../../../common/apiCache';
 import students from '../assets/uwu-students.jpg';
 import campus from '../assets/uwu-campus.jpg';
 import './ProjectProgrammes.css';
 import './StudentFounderDetails.css';
 
-const innovatorsTitle = '1,000 Young Innovators';
+const programmes = [
+  {
+    id: 'uva-wellassa-incubator',
+    title: 'Uva Wellassa Incubator Programme',
+    summary: 'Uva Wellassa University Startup Incubator',
+    icon: 'GraduationCap',
+    accent: 'gold',
+  },
+  {
+    id: 'japura-incubator',
+    title: 'Japura Incubator Programme',
+    summary: 'University of Sri Jayewardenepura Incubator',
+    icon: 'GraduationCap',
+    accent: 'violet',
+  },
+];
 
-function LatestVideo() {
-  const [url, setUrl] = useState('');
-  const [uploading, setUploading] = useState(false);
-  const [message, setMessage] = useState('');
-  const [unavailable, setUnavailable] = useState(false);
+const podcastProgrammes = [
+  {
+    id: 'young-innovators-podcast',
+    title: '1000 Young Innovators',
+    summary: 'Youth innovation spotlights and stories',
+    icon: 'Lightbulb',
+    accent: 'gold',
+  },
+  {
+    id: 'trace-talk',
+    title: 'TRACE Talk',
+    summary: 'Conversations with founders and industry leaders',
+    icon: 'MessageSquare',
+    accent: 'violet',
+  },
+  {
+    id: 'real-story',
+    title: 'Real Story',
+    summary: 'Authentic founder journeys and lessons',
+    icon: 'Sparkles',
+    accent: 'blue',
+  },
+  {
+    id: 'very-task-podcast',
+    title: 'Very Task Podcast',
+    summary: 'Practical execution and builder insights',
+    icon: 'Users',
+    accent: 'teal',
+  },
+  {
+    id: 'neo-venture-podcast',
+    title: 'Neo Venture Podcast',
+    summary: 'Venture building, scaling, and capital stories',
+    icon: 'Rocket',
+    accent: 'gold',
+  },
+];
 
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(resolveApiUrl('/api/settings/content/young-innovators'), {
-      signal: controller.signal,
-      cache: 'no-store',
-    })
-      .then((response) => {
-        if (!response.ok) throw new Error('Video settings unavailable');
-        return response.json();
-      })
-      .then((result) => {
-        if (result.success && result.data?.videoUrl) setUrl((current) => current || result.data.videoUrl);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setUnavailable(true);
-      });
-    return () => controller.abort();
-  }, []);
-
-  async function publishVideo(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    if (!data.get('file').size || data.get('file').size > 100 * 1024 * 1024) {
-      setMessage('Choose a non-empty video up to 100 MB.');
-      return;
-    }
-    setUploading(true);
-    setMessage('Uploading video…');
-    try {
-      const response = await fetch(resolveApiUrl('/api/settings/young-innovators/video'), {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${localStorage.getItem('eventhub_token')}` },
-        body: data,
-      });
-      const result = await response.json();
-      if (!response.ok || !result.success || !result.data?.videoUrl) {
-        setMessage(result.message || 'The video could not be published. Please try again.');
-        return;
-      }
-      setUnavailable(false);
-      setUrl(result.data.videoUrl);
-      setMessage('Video published.');
-      form.reset();
-    } catch {
-      setMessage('Upload failed. Check the server connection and try again.');
-    } finally {
-      setUploading(false);
-    }
-  }
-
+export function PodcastDetails() {
   return (
-    <div className="founder-video">
-      {url && !unavailable ? (
-        <video key={url} controls playsInline preload="metadata" src={url}
-          aria-label={`Latest ${innovatorsTitle} video`} onError={() => setUnavailable(true)} />
-      ) : (
-        <div className="founder-video-notice">
-          <Video size={24} aria-hidden="true" />
-          {unavailable ? 'Video unavailable right now.' : 'Our first video is coming soon.'}
+    <div className="student-founder project-programmes">
+      <ProjectJumpLinks label="Community Podcast series" links={podcastProgrammes} />
+
+      <section id="young-innovators-podcast" className="programme-row" aria-labelledby="podcast-innovators-title" tabIndex={-1}>
+        <div>
+          <span className="section-label">Series 01 · Youth Innovation</span>
+          <h2 id="podcast-innovators-title">1000 Young Innovators</h2>
+          <p>Spotlighting young Sri Lankan builders and emerging innovators turning ideas into real solutions with mentorship across the TRACE ecosystem.</p>
         </div>
-      )}
-      {canEditProjects() && (
-        <form onSubmit={publishVideo}>
-          <label htmlFor="innovators-video">Latest video · MP4 or WebM, up to 100 MB</label>
-          <input id="innovators-video" name="file" type="file" accept="video/mp4,video/webm" required disabled={uploading}
-            onChange={() => setMessage('')} />
-          <button className="btn-primary" type="submit" disabled={uploading}>
-            <Upload size={16} aria-hidden="true" />
-            {url ? 'Replace video' : 'Publish video'}
-          </button>
-          <span role="status">{message}</span>
-        </form>
-      )}
+        <div className="video-card">
+          <div className="video-placeholder">YouTube video coming soon.</div>
+        </div>
+      </section>
+
+      <section id="trace-talk" className="programme-row programme-row--reverse" aria-labelledby="trace-talk-title" tabIndex={-1}>
+        <div>
+          <span className="section-label">Series 02 · Ecosystem Conversations</span>
+          <h2 id="trace-talk-title">TRACE Talk</h2>
+          <p>In-depth dialogues with founders, researchers, and technology leaders sharing insights on entrepreneurship, innovation, and building globally competitive ventures from Sri Lanka.</p>
+        </div>
+        <div className="video-card">
+          <div className="video-placeholder">YouTube video coming soon.</div>
+        </div>
+      </section>
+
+      <section id="real-story" className="programme-row" aria-labelledby="real-story-title" tabIndex={-1}>
+        <div>
+          <span className="section-label">Series 03 · Founder Journeys</span>
+          <h2 id="real-story-title">Real Story</h2>
+          <p>Candid conversations exploring the real challenges, breakthroughs, and milestones behind Sri Lanka’s technology startups and community builders.</p>
+        </div>
+        <div className="video-card">
+          <div className="video-placeholder">YouTube video coming soon.</div>
+        </div>
+      </section>
+
+      <section id="very-task-podcast" className="programme-row programme-row--reverse" aria-labelledby="very-task-title" tabIndex={-1}>
+        <div>
+          <span className="section-label">Series 04 · Builder Playbooks</span>
+          <h2 id="very-task-title">Very Task Podcast</h2>
+          <p>Focused discussions on product execution, engineering craft, and the day-to-day realities of shipping impactful solutions.</p>
+        </div>
+        <div className="video-card">
+          <div className="video-placeholder">YouTube video coming soon.</div>
+        </div>
+      </section>
+
+      <section id="neo-venture-podcast" className="programme-row" aria-labelledby="neo-venture-podcast-title" tabIndex={-1}>
+        <div>
+          <span className="section-label">Series 05 · Venture &amp; Scale</span>
+          <h2 id="neo-venture-podcast-title">Neo Venture Podcast</h2>
+          <p>Stories from venture founders, mentors, and investors on validating ideas, raising capital, and scaling startups regionally and globally.</p>
+        </div>
+        <div className="video-card">
+          <div className="video-placeholder">YouTube video coming soon.</div>
+        </div>
+      </section>
     </div>
   );
 }
 
-const programmes = [
-  {
-    id: 'young-innovators',
-    title: innovatorsTitle,
-    summary: 'For school students and teenagers',
-    icon: 'Lightbulb',
-    accent: 'gold',
-  },
-  { id: 'usi-network', title: 'USI Network', summary: 'University Startup Incubator Network', icon: 'GraduationCap', accent: 'violet' },
-];
-
 export function StudentFounderDetails() {
   return (
     <div className="student-founder project-programmes">
-      <ProjectJumpLinks label="Student Founder programmes" links={programmes} />
+      <ProjectJumpLinks label="Unicorn programmes" links={programmes} />
 
-      <section id="usi-network" aria-labelledby="usi-title" tabIndex={-1}>
+      <section id="uva-wellassa-incubator" aria-labelledby="uwu-incubator-title" tabIndex={-1}>
         <div className="programme-row">
           <div>
-            <span className="section-label">University Startup Incubator Network</span>
-            <h2 id="usi-title">USI Network</h2>
-            <p>The USI Network connects university incubators across Sri Lanka with mentors and entrepreneurs at TRACE. Students can test an idea with potential customers, build a prototype and get advice as they prepare to launch a startup.</p>
-          </div>
-          <img src={students} width="520" height="378" alt="Uva Wellassa students working together on a laptop" loading="lazy" />
-        </div>
-        <article className="programme-row programme-row--reverse founder-campus">
-          <div>
-            <span className="section-label">First university incubator programme</span>
-            <h3>Uva Wellassa University Startup Incubator Programme</h3>
+            <span className="section-label">University Startup Incubator Programme</span>
+            <h2 id="uwu-incubator-title">Uva Wellassa Incubator Programme</h2>
             <p>At Uva Wellassa University in Badulla, the programme gives students a place to develop ideas alongside other founders. Through the UWU–TRACE partnership, students can meet mentors and explore how their research could become a business.</p>
             <a href="/blog/trace-and-uva-wellassa-university-join-forces">
               Read about the partnership <ArrowUpRight size={18} aria-hidden="true" />
             </a>
           </div>
           <img src={campus} width="960" height="623" alt="Uva Wellassa University campus in Badulla" loading="lazy" />
+        </div>
+        <article className="programme-row programme-row--reverse founder-campus">
+          <div>
+            <span className="section-label">University Startup Incubator Network</span>
+            <h3>Student Innovation &amp; Prototyping</h3>
+            <p>The USI Network connects university incubators across Sri Lanka with mentors and entrepreneurs at TRACE. Students can test an idea with potential customers, build a prototype and get advice as they prepare to launch a startup.</p>
+          </div>
+          <img src={students} width="520" height="378" alt="Uva Wellassa students working together on a laptop" loading="lazy" />
         </article>
         <small className="founder-credit">Photos courtesy of <a href="https://www.uwu.ac.lk/">Uva Wellassa University</a></small>
       </section>
 
-      <section id="young-innovators" className="programme-row" aria-labelledby="innovators-title" tabIndex={-1}>
+      <section id="japura-incubator" className="programme-row" aria-labelledby="japura-incubator-title" tabIndex={-1}>
         <div>
-          <span className="section-label">School students and teenagers</span>
-          <h2 id="innovators-title">{innovatorsTitle}</h2>
-          <p>What would you change at your school or in your neighbourhood? With guidance from TRACE mentors, young innovators can explore a problem they care about, try out a solution and share what they build.</p>
+          <span className="section-label">University Startup Incubator Programme</span>
+          <h2 id="japura-incubator-title">Japura Incubator Programme</h2>
+          <p>Partnering with the University of Sri Jayewardenepura to nurture student entrepreneurs, support early-stage startup teams, and connect campus innovators with TRACE mentors and industry partners.</p>
         </div>
-        <LatestVideo />
       </section>
     </div>
   );

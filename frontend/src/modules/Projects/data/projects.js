@@ -3,26 +3,34 @@ import angelXImg from '../assets/angel-x.jpeg';
 import researchPlusImg from '../assets/research-plus.jpeg';
 import breadCenterImg from '../assets/bread-center.jpeg';
 import theoryToTradeImg from '../assets/theory-to-trade.jpeg';
-import studentFounderImg from '../assets/unicorns.jpeg';
+import studentFounderImg from '../assets/unicorn.png';
 import speakupImg from '../assets/speakup-sri-lanka.jpeg';
+import innovationAcademyImg from '../assets/innovation-academy.png';
+import southernInnovationHubImg from '../assets/southern-innovation-hub.png';
+import neoVentureImg from '../assets/neo-venture.png';
+import podcastImg from '../assets/podcast.png';
 import expertCityBanner from '../assets/expert-city-banner.jpeg';
 import angelXBanner from '../assets/angel-x-banner.jpeg';
 import researchPlusBanner from '../assets/research-plus-banner.jpeg';
 import breadCenterBanner from '../assets/bread-center-banner.jpeg';
 import theoryToTradeBanner from '../assets/theory-to-trade-banner.jpeg';
-import studentFounderBanner from '../assets/student-founder-banner.jpeg';
+import studentFounderBanner from '../assets/unicorn-banner.png';
 import speakupBanner from '../assets/speak-up-sri-lanka-banner.jpeg';
+import innovationAcademyBanner from '../assets/innovation-academy-banner.png';
+import southernInnovationHubBanner from '../assets/southern-innovation-hub-banner.png';
+import neoVentureBanner from '../assets/neo-venture-banner.png';
+import podcastBanner from '../assets/podcast-banner.png';
 
-// Keep existing /projects/unicorn links and older CMS records working.
+// Keep existing /projects/student-founder links and older CMS records working.
 export function projectSlug(slug) {
-  return slug === 'unicorn' ? 'student-founder' : slug;
+  return slug === 'student-founder' ? 'unicorn' : slug;
 }
 
 export function mergeProjects(items) {
   const bySlug = new Map(projects.map((project) => [project.slug, project]));
   return items.map((item) => {
     const base = bySlug.get(projectSlug(item.slug));
-    if (['student-founder', 'speakup-sri-lanka', 'research-plus'].includes(base?.slug)) return base;
+    if (['unicorn', 'speakup-sri-lanka', 'research-plus'].includes(base?.slug)) return base;
     return { ...base, ...item, image: item.image || base?.image };
   });
 }
@@ -668,16 +676,16 @@ export const projects = [
   },
   {
     id: 'unicorn',
-    slug: 'student-founder',
-    name: 'Student Founder',
-    shortDescription: 'Helping school and university students turn their ideas into prototypes and startups.',
+    slug: 'unicorn',
+    name: 'Unicorn',
+    shortDescription: 'Helping university students turn their ideas into prototypes and startups.',
     category: 'Student Entrepreneurship',
     image: studentFounderImg,
     detailImage: studentFounderBanner,
     about: {
-      title: 'About Student Founder',
+      title: 'About Unicorn',
       paragraphs: [
-        'The Student Founder initiative aims to inspire, encourage, and empower the next generation of innovators and entrepreneurs. It focuses on supporting teenagers, school students, and university students who are passionate about innovation by nurturing their creativity, developing their potential, and connecting them with the TRACE ecosystem to bring their innovative ideas to life.',
+        'The Unicorn initiative aims to inspire, encourage, and empower the next generation of innovators and entrepreneurs. It focuses on supporting university students who are passionate about innovation by nurturing their creativity, developing their potential, and connecting them with the TRACE ecosystem to bring their innovative ideas to life.',
         'The initiative also encourages and empowers Sri Lankan students who aspire to become entrepreneurs by providing the necessary guidance, support, and opportunities to transform their ideas into meaningful business ventures and take their first steps towards launching their own startups.',
       ],
     },
@@ -729,4 +737,177 @@ export const projects = [
       },
     ],
   },
+  {
+    id: 'innovation-academy',
+    slug: 'innovation-academy',
+    name: 'Innovation Academy',
+    shortDescription: 'Workshops, flagship learning programs, and industry mentorship shaping future-ready talent.',
+    category: 'Innovation Academy',
+    statusLabel: 'Active Academy',
+    href: '/innovation-academy',
+    image: innovationAcademyImg,
+    detailImage: innovationAcademyBanner,
+    about: {
+      title: 'About TRACE Innovation Academy',
+      paragraphs: [
+        'TRACE Innovation Academy delivers hands-on workshops, flagship programs, and industry visits connecting students, professionals, and founders with leading practitioners.',
+      ],
+    },
+  },
+  {
+    id: 'southern-innovation-hub',
+    slug: 'southern-innovation-hub',
+    name: 'Southern Innovation Hub',
+    shortDescription: 'Expanding technology, entrepreneurship, and regional startup incubation across Southern Sri Lanka.',
+    category: 'Regional Project',
+    statusLabel: 'Active Hub',
+    eyebrow: 'TRACE Regional Hub • Southern Sri Lanka Innovation & Startup Center',
+    image: southernInnovationHubImg,
+    detailImage: southernInnovationHubBanner,
+    intro:
+      'Bringing TRACE’s innovation ecosystem, mentorship, and startup acceleration directly to founders, universities, and businesses in Southern Sri Lanka.',
+    heroStats: [
+      { icon: 'Building2', label: 'Region', value: 'Southern Province' },
+      { icon: 'Users', label: 'Community', value: 'Founders & Universities' },
+      { icon: 'Cpu', label: 'Core Focus', value: 'Regional Incubation' },
+    ],
+    about: {
+      title: 'About Southern Innovation Hub',
+      paragraphs: [
+        'The Southern Innovation Hub extends TRACE Sri Lanka’s mission beyond Colombo by building a dedicated regional base for startups, researchers, and technology talent in the South.',
+        'Through local workspace access, university partnerships, and ecosystem events, the hub helps emerging entrepreneurs validate products, connect with mentors, and scale nationally and globally.',
+      ],
+    },
+    whatWeDo: [
+      {
+        icon: 'Building2',
+        title: 'Regional Coworking & Hub',
+        description: 'Dedicated collaborative workspaces and meeting rooms for Southern startups and tech teams.',
+      },
+      {
+        icon: 'GraduationCap',
+        title: 'University Collaboration',
+        description: 'Partnering with regional universities to commercialize student and faculty research.',
+      },
+      {
+        icon: 'Rocket',
+        title: 'Founder Mentorship',
+        description: 'Connecting regional entrepreneurs with TRACE mentors, investors, and corporate partners.',
+      },
+    ],
+    keyFeatures: [
+      {
+        icon: 'Globe',
+        title: 'National Network Access',
+        description: 'Direct bridge into TRACE Expert City, Angel X, and national accelerator cohorts.',
+      },
+      {
+        icon: 'Users',
+        title: 'Community Programs',
+        description: 'Regular founder meetups, technical workshops, and regional innovation showcases.',
+      },
+    ],
+    targetAudience: [
+      {
+        number: '01',
+        title: 'Regional Startups',
+        description: 'Early-stage teams across Southern Sri Lanka building scalable technology and service ventures.',
+        tag: 'Incubation',
+      },
+      {
+        number: '02',
+        title: 'University Innovators',
+        description: 'Students and researchers turning academic projects into real-world prototypes.',
+        tag: 'Talent',
+      },
+    ],
+  },
+  {
+    id: 'podcast',
+    slug: 'podcast',
+    name: 'Community Podcast',
+    shortDescription: 'Conversations and video stories featuring influencers and founders of the TRACE community.',
+    category: 'Community Podcast',
+    statusLabel: 'Video Series',
+    eyebrow: 'TRACE Media • Stories from Sri Lanka’s Innovation Ecosystem',
+    image: podcastImg,
+    detailImage: podcastBanner,
+    intro:
+      'Watch inspiring founder stories, youth innovation spotlights, and ecosystem conversations across 1000 Young Innovators, TRACE Talk, Real Story, Very Task Podcast, and Neo Venture Podcast.',
+    heroStats: [
+      { icon: 'Lightbulb', label: 'Series 01', value: '1000 Young Innovators' },
+      { icon: 'MessageSquare', label: 'Series 02', value: 'TRACE Talk' },
+      { icon: 'Globe', label: 'Format', value: 'Video & Podcast' },
+    ],
+    about: {
+      title: 'About Community Podcast',
+      paragraphs: [
+        'TRACE Community Podcast brings together creators, young innovators, and industry leaders to share real experiences from building technology, research, and startups in Sri Lanka.',
+        'Explore featured episodes across our five series: 1000 Young Innovators, TRACE Talk, Real Story, Very Task Podcast, and Neo Venture Podcast.',
+      ],
+    },
+  },
 ];
+
+export const neoVentureProject = {
+  id: 'neo-venture',
+  slug: 'neo-venture',
+  name: 'Neo Venture',
+  shortDescription: 'Venture studio and acceleration track guiding high-potential founders from validation to scale.',
+  category: 'Venture Acceleration',
+  statusLabel: 'Active Programme',
+  eyebrow: 'TRACE Accelerator & Incubator • Venture Building & Scale',
+  image: neoVentureImg,
+  detailImage: neoVentureBanner,
+  intro:
+    'Neo Venture equips ambitious founders with structured venture building, product validation, and investor readiness to accelerate into scalable businesses.',
+  heroStats: [
+    { icon: 'Rocket', label: 'Stage', value: 'Early to Growth' },
+    { icon: 'Users', label: 'Support', value: 'Mentors & Advisors' },
+    { icon: 'Globe', label: 'Outcome', value: 'Market & Investor Ready' },
+  ],
+  about: {
+    title: 'About Neo Venture',
+    paragraphs: [
+      'Neo Venture is TRACE’s venture building and acceleration track designed to help founders move rapidly from early traction to investment readiness.',
+      'Through hands-on coaching, business model refinement, and direct ecosystem access, participating startups build resilient foundations for regional and global growth.',
+    ],
+  },
+  whatWeDo: [
+    {
+      icon: 'Rocket',
+      title: 'Venture Acceleration',
+      description: 'Intensive sprints focused on customer discovery, product-market fit, and go-to-market execution.',
+    },
+    {
+      icon: 'Handshake',
+      title: 'Investor Readiness',
+      description: 'Pitch preparation, financial modelling, and introductions to angel and institutional investors.',
+    },
+  ],
+  keyFeatures: [
+    {
+      icon: 'Users',
+      title: 'Dedicated Mentorship',
+      description: 'Guidance from experienced operators, domain experts, and ecosystem leaders.',
+    },
+    {
+      icon: 'Building2',
+      title: 'TRACE Hub Access',
+      description: 'Workspace, community events, and partner network privileges at TRACE Expert City.',
+    },
+  ],
+};
+
+export const allProjects = [...projects, neoVentureProject];
+
+export const acceleratorProjects = [
+  neoVentureProject,
+  projects.find((p) => p.slug === 'unicorn'),
+  projects.find((p) => p.slug === 'bread-center'),
+].filter(Boolean);
+
+export const grantInvestmentProjects = [
+  projects.find((p) => p.slug === 'angel-x'),
+  projects.find((p) => p.slug === 'research-plus'),
+].filter(Boolean);

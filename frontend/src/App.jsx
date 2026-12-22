@@ -39,11 +39,32 @@ const getActiveModule = (pathname) => {
   if (clean === '/community' || clean.startsWith('/community/')) {
     return 'community';
   }
-  if (clean === '/innovation-academy' || clean.startsWith('/innovation-academy/')) {
+  if (
+    clean === '/innovation-academy' ||
+    clean.startsWith('/innovation-academy/') ||
+    clean === '/projects/innovation-academy' ||
+    clean.startsWith('/projects/innovation-academy/')
+  ) {
     return 'academy';
   }
   if (clean === '/projects' || clean.startsWith('/projects/') || /^\/our-rnd-fund\/?$/.test(clean)) {
     return 'projects';
+  }
+  if (
+    clean === '/accelerator-incubator' ||
+    clean.startsWith('/accelerator-incubator/') ||
+    clean === '/accelerators-incubators' ||
+    clean.startsWith('/accelerators-incubators/')
+  ) {
+    return 'accelerator';
+  }
+  if (
+    clean === '/grant-investment' ||
+    clean.startsWith('/grant-investment/') ||
+    clean === '/grants-investments' ||
+    clean.startsWith('/grants-investments/')
+  ) {
+    return 'grant-investment';
   }
   if (clean === '/about' || clean.startsWith('/about/') || clean === '/about-us' || clean.startsWith('/about-us/')) {
     return 'about';
@@ -79,6 +100,20 @@ const MODULE_LAYOUT_CONFIG = {
     canonicalPath: '/projects',
     defaultNav: { activeKey: 'projects', fixed: false },
   },
+  accelerator: {
+    title: 'Accelerator & Incubator | TRACE Sri Lanka',
+    description:
+      'Explore TRACE Sri Lanka startup accelerator and incubator programmes including Neo Venture, Unicorn, and BREAD Center.',
+    canonicalPath: '/accelerator-incubator',
+    defaultNav: { activeKey: 'accelerator', fixed: false },
+  },
+  'grant-investment': {
+    title: 'Grant & Investment | TRACE Sri Lanka',
+    description:
+      'Explore TRACE Sri Lanka grant and investment programmes including Angel X and Research Plus.',
+    canonicalPath: '/grant-investment',
+    defaultNav: { activeKey: 'grant-investment', fixed: false },
+  },
   academy: {
     title: 'Innovation Academy | TRACE Sri Lanka',
     description:
@@ -98,7 +133,7 @@ const MODULE_LAYOUT_CONFIG = {
   'startup-directory': {
     title: 'Startup Directory | TRACE Sri Lanka',
     wrapperClassName: 'tw-module community-app',
-    defaultNav: { activeKey: 'community', fixed: false },
+    defaultNav: { activeKey: 'startups', fixed: false },
   },
   blog: {
     title: 'Blog & Latest News | TRACE Sri Lanka',
@@ -200,8 +235,6 @@ export default function App() {
       return;
     }
     const config = MODULE_LAYOUT_CONFIG[activeModule] || MODULE_LAYOUT_CONFIG['events-spaces'];
-    document.title = config.title;
-    if (activeModule === 'community' && window.location.hash && window.location.hash !== '#startups') {
     const clean = (pathname || '/').toLowerCase();
     if (activeModule === 'events-spaces') {
       const isSpaces =
@@ -231,7 +264,7 @@ export default function App() {
         canonicalUrl: `${SITE_ORIGIN}${normalizedPath}`,
       });
     }
-    if (activeModule === 'community' && window.location.hash) {
+    if (activeModule === 'community' && window.location.hash && window.location.hash !== '#startups') {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
   }, [activeModule, pathname]);
@@ -265,6 +298,10 @@ export default function App() {
     moduleElement = <AcademyApp />;
   } else if (activeModule === 'projects') {
     moduleElement = <ProjectsApp />;
+  } else if (activeModule === 'accelerator') {
+    moduleElement = <ProjectsApp mode="accelerator" />;
+  } else if (activeModule === 'grant-investment') {
+    moduleElement = <ProjectsApp mode="grant-investment" />;
   } else if (activeModule === 'about') {
     moduleElement = <AboutUsApp />;
   } else if (activeModule === 'blog') {
