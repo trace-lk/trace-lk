@@ -24,6 +24,7 @@ export function blogPhotoUrl(value, apiBase = import.meta.env?.VITE_API_BASE_URL
   const src = value.trim();
   // Uploaded media lives on the API host. Public site assets stay on the frontend.
   const base = (apiBase || '').trim().replace(/\/+$/, '');
+  if (src.startsWith('/api/blogs/images/')) return base + src;
   if (/^\/?uploads\//.test(src)) return `${base}/${src.replace(/^\//, '')}`;
   return src;
 }

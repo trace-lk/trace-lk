@@ -15,7 +15,7 @@ async function eventAuth(path, options = {}) {
   return result.success ? result.data : null;
 }
 
-async function fetchEventMeWithRefresh(initialToken) {
+export async function fetchEventMeWithRefresh(initialToken) {
   const headers = initialToken ? { Authorization: `Bearer ${initialToken}` } : {};
   let user = await eventAuth('me', { headers });
   let token = initialToken;

@@ -20,11 +20,13 @@ test('missing photos never fall back to a different article or a site banner', (
   assert.deepEqual(availableBlogPhotos(['bad.jpg'], ['bad.jpg']), []);
 });
 
-test('only relative uploads use the configured API origin', () => {
+test('only uploaded media and stored blog images use the configured API origin', () => {
   const origin = 'https://api.example.org/';
   assert.equal(blogPhotoUrl('uploads/photo.jpg', origin), origin + 'uploads/photo.jpg');
   assert.equal(blogPhotoUrl('/uploads/photo.jpg', origin), origin + 'uploads/photo.jpg');
   assert.equal(blogPhotoUrl('/uploads/photo.jpg', ''), '/uploads/photo.jpg');
+  assert.equal(blogPhotoUrl('/api/blogs/images/abc', origin), origin + 'api/blogs/images/abc');
+  assert.equal(blogPhotoUrl('/api/blogs/images/abc', ''), '/api/blogs/images/abc');
   assert.equal(blogPhotoUrl('/public-photo.jpg', origin), '/public-photo.jpg');
   assert.equal(blogPhotoUrl('https://cdn.example.org/photo.jpg', origin), 'https://cdn.example.org/photo.jpg');
 });

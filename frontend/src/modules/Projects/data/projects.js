@@ -31,7 +31,12 @@ export function mergeProjects(items) {
   return items.map((item) => {
     const base = bySlug.get(projectSlug(item.slug));
     if (['unicorn', 'speakup-sri-lanka', 'research-plus'].includes(base?.slug)) return base;
-    return { ...base, ...item, image: item.image || base?.image };
+    const merged = { ...base, ...item, image: item.image || base?.image };
+    if (base?.slug === 'southern-innovation-hub') {
+      merged.href = undefined;
+      merged.externalUrl = base.externalUrl;
+    }
+    return merged;
   });
 }
 
@@ -758,6 +763,7 @@ export const projects = [
     id: 'southern-innovation-hub',
     slug: 'southern-innovation-hub',
     name: 'Southern Innovation Hub',
+    externalUrl: 'https://sih.lk/',
     shortDescription: 'Expanding technology, entrepreneurship, and regional startup incubation across Southern Sri Lanka.',
     category: 'Regional Project',
     statusLabel: 'Active Hub',
@@ -853,6 +859,7 @@ export const neoVentureProject = {
   id: 'neo-venture',
   slug: 'neo-venture',
   name: 'Neo Venture',
+  externalUrl: 'https://www.neoventures.lk/',
   shortDescription: 'Venture studio and acceleration track guiding high-potential founders from validation to scale.',
   category: 'Venture Acceleration',
   statusLabel: 'Active Programme',
