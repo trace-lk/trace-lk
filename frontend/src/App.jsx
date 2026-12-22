@@ -132,6 +132,9 @@ const MODULE_LAYOUT_CONFIG = {
   },
   'startup-directory': {
     title: 'Startup Directory | TRACE Sri Lanka',
+    description:
+      'Explore startups incubated and supported across the TRACE Sri Lanka innovation ecosystem.',
+    canonicalPath: '/community/startups',
     wrapperClassName: 'tw-module community-app',
     defaultNav: { activeKey: 'startups', fixed: false },
   },
@@ -260,7 +263,7 @@ export default function App() {
               : pathname.replace(/\/+$/, '') || config.canonicalPath;
       updateHeadMeta({
         title: config.title,
-        description: config.description,
+        description: config.description || MODULE_LAYOUT_CONFIG.home.description,
         canonicalUrl: `${SITE_ORIGIN}${normalizedPath}`,
       });
     }

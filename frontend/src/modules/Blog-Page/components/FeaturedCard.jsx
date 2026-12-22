@@ -22,14 +22,9 @@ export default function FeaturedCard({ blog }) {
           <img
             src={coverImage}
             alt={blog.title}
-            onError={onPhotoError}
             fetchPriority="high"
             decoding="async"
-            onError={(e) => {
-              if (e.currentTarget.src !== window.location.origin + DEFAULT_BLOG_FALLBACK_IMAGE) {
-                e.currentTarget.src = DEFAULT_BLOG_FALLBACK_IMAGE;
-              }
-            }}
+            onError={onPhotoError}
             className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
           />
           {images.length > 1 && (

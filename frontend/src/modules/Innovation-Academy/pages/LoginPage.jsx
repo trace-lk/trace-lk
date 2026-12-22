@@ -4,6 +4,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { toast } from '../context/ToastContext';
 import { authService } from '../services/api';
+import { ADMIN_HUB_HREF } from '../../../common/navigation';
 import {
   Lock,
   Mail,
@@ -62,10 +63,15 @@ export default function LoginPage() {
       const res = await login(email, password);
       if (res.success) {
         toast.success(`Welcome back, ${res.user?.name || 'User'}!`);
-        if (returnUrl) {
+        const isAdminRole = ['admin', 'super_admin', 'branch_admin'].includes(res.user?.role);
+        if (isAdminRole) {
+          window.location.assign(ADMIN_HUB_HREF);
+        } else if (
+          typeof returnUrl === 'string' &&
+          returnUrl.startsWith('/') &&
+          !returnUrl.startsWith('//')
+        ) {
           navigate(returnUrl);
-        } else if (res.user?.role === 'admin') {
-          navigate('/admin');
         } else {
           navigate('/');
         }

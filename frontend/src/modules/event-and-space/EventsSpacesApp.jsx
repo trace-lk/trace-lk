@@ -525,7 +525,7 @@ export default function App() {
       localStorage.setItem('eventhub_user', JSON.stringify(data.user));
     } catch { }
 
-    if (isEventAdmin(data.user)) openEventAdmin();
+    if (isEventAdmin(data.user)) window.location.assign(ADMIN_HUB_HREF);
   };
 
   const promptLogout = () => {
