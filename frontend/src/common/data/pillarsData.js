@@ -13,6 +13,7 @@ export const PILLARS_DATA = {
     {
       id: 'accelerators-incubators',
       title: 'Accelerators & Incubators',
+      href: '/accelerator-incubator',
       description:
         'TRACE drives entrepreneurship across Sri Lanka through powerful accelerator and incubator programs—including the National Startup Accelerator, Good Life X, AGcelerator, and the BREAD Center—empowering startups with expert mentorship, R&D grants, and global exposure.',
       icon: acceleratorIcon,

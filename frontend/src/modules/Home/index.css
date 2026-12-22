@@ -92,11 +92,58 @@
   position: relative;
   z-index: 2;
   width: 100%;
-  padding-block: 56px;
+  max-width: 1320px;
+  padding-inline: 24px;
+  padding-block: 56px 80px;
 }
 
 .home-page .hero-content {
   max-width: 680px;
+  text-align: left;
+}
+
+.home-page .hero-controls {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: clamp(8px, 2.5vh, 24px);
+  transform: translateX(-50%);
+  display: flex;
+}
+
+.home-page .hero-marker {
+  display: grid;
+  place-items: center;
+  width: clamp(38px, 4vw, 50px);
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.home-page .hero-marker::before {
+  content: "";
+  width: calc(100% - 8px);
+  height: 4px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 45%);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 40%);
+}
+
+.home-page .hero-marker[aria-current]::before {
+  background: white;
+}
+
+.home-page .hero-marker:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+  .home-page .hero-marker:not([aria-current]):hover::before {
+    background: rgb(255 255 255 / 75%);
+  }
 }
 
 .home-page .eyebrow {
@@ -303,6 +350,17 @@
   box-shadow: 0 8px 24px color-mix(in srgb, var(--trace-royal) 5%, transparent);
 }
 
+.home-page .stat-label a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.home-page .stat-card:focus-within {
+  outline: 3px solid var(--trace-iris);
+  outline-offset: 4px;
+}
+
 .home-page .stat-card::before {
   content: "";
   position: absolute;
@@ -447,20 +505,20 @@
 }
 
 @media (hover: hover) {
-  .home-page .stat-card:hover {
+  .home-page .stat-card:has(a):hover {
     border-color: var(--trace-iris-300);
     background-color: var(--trace-iris-50);
     box-shadow: 0 10px 26px color-mix(in srgb, var(--trace-iris) 23%, transparent);
   }
 
-  .home-page .stat-card-featured:hover {
+  .home-page .stat-card-featured:has(a):hover {
     border-color: rgb(255 255 255 / 78%);
     background-color: var(--trace-iris-700);
     box-shadow: 0 12px 32px color-mix(in srgb, var(--trace-iris) 36%, transparent),
       inset 0 0 0 1px rgb(255 255 255 / 28%);
   }
 
-  .home-page .stat-card-featured:hover .stat-wave {
+  .home-page .stat-card-featured:has(a):hover .stat-wave {
     fill: rgb(255 255 255 / 16%);
   }
 }
@@ -749,6 +807,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .home-page .hero-slide {
+    transition: none;
+  }
+
   .home-page .rv {
     opacity: 1;
     transform: none;
@@ -793,6 +855,7 @@
 }
 
 @media (max-width: 600px) {
+
   .home-page .home-photo-grid .home-photo-card {
     width: 100%;
   }

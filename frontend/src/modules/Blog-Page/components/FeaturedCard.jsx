@@ -3,7 +3,7 @@ import { ArrowRight, Calendar, Clock, Images, MapPin } from 'lucide-react';
 import { articleHref, formatBlogCategory, formatBlogDate, formatBlogTime } from '../data/blogData';
 import { useBlogPhotos } from './useBlogPhotos';
 
-export default function FeaturedCard({ blog }) {
+export default function FeaturedCard({ blog, label = 'Featured' }) {
   const { photos: images, onPhotoError } = useBlogPhotos(blog?.images);
   if (!blog) return null;
 
@@ -16,16 +16,16 @@ export default function FeaturedCard({ blog }) {
       href={articleHref(blog)}
       className="group block !bg-white rounded-2xl border border-trace-line/80 shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden cursor-pointer"
     >
-      <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-12 items-stretch">
         {/* Left Image */}
-        {coverImage && <div className="lg:col-span-7 relative bg-trace-surface min-h-[240px] sm:min-h-[300px] lg:min-h-[360px] overflow-hidden">
+        {coverImage && <div className="md:col-span-5 relative bg-trace-surface h-40 sm:h-52 md:h-auto md:min-h-[260px] overflow-hidden">
           <img
             src={coverImage}
             alt={blog.title}
             fetchPriority="high"
             decoding="async"
             onError={onPhotoError}
-            className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
+            className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
           />
           {images.length > 1 && (
             <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 bg-slate-900/75 backdrop-blur-sm text-white text-[11px] font-semibold px-2.5 py-1 rounded-full">
@@ -36,12 +36,12 @@ export default function FeaturedCard({ blog }) {
         </div>}
 
         {/* Right Content */}
-        <div className={`${coverImage ? 'lg:col-span-5' : 'lg:col-span-12'} p-6 sm:p-8 flex flex-col justify-between gap-6`}>
-          <div className="space-y-4">
+        <div className={`${coverImage ? 'md:col-span-7' : 'md:col-span-12'} p-4 sm:p-6 flex flex-col justify-between gap-4`}>
+          <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-trace-iris text-white">
-                  Featured
+                  {label}
                 </span>
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-trace-iris-tint text-trace-iris-hover border border-trace-iris-light">
                   {formatBlogCategory(blog)}
@@ -62,16 +62,16 @@ export default function FeaturedCard({ blog }) {
               </div>
             </div>
 
-            <h2 className="text-xl sm:text-2xl font-bold text-trace-ink leading-snug tracking-tight group-hover:text-trace-royal transition-colors">
+            <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-trace-ink leading-snug tracking-tight group-hover:text-trace-royal transition-colors">
               {blog.title}
             </h2>
 
-            <p className="text-sm text-trace-copy leading-relaxed line-clamp-4">
+            <p className="text-sm text-trace-copy leading-relaxed line-clamp-3">
               {blog.description}
             </p>
           </div>
 
-          <div className="pt-4 border-t border-trace-line flex flex-wrap items-center justify-between gap-3">
+          <div className="pt-3 border-t border-trace-line flex flex-wrap items-center justify-between gap-3">
             <span className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-semibold text-trace-iris-hover group-hover:text-trace-royal transition-colors">
               Read More
               <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />

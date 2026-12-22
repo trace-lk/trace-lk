@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     optimizeDeps: {
-      include: ['react-markdown'],
+      include: ['react-markdown', 'dompurify'],
     },
     build: {
       rolldownOptions: {

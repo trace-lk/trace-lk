@@ -6,6 +6,7 @@ import DelegationVisitsSection from './DelegationVisitsSection';
 import SpacesNetworkSection from './SpacesNetworkSection';
 import './index.css';
 
+const SLIDE_DURATION = 5000;
 const HERO_IMAGES = [
   '/home-hero.jpg',
   '/home-hero-2.jpeg',
@@ -18,6 +19,7 @@ const STATS = [
     n: 5000,
     suffix: '+',
     label: 'Innovation Community',
+    href: '/community',
     featured: true,
     icon: 'M12 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM19 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM12 7v5m0 0-7 5m7-5 7 5',
   },
@@ -34,48 +36,56 @@ const STATS = [
     n: 300,
     suffix: '+',
     label: 'Startups',
+    href: '/community/startups',
     icon: 'M12 3c3 2 5 5 5 9l-2 3H9l-2-3c0-4 2-7 5-9zM9 18l-2 3M15 18l2 3M12 9v.01',
   },
   {
     n: 750,
-    suffix: '',
-    label: 'Research Studies',
+    suffix: '+',
+    label: 'Researches',
+    href: '/projects/research-directory',
     icon: 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3M8 15h8',
   },
   {
     n: 50,
     suffix: '+',
     label: 'Corporates',
+    href: '/community#corporate',
     icon: 'M4 21V7l8-4 8 4v14M9 21v-5h6v5M9 10h.01M15 10h.01M9 13h.01M15 13h.01',
   },
   {
     n: 75,
     suffix: '+',
     label: 'Ecosystem Partners',
+    href: '/community#local',
     icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
   },
   {
     n: 16,
     suffix: '',
     label: 'Locations',
+    href: '#locations',
     icon: 'M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
   },
   {
     n: 28,
     suffix: '',
     label: 'University Partners',
+    href: '/community#university',
     icon: 'M22 10l-10-5-10 5 10 5 10-5zM6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5',
   },
   {
     n: 40,
     suffix: '+',
     label: 'Investors',
+    href: '/projects/angel-x',
     icon: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
   },
   {
     n: 50,
     suffix: '+',
     label: 'Annual Events',
+    href: '/events',
     icon: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
   },
   {
@@ -98,22 +108,24 @@ const STATS = [
 export default function App() {
   const [counts, setCounts] = useState(() => STATS.map(() => 0));
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
+  const [paused, setPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const rootRef = useRef(null);
   const animatedRefs = useRef(new Set());
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setHeroSlideIndex((prev) => (prev + 1) % HERO_IMAGES.length);
-    }, 5000);
-    return () => window.clearInterval(timer);
-  }, []);
+    if (paused) return;
+    const timer = window.setTimeout(() => {
+      setHeroSlideIndex((heroSlideIndex + 1) % HERO_IMAGES.length);
+    }, SLIDE_DURATION);
+    return () => window.clearTimeout(timer);
+  }, [heroSlideIndex, paused]);
 
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
 
-    if (window.location.hash === '#contact') {
-      document.getElementById('contact')?.scrollIntoView({ behavior: 'instant' });
+    if (['#contact', '#locations'].includes(window.location.hash)) {
+      document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
     }
 
     const animateStat = (idx, target) => {
@@ -166,7 +178,7 @@ export default function App() {
   return (
     <div className="home-page" ref={rootRef}>
       <main id="home">
-        <section className="hero">
+        <section className="hero" aria-label="TRACE highlights" aria-roledescription="carousel">
           <div className="hero-slides" aria-hidden="true">
             {HERO_IMAGES.map((src, idx) => (
               <div
@@ -194,6 +206,23 @@ export default function App() {
                 </a>
               </div>
             </div>
+          </div>
+          <div className="hero-controls" role="group" aria-label="Homepage photos">
+            {HERO_IMAGES.map((src, idx) => {
+              const active = idx === heroSlideIndex;
+              const action = active ? (paused ? 'Play slideshow' : 'Pause slideshow') : 'Show photo';
+              return (
+                <button
+                  key={src}
+                  type="button"
+                  className="hero-marker"
+                  aria-label={`${action}, ${idx + 1} of ${HERO_IMAGES.length}`}
+                  aria-current={active ? 'true' : undefined}
+                  title={action}
+                  onClick={() => active ? setPaused(!paused) : setHeroSlideIndex(idx)}
+                />
+              );
+            })}
           </div>
         </section>
 
@@ -231,7 +260,9 @@ export default function App() {
                       <span>{counts[idx].toLocaleString('en-US')}{stat.unit || ''}</span>
                       {stat.suffix && <sup>{stat.suffix}</sup>}
                     </div>
-                    <div className="stat-label">{stat.label}</div>
+                    <div className="stat-label">
+                      {stat.href ? <a href={stat.href}>{stat.label}</a> : stat.label}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -259,7 +290,7 @@ export default function App() {
                       <p>{pillar.description}</p>
                     </div>
                     <div className="pillar-footer">
-                      <a href="/about#pillars" className="pillar-learn-more" aria-label={`Learn more about ${pillar.title}`}>
+                      <a href={pillar.href || '/about#pillars'} className="pillar-learn-more" aria-label={`Learn more about ${pillar.title}`}>
                         <span>Learn More</span>
                         <ArrowRight size={14} aria-hidden="true" />
                       </a>

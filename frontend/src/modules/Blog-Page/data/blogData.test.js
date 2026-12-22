@@ -1,6 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { availableBlogPhotos, blogPhotoUrl } from './blogData.js';
+import { availableBlogPhotos, blogPhotoUrl, latestVisit } from './blogData.js';
+
+test('latest visit takes priority over pins, skips drafts and preserves grid order', () => {
+  const pinned = { category: 'Delegation Visit', publishedDate: '2026-11-11', featured: true };
+  const latest = { category: 'Visit', publishedDate: '2026-12-17' };
+  const news = { category: 'News', publishedDate: '2026-12-18' };
+  const draft = { ...latest, isPublished: false, publishedDate: '2026-12-19' };
+  const articles = Object.freeze([pinned, news, draft, latest]);
+  assert.equal(latestVisit(articles), latest);
+  assert.equal(latestVisit([news, draft]), undefined);
+  assert.equal(latestVisit([]), undefined);
+});
+
+test('both visit categories use publication time and then creation time on the same day', () => {
+  const visit = { category: 'Visit', publishedDate: '2026-12-17', publishedTime: '9:30' };
+  const early = { ...visit, publishedTime: '' };
+  const later = { ...visit, category: 'Delegation Visit', publishedTime: '10:00', createdAt: '2026-12-17T07:00:00Z' };
+  const newest = { ...later, createdAt: '2026-12-17T08:00:00Z' };
+  assert.equal(latestVisit([early, visit]), visit);
+  assert.equal(latestVisit([early, visit, later, newest]), newest);
+});
 
 const retired = 'https://tracesrilanka.lk/api/media/file/GV_1-1.jpg';
 

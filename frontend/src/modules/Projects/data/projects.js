@@ -32,6 +32,11 @@ export function mergeProjects(items) {
     const base = bySlug.get(projectSlug(item.slug));
     if (['unicorn', 'speakup-sri-lanka', 'research-plus'].includes(base?.slug)) return base;
     const merged = { ...base, ...item, image: item.image || base?.image };
+    if (base?.slug === 'podcast') {
+      merged.name = base.name;
+      merged.category = base.category;
+      merged.about = { ...merged.about, title: base.about.title };
+    }
     if (base?.slug === 'southern-innovation-hub') {
       merged.href = undefined;
       merged.externalUrl = base.externalUrl;
@@ -184,6 +189,12 @@ export const projects = [
     eyebrow: 'TRACE Venture Network • Capital & Angel Syndication',
     image: angelXImg,
     detailImage: angelXBanner,
+    sectionLinks: [
+      { id: 'spotlight', title: 'Investment Forum', summary: 'Hear from the TRACE Executive Director', icon: 'MessageSquare', accent: 'gold' },
+      { id: 'what-we-do', title: 'What We Do', summary: 'From startup selection to investment', icon: 'TrendingUp', accent: 'violet' },
+      { id: 'features', title: 'Key Features', summary: 'Pitch events, screening and term sheets', icon: 'Layers', accent: 'blue' },
+      { id: 'audience', title: 'Who Can Join', summary: 'Founders, investors and funding partners', icon: 'Users', accent: 'teal' },
+    ],
     imageFit: 'contain',
     imageBg: '#FFFFFF',
     intro:
@@ -193,7 +204,7 @@ export const projects = [
       { icon: 'TrendingUp', label: 'Focus Stage', value: 'Pre-Seed & Seed' },
     ],
     about: {
-      title: 'TRACE ANGEL X : Investment Forum',
+      title: 'About Angel X',
       paragraphs: [
         'TRACE ANGEL X is an elite, private investment showcase connecting curated, investment ready startups with both a premier network of angel investors and corporate capital. In this investment forum, TRACE actively co invests alongside angel networks, offering direct funding and equity partnerships to scalable ventures.',
         'By bypassing general tech hype, the program serves as a transactional gateway where founders secure the strategic capital and institutional backing needed to accelerate growth.',
@@ -338,13 +349,21 @@ export const projects = [
   {
     id: 'bread-center',
     slug: 'bread-center',
-    name: 'Bread Center',
+    name: 'BREAD Center',
     shortDescription: 'Business Research and Development Center for Food Tech Startups.',
     category: 'Facilitation Center',
     statusLabel: 'National Hub',
     eyebrow: 'TRACE Sector Hub • Food & Agriculture Innovation',
     image: breadCenterImg,
     detailImage: breadCenterBanner,
+    sectionLinks: [
+      { id: 'events', title: 'Upcoming Events', summary: 'Food technology workshops and training', icon: 'GraduationCap', accent: 'gold' },
+      { id: 'gallery', title: 'Photo Gallery', summary: 'Explore the BREAD Center facilities', icon: 'Building2', accent: 'violet' },
+      { id: 'what-we-do', title: 'What We Do', summary: 'Food research and business development', icon: 'FlaskConical', accent: 'blue' },
+      { id: 'features', title: 'Key Features', summary: 'Pilot production and export support', icon: 'PackageCheck', accent: 'teal' },
+      { id: 'audience', title: 'Who Can Join', summary: 'Startups, researchers and industry partners', icon: 'Users', accent: 'indigo' },
+      { id: 'project-contact', title: 'Get in Touch', summary: 'Discuss a product or partnership', icon: 'MessageSquare', accent: 'rose' },
+    ],
     imageFit: 'contain',
     imageBg: '#FFFFFF',
     intro:
@@ -682,15 +701,15 @@ export const projects = [
   {
     id: 'unicorn',
     slug: 'unicorn',
-    name: 'Unicorn',
+    name: 'Unicorns',
     shortDescription: 'Helping university students turn their ideas into prototypes and startups.',
     category: 'Student Entrepreneurship',
     image: studentFounderImg,
     detailImage: studentFounderBanner,
     about: {
-      title: 'About Unicorn',
+      title: 'About Unicorns',
       paragraphs: [
-        'The Unicorn initiative aims to inspire, encourage, and empower the next generation of innovators and entrepreneurs. It focuses on supporting university students who are passionate about innovation by nurturing their creativity, developing their potential, and connecting them with the TRACE ecosystem to bring their innovative ideas to life.',
+        'The Unicorns initiative aims to inspire, encourage, and empower the next generation of innovators and entrepreneurs. It focuses on supporting university students who are passionate about innovation by nurturing their creativity, developing their potential, and connecting them with the TRACE ecosystem to bring their innovative ideas to life.',
         'The initiative also encourages and empowers Sri Lankan students who aspire to become entrepreneurs by providing the necessary guidance, support, and opportunities to transform their ideas into meaningful business ventures and take their first steps towards launching their own startups.',
       ],
     },
@@ -765,7 +784,7 @@ export const projects = [
     name: 'Southern Innovation Hub',
     externalUrl: 'https://sih.lk/',
     shortDescription: 'Expanding technology, entrepreneurship, and regional startup incubation across Southern Sri Lanka.',
-    category: 'Regional Project',
+    category: 'Regional Projects',
     statusLabel: 'Active Hub',
     eyebrow: 'TRACE Regional Hub • Southern Sri Lanka Innovation & Startup Center',
     image: southernInnovationHubImg,
@@ -831,25 +850,25 @@ export const projects = [
   {
     id: 'podcast',
     slug: 'podcast',
-    name: 'Community Podcast',
+    name: 'Community Podcasts',
     shortDescription: 'Conversations and video stories featuring influencers and founders of the TRACE community.',
-    category: 'Community Podcast',
+    category: 'Community Podcasts',
     statusLabel: 'Video Series',
     eyebrow: 'TRACE Media • Stories from Sri Lanka’s Innovation Ecosystem',
     image: podcastImg,
     detailImage: podcastBanner,
     intro:
-      'Watch inspiring founder stories, youth innovation spotlights, and ecosystem conversations across 1000 Young Innovators, TRACE Talk, Real Story, Very Task Podcast, and Neo Venture Podcast.',
+      'Watch inspiring founder stories, youth innovation spotlights, and ecosystem conversations across 1000 Young Innovators, TRACE Talks, Real Story, Veritas Task Podcast, and Neo Ventures Podcast.',
     heroStats: [
       { icon: 'Lightbulb', label: 'Series 01', value: '1000 Young Innovators' },
-      { icon: 'MessageSquare', label: 'Series 02', value: 'TRACE Talk' },
+      { icon: 'MessageSquare', label: 'Series 02', value: 'TRACE Talks' },
       { icon: 'Globe', label: 'Format', value: 'Video & Podcast' },
     ],
     about: {
-      title: 'About Community Podcast',
+      title: 'About Community Podcasts',
       paragraphs: [
-        'TRACE Community Podcast brings together creators, young innovators, and industry leaders to share real experiences from building technology, research, and startups in Sri Lanka.',
-        'Explore featured episodes across our five series: 1000 Young Innovators, TRACE Talk, Real Story, Very Task Podcast, and Neo Venture Podcast.',
+        'TRACE Community Podcasts bring together creators, young innovators, and industry leaders to share real experiences from building technology, research, and startups in Sri Lanka.',
+        'Explore featured episodes across our five series: 1000 Young Innovators, TRACE Talks, Real Story, Veritas Task Podcast, and Neo Ventures Podcast.',
       ],
     },
   },
@@ -858,25 +877,25 @@ export const projects = [
 export const neoVentureProject = {
   id: 'neo-venture',
   slug: 'neo-venture',
-  name: 'Neo Venture',
+  name: 'Neo Ventures',
   externalUrl: 'https://www.neoventures.lk/',
   shortDescription: 'Venture studio and acceleration track guiding high-potential founders from validation to scale.',
   category: 'Venture Acceleration',
   statusLabel: 'Active Programme',
-  eyebrow: 'TRACE Accelerator & Incubator • Venture Building & Scale',
+  eyebrow: 'TRACE Incubators & Accelerators • Venture Building & Scale',
   image: neoVentureImg,
   detailImage: neoVentureBanner,
   intro:
-    'Neo Venture equips ambitious founders with structured venture building, product validation, and investor readiness to accelerate into scalable businesses.',
+    'Neo Ventures equips ambitious founders with structured venture building, product validation, and investor readiness to accelerate into scalable businesses.',
   heroStats: [
     { icon: 'Rocket', label: 'Stage', value: 'Early to Growth' },
     { icon: 'Users', label: 'Support', value: 'Mentors & Advisors' },
     { icon: 'Globe', label: 'Outcome', value: 'Market & Investor Ready' },
   ],
   about: {
-    title: 'About Neo Venture',
+    title: 'About Neo Ventures',
     paragraphs: [
-      'Neo Venture is TRACE’s venture building and acceleration track designed to help founders move rapidly from early traction to investment readiness.',
+      'Neo Ventures is TRACE’s venture building and acceleration track designed to help founders move rapidly from early traction to investment readiness.',
       'Through hands-on coaching, business model refinement, and direct ecosystem access, participating startups build resilient foundations for regional and global growth.',
     ],
   },

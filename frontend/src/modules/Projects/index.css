@@ -683,6 +683,31 @@ img {
   margin-bottom: 64px;
 }
 
+.details-page section[id] {
+  scroll-margin-top: calc(var(--trace-navbar-offset, 5rem) + 1rem);
+}
+
+.project-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 1.1rem;
+  margin: 1.75rem 0 0;
+}
+
+.project-facts dt {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--trace-iris-700);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.project-facts dd {
+  margin: 0.2rem 0 0 1.625rem;
+  font-weight: 700;
+}
+
 .section-label {
   display: inline-block;
   font-size: 0.75rem;

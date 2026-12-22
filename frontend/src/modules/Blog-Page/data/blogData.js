@@ -1,5 +1,23 @@
 export const BLOG_CATEGORIES = ['All', 'Delegation Visit', 'Visit', 'Events', 'Session', 'Technology', 'News', 'Innovation', 'Community'];
 
+// The API puts pinned articles first. Compare the local publication fields
+// before using creation time to break ties between visits.
+function publicationKey(blog) {
+  const day = String(blog.publishedDate || '').slice(0, 10);
+  const time = String(blog.publishedTime || '00:00').padStart(5, '0');
+  return `${day}T${time}|${blog.createdAt || ''}`;
+}
+
+export function newestFirst(a, b) {
+  return publicationKey(b).localeCompare(publicationKey(a));
+}
+
+export function latestVisit(blogs) {
+  return blogs.filter(blog => blog.isPublished !== false &&
+    (blog.category === 'Visit' || blog.category === 'Delegation Visit'))
+    .sort(newestFirst)[0];
+}
+
 // The former CMS media route no longer exists. Only use verified photos
 // from the same event for those exact retired links, never for new uploads.
 const legacyPhotos = new Map([

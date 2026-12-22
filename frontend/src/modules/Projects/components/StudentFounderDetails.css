@@ -1,8 +1,14 @@
-.founder-campus {
-  margin-top: var(--programme-gap);
+.student-founder figure {
+  margin: 0;
 }
 
-.student-founder .founder-campus a {
+@media (width > 760px) {
+  .student-founder .programme-row--reverse figure {
+    grid-area: 1 / 1;
+  }
+}
+
+.student-founder .founder-partnership {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -12,13 +18,13 @@
 }
 
 .founder-credit {
-  display: block;
-  margin-top: 0.8rem;
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
   color: var(--text-secondary);
 }
 
 .student-founder .founder-credit a,
-.student-founder .founder-campus a:hover {
+.student-founder .founder-partnership:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

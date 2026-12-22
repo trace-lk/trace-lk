@@ -63,18 +63,29 @@
 
 .shed-listings {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.5rem;
+  gap: 2rem;
 }
 
 .shed-listings section {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;
   gap: 1rem;
 }
 
 .shed-listings h3 {
+  grid-column: 1 / -1;
   font-size: 1.35rem;
+}
+
+@media (min-width: 1081px) {
+  .shed-listings:not(:has(.shed-event + .shed-event)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shed-listings section:not(:has(.shed-event + .shed-event)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .shed-event {
@@ -92,6 +103,7 @@
 
 .shed-event img {
   width: 38%;
+  max-width: 14rem;
   aspect-ratio: 1;
   object-fit: cover;
   border-radius: var(--radius-sm);
@@ -203,12 +215,8 @@
     grid-column: 1 / -1;
   }
 
-  .shed-listings {
+  .shed-listings section {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .shed-event img {
-    max-width: 14rem;
   }
 }
 

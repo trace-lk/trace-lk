@@ -105,6 +105,7 @@
 }
 
 .trace-spaces-network .trace-map-card {
+  scroll-margin-top: calc(var(--trace-navbar-offset, 5rem) + 1rem);
   padding: clamp(14px, 2.6vw, 28px);
   border: 1px solid var(--trace-slate-200);
   border-radius: 20px;

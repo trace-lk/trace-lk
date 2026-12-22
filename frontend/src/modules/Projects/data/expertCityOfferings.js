@@ -51,7 +51,7 @@ export const expertCityOfferings = [
   },
   {
     id: 'event-workshop-and-meeting-spaces',
-    title: 'Event, Workshop & Meeting Spaces',
+    title: 'Events & Workshops',
     summary: 'Indoor venues, outdoor spaces and studios',
     accent: 'violet',
     icon: 'Users',

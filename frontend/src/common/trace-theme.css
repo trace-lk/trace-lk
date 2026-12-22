@@ -38,6 +38,22 @@
   border-top: 4px solid var(--pillar-color);
 }
 
+.trace-pillar-card[data-trace-pillar="accelerators"] {
+  position: relative;
+}
+
+.trace-pillar-card[data-trace-pillar="accelerators"] .pillar-learn-more::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+}
+
+.trace-pillar-card[data-trace-pillar="accelerators"] .pillar-learn-more:focus-visible::after {
+  outline: 3px solid var(--trace-iris);
+  outline-offset: 3px;
+}
+
 .trace-pillar-badge {
   display: grid;
   place-items: center;

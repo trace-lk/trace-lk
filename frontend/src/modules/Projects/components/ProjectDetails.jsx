@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { DynamicIcon } from './IconMap';
 import { ProjectPhotoHero, ExpertCityOfferings } from './ExpertCityDetails';
+import { ProjectJumpLinks } from './ProjectJumpLinks';
 import { StudentFounderDetails, PodcastDetails } from './StudentFounderDetails';
 import { ResearchPlusDetails } from './ResearchPlusDetails';
 import { SpeakUpDetails } from './SpeakUpDetails';
@@ -58,7 +59,7 @@ export function ProjectDetails({ project }) {
   }
 
   const ProjectSections = projectSections[project.slug];
-  const hasPhotoHero = Boolean(ProjectSections);
+  const hasPhotoHero = Boolean(ProjectSections || project.sectionLinks);
   const hasDetailBanner = Boolean(project.detailImage);
 
   const handleOpenContact = () => {
@@ -160,6 +161,16 @@ export function ProjectDetails({ project }) {
                 {project.about.title}
               </h2>
               <div className="about-heading-accent" aria-hidden="true" />
+              {project.sectionLinks && (
+                <dl className="project-facts">
+                  {project.heroStats.map(({ label, value, icon }) => (
+                    <div key={label}>
+                      <dt><DynamicIcon name={icon} size={18} />{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
             </div>
 
             <div className="about-copy">
@@ -195,9 +206,15 @@ export function ProjectDetails({ project }) {
           </div>
         </section>
 
+        {project.sectionLinks && (
+          <div className="detail-section">
+            <ProjectJumpLinks label={`Explore ${project.name}`} links={project.sectionLinks} />
+          </div>
+        )}
+
         {/* Optional Executive Spotlight Section */}
         {project.spotlight && (
-          <section className="detail-section" aria-labelledby="spotlight-heading">
+          <section id="spotlight" className="detail-section" aria-labelledby="spotlight-heading" tabIndex={-1}>
             <div className="spotlight-card">
               <div className="spotlight-icon-wrap" aria-hidden="true">
                 <Quote size={22} />
@@ -219,7 +236,7 @@ export function ProjectDetails({ project }) {
 
         {/* Optional Upcoming Events Section */}
         {project.upcomingEvents && (
-          <section className="detail-section" aria-labelledby="events-heading">
+          <section id="events" className="detail-section" aria-labelledby="events-heading" tabIndex={-1}>
             <div className="events-header">
               <div>
                 <h2 id="events-heading" className="section-heading" style={{ marginBottom: '8px' }}>
@@ -260,7 +277,7 @@ export function ProjectDetails({ project }) {
 
         {/* Optional Winners & Photo Gallery Section */}
         {project.gallery && (
-          <section className="detail-section" aria-labelledby="gallery-heading">
+          <section id="gallery" className="detail-section" aria-labelledby="gallery-heading" tabIndex={-1}>
             <div className="gallery-header">
               <div>
                 <h2 id="gallery-heading" className="section-heading" style={{ marginBottom: '14px' }}>
@@ -326,7 +343,7 @@ export function ProjectDetails({ project }) {
         {ProjectSections ? <ProjectSections project={project} /> : (
           <>
             {/* 5. What We Do section */}
-            <section className="detail-section" aria-labelledby="what-we-do-heading">
+            <section id="what-we-do" className="detail-section" aria-labelledby="what-we-do-heading" tabIndex={-1}>
               <h2 id="what-we-do-heading" className="section-heading">
                 What We Do
               </h2>
@@ -345,7 +362,7 @@ export function ProjectDetails({ project }) {
             </section>
 
             {/* 6. Key Features section with icons */}
-            <section className="detail-section" aria-labelledby="features-heading">
+            <section id="features" className="detail-section" aria-labelledby="features-heading" tabIndex={-1}>
               <h2 id="features-heading" className="section-heading">
                 Key Features
               </h2>
@@ -364,7 +381,7 @@ export function ProjectDetails({ project }) {
             </section>
 
             {/* 7. Target Audience section */}
-            <section className="detail-section" aria-labelledby="audience-heading">
+            <section id="audience" className="detail-section" aria-labelledby="audience-heading" tabIndex={-1}>
               <h2 id="audience-heading" className="section-heading">
                 Target Audience
               </h2>
@@ -386,8 +403,8 @@ export function ProjectDetails({ project }) {
           </>
         )}
 
-        {!hasPhotoHero && (
-          <section className="cta-banner" aria-labelledby="cta-heading">
+        {!ProjectSections && project.cta && (
+          <section id="project-contact" className="cta-banner" aria-labelledby="cta-heading" tabIndex={-1}>
             <div className="cta-copy">
               <h2 id="cta-heading" className="cta-title">
                 {project.cta.title}

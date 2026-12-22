@@ -270,7 +270,7 @@ export default function AdminBlogTab({ token, showToast }) {
       notify('Please select a published date', 'error');
       return;
     }
-    if (publish && cleanImages.length === 0) {
+    if (publish && !isLive && cleanImages.length === 0) {
       notify('Please add at least 1 photo (up to 4 photos)', 'error');
       return;
     }
@@ -448,7 +448,7 @@ export default function AdminBlogTab({ token, showToast }) {
                 {form.photos.map((photo, index) => (
                   <div key={index} className="blog-slot">
                     <div className="blog-row">
-                      <strong>{index === 0 ? 'Cover *' : 'Photo ' + (index + 1)}</strong>
+                      <strong>{index === 0 ? (isLive ? 'Cover (optional)' : 'Cover *') : 'Photo ' + (index + 1)}</strong>
                       {index > 0 && photo && <button type="button" onClick={() => handleMakeCover(index)}>Set cover</button>}
                       {photo && <button type="button" aria-label={'Remove photo ' + (index + 1)} onClick={() => handlePhotoUrlChange(index, '')}><X /></button>}
                     </div>

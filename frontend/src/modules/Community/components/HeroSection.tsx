@@ -42,7 +42,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
           {/* Description */}
           <p className="text-white text-base lg:text-lg leading-[1.6] mb-6 font-medium text-center max-w-3xl mx-auto">
-            TRACE empowers Sri Lanka's largest Accelerator & Incubator Network, Largest Co-Working Space Network, Largest Network of Innovation Hubs by facilitating 2500+ Expert Community, 300+ Startups, 50+ Corporates and 60+ National and International Partnerships in 15 locations across Sri Lanka
+            TRACE empowers Sri Lanka's largest network of Accelerators & Incubators, Largest Co-Working Space Network, Largest Network of Innovation Hubs by facilitating 2500+ Expert Community, 300+ Startups, 50+ Corporates and 60+ National and International Partnerships in 15 locations across Sri Lanka
           </p>
 
           {/* Key Quick Action Buttons */}
