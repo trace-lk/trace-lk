@@ -121,6 +121,7 @@ app.use(
           "https://*.onrender.com",
         ],
         mediaSrc: ["'self'", "data:", "blob:", "https://res.cloudinary.com"],
+        frameSrc: ["'self'", "https://www.youtube.com", "https://www.youtube-nocookie.com"],
         connectSrc: [
           "'self'",
           "https://*.traceprojects.org.lk",

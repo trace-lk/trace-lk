@@ -56,3 +56,54 @@
 .founder-video input {
   max-width: 100%;
 }
+
+.podcast-programmes {
+  gap: clamp(3.75rem, 7vw, 6.25rem);
+}
+
+.podcast-programmes .programme-row {
+  padding-bottom: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.podcast-more-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 1.15rem;
+  color: var(--trace-iris-700);
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
+.podcast-more-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.podcast-video-card {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--trace-ink);
+  box-shadow: var(--shadow-card);
+}
+
+.podcast-video-card iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+@media (width > 760px) {
+  .podcast-programmes .programme-row {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    column-gap: clamp(1.5rem, 3vw, 2.5rem);
+  }
+
+  .podcast-video-card {
+    grid-area: 1 / 1;
+  }
+}

@@ -61,65 +61,97 @@ const podcastProgrammes = [
   },
 ];
 
+const PODCAST_SERIES = [
+  {
+    id: 'young-innovators-podcast',
+    headingId: 'podcast-innovators-title',
+    label: 'Series 01 · Youth Innovation',
+    title: '1000 Young Innovators',
+    description:
+      'Spotlighting young Sri Lankan builders and emerging innovators turning ideas into real solutions with mentorship across the TRACE ecosystem.',
+    videoId: 'DcrhwThO4HE',
+    reverse: false,
+  },
+  {
+    id: 'trace-talk',
+    headingId: 'trace-talk-title',
+    label: 'Series 02 · Ecosystem Conversations',
+    title: 'TRACE Talk',
+    description:
+      'In-depth dialogues with founders, researchers, and technology leaders sharing insights on entrepreneurship, innovation, and building globally competitive ventures from Sri Lanka.',
+    videoId: 'Pyhlo2dGBtI',
+    reverse: true,
+  },
+  {
+    id: 'real-story',
+    headingId: 'real-story-title',
+    label: 'Series 03 · Founder Journeys',
+    title: 'Real Story',
+    description:
+      'Candid conversations exploring the real challenges, breakthroughs, and milestones behind Sri Lanka’s technology startups and community builders.',
+    videoId: '5FAnXVhFZ28',
+    reverse: false,
+  },
+  {
+    id: 'very-task-podcast',
+    headingId: 'very-task-title',
+    label: 'Series 04 · Builder Playbooks',
+    title: 'Very Task Podcast',
+    description:
+      'Focused discussions on product execution, engineering craft, and the day-to-day realities of shipping impactful solutions.',
+    videoId: '8nhyHnwxH7g',
+    reverse: true,
+  },
+  {
+    id: 'neo-venture-podcast',
+    headingId: 'neo-venture-podcast-title',
+    label: 'Series 05 · Venture & Scale',
+    title: 'Neo Venture Podcast',
+    description:
+      'Stories from venture founders, mentors, and investors on validating ideas, raising capital, and scaling startups regionally and globally.',
+    videoId: 'Xi8He6Zl-Vg',
+    reverse: false,
+  },
+];
+
 export function PodcastDetails() {
   return (
-    <div className="student-founder project-programmes">
+    <div className="student-founder project-programmes podcast-programmes">
       <ProjectJumpLinks label="Community Podcast series" links={podcastProgrammes} />
 
-      <section id="young-innovators-podcast" className="programme-row" aria-labelledby="podcast-innovators-title" tabIndex={-1}>
-        <div>
-          <span className="section-label">Series 01 · Youth Innovation</span>
-          <h2 id="podcast-innovators-title">1000 Young Innovators</h2>
-          <p>Spotlighting young Sri Lankan builders and emerging innovators turning ideas into real solutions with mentorship across the TRACE ecosystem.</p>
-        </div>
-        <div className="video-card">
-          <div className="video-placeholder">YouTube video coming soon.</div>
-        </div>
-      </section>
-
-      <section id="trace-talk" className="programme-row programme-row--reverse" aria-labelledby="trace-talk-title" tabIndex={-1}>
-        <div>
-          <span className="section-label">Series 02 · Ecosystem Conversations</span>
-          <h2 id="trace-talk-title">TRACE Talk</h2>
-          <p>In-depth dialogues with founders, researchers, and technology leaders sharing insights on entrepreneurship, innovation, and building globally competitive ventures from Sri Lanka.</p>
-        </div>
-        <div className="video-card">
-          <div className="video-placeholder">YouTube video coming soon.</div>
-        </div>
-      </section>
-
-      <section id="real-story" className="programme-row" aria-labelledby="real-story-title" tabIndex={-1}>
-        <div>
-          <span className="section-label">Series 03 · Founder Journeys</span>
-          <h2 id="real-story-title">Real Story</h2>
-          <p>Candid conversations exploring the real challenges, breakthroughs, and milestones behind Sri Lanka’s technology startups and community builders.</p>
-        </div>
-        <div className="video-card">
-          <div className="video-placeholder">YouTube video coming soon.</div>
-        </div>
-      </section>
-
-      <section id="very-task-podcast" className="programme-row programme-row--reverse" aria-labelledby="very-task-title" tabIndex={-1}>
-        <div>
-          <span className="section-label">Series 04 · Builder Playbooks</span>
-          <h2 id="very-task-title">Very Task Podcast</h2>
-          <p>Focused discussions on product execution, engineering craft, and the day-to-day realities of shipping impactful solutions.</p>
-        </div>
-        <div className="video-card">
-          <div className="video-placeholder">YouTube video coming soon.</div>
-        </div>
-      </section>
-
-      <section id="neo-venture-podcast" className="programme-row" aria-labelledby="neo-venture-podcast-title" tabIndex={-1}>
-        <div>
-          <span className="section-label">Series 05 · Venture &amp; Scale</span>
-          <h2 id="neo-venture-podcast-title">Neo Venture Podcast</h2>
-          <p>Stories from venture founders, mentors, and investors on validating ideas, raising capital, and scaling startups regionally and globally.</p>
-        </div>
-        <div className="video-card">
-          <div className="video-placeholder">YouTube video coming soon.</div>
-        </div>
-      </section>
+      {PODCAST_SERIES.map((series) => (
+        <section
+          key={series.id}
+          id={series.id}
+          className={`programme-row${series.reverse ? ' programme-row--reverse' : ''}`}
+          aria-labelledby={series.headingId}
+          tabIndex={-1}
+        >
+          <div>
+            <span className="section-label">{series.label}</span>
+            <h2 id={series.headingId}>{series.title}</h2>
+            <p>{series.description}</p>
+            <a
+              href={`https://www.youtube.com/watch?v=${series.videoId}`}
+              target="_blank"
+              rel="noreferrer"
+              className="podcast-more-link"
+            >
+              More videos on YouTube <ArrowUpRight size={17} aria-hidden="true" />
+            </a>
+          </div>
+          <div className="podcast-video-card">
+            <iframe
+              src={`https://www.youtube.com/embed/${series.videoId}?rel=0`}
+              title={series.title}
+              loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+            />
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
