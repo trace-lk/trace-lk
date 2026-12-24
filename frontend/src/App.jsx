@@ -101,14 +101,14 @@ const MODULE_LAYOUT_CONFIG = {
     defaultNav: { activeKey: 'projects', fixed: false },
   },
   accelerator: {
-    title: 'Accelerator & Incubator | TRACE Sri Lanka',
+    title: 'Incubators & Accelerators | TRACE Sri Lanka',
     description:
-      'Explore TRACE Sri Lanka startup accelerator and incubator programmes including Neo Venture, Unicorn, and BREAD Center.',
+      'Explore TRACE Sri Lanka startup incubator and accelerator programmes including Neo Ventures, Unicorns, and BREAD Center.',
     canonicalPath: '/accelerator-incubator',
     defaultNav: { activeKey: 'accelerator', fixed: false },
   },
   'grant-investment': {
-    title: 'Grant & Investment | TRACE Sri Lanka',
+    title: 'Grants & Investments | TRACE Sri Lanka',
     description:
       'Explore TRACE Sri Lanka grant and investment programmes including Angel X and Research Plus.',
     canonicalPath: '/grant-investment',
@@ -266,9 +266,6 @@ export default function App() {
         description: config.description || MODULE_LAYOUT_CONFIG.home.description,
         canonicalUrl: `${SITE_ORIGIN}${normalizedPath}`,
       });
-    }
-    if (activeModule === 'community' && window.location.hash && window.location.hash !== '#startups') {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
   }, [activeModule, pathname]);
 

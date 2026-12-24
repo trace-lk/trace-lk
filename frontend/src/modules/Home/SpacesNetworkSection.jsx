@@ -40,7 +40,7 @@ export default function SpacesNetworkSection({ showMap = true }) {
         </div>
 
         <div className="spaces-network-grid" data-show-map={showMap}>
-          {showMap && <div className="trace-map-card">
+          {showMap && <div id="locations" className="trace-map-card">
             <div className="trace-map-badge-row">
               <h3 className="trace-network-pill">
                 <MapPinned size={16} aria-hidden="true" /> Island Wide Network

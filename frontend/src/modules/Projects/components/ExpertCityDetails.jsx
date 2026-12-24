@@ -44,7 +44,7 @@ export function ExpertCityOfferings() {
   return (
     <section className="expert-city-directory" id="expert-city-offerings" aria-labelledby="expert-city-offerings-title" tabIndex={-1}>
       <header className="expert-city-directory-header">
-        <h2 id="expert-city-offerings-title">Experience at TRACE Expert City</h2>
+        <h2 id="expert-city-offerings-title">What you can find at Expert City</h2>
         <ProjectJumpLinks label="Explore Expert City services" links={expertCityOfferings} />
       </header>
 

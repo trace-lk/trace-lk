@@ -43,9 +43,10 @@ const blogSchema = new mongoose.Schema(
       default: [],
       validate: {
         validator(images) {
-          return images.length <= 4 && (!this.isPublished || images.length > 0);
+          const publishing = this.isPublished && (this.isNew || this.isModified('isPublished'));
+          return images.length <= 4 && (!publishing || images.length > 0);
         },
-        message: 'Published articles need a cover photo and can have up to four gallery photos including the cover.',
+        message: 'Add a cover photo when publishing. The gallery can contain up to four photos.',
       },
     },
     location: {

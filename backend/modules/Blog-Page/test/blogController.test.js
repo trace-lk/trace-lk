@@ -51,6 +51,31 @@ test('a title-only draft stays private until all publication fields are supplied
   assert.equal(stored.slug, slug);
 });
 
+test('an editor can remove the final photo and keep updating a published article', async t => {
+  let stored = new Blog({
+    title: 'Published post', description: 'Summary', content: 'Body', publishedDate: '2026-12-22',
+    slug: 'published-post', images: ['/uploads/cover.jpg'], isPublished: true, featured: true,
+  }).toObject();
+  t.mock.method(Blog, 'findById', async () => Blog.hydrate(stored));
+  t.mock.method(Blog.prototype, 'save', async function () {
+    await this.validate();
+    stored = this.toObject();
+  });
+  const edit = body => request(updateBlog, { params: { id: stored._id }, body });
+  for (const images of [null, 'bad', [false], [' '], Array(5).fill('/uploads/photo.jpg')]) {
+    assert.equal((await edit({ images })).code, 400);
+  }
+  assert.equal((await edit({ title: 'Changed' })).code, 200);
+  assert.deepEqual(stored.images, ['/uploads/cover.jpg']);
+  assert.equal((await edit({ images: [], isPublished: true })).code, 200);
+  assert.deepEqual(stored.images, []);
+  assert.equal((await edit({ images: [], isPublished: true, content: 'Updated body' })).code, 200);
+  assert.equal(stored.content, 'Updated body');
+  assert.equal(stored.isPublished, true);
+  assert.equal(stored.featured, true);
+  assert.equal(stored.slug, 'published-post');
+});
+
 test('public list and direct article lookups exclude drafts and keep an empty database empty', async (t) => {
   const list = t.mock.method(Blog, 'find', () => ({
     select() { return this; },

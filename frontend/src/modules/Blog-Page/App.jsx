@@ -3,7 +3,7 @@ import { ChevronDown, Search, X } from 'lucide-react';
 import '../../common/tailwind-modules.css';
 import { resolveApiUrl } from '../../common/apiCache';
 import { SPA_NAVIGATE_EVENT } from '../../common/navigation';
-import { BLOG_CATEGORIES, formatBlogCategory } from './data/blogData';
+import { BLOG_CATEGORIES, formatBlogCategory, latestVisit, newestFirst } from './data/blogData';
 import FeaturedCard from './components/FeaturedCard';
 import ArticleCard from './components/ArticleCard';
 import ArticlePage from './components/ArticlePage';
@@ -62,14 +62,14 @@ function BlogIndex() {
 
   const showFeaturedBanner = activeCategory === 'All' && !searchQuery.trim();
 
-  const featuredBlog = useMemo(() => {
-    if (!showFeaturedBanner || blogs.length === 0) return null;
-    return blogs.find((b) => b.featured) || blogs[0];
-  }, [blogs, showFeaturedBanner]);
+  const visit = useMemo(() => latestVisit(blogs), [blogs]);
+  const featuredBlog = showFeaturedBanner
+    ? visit || blogs.find(blog => blog.featured) || blogs[0]
+    : null;
 
   const filteredBlogs = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return blogs.filter((blog) => {
+    const matches = blogs.filter((blog) => {
       if (featuredBlog && (blog._id || blog.slug) === (featuredBlog._id || featuredBlog.slug)) {
         return false;
       }
@@ -82,6 +82,9 @@ function BlogIndex() {
       }
       return true;
     });
+    return activeCategory === 'Visit' || activeCategory === 'Delegation Visit'
+      ? matches.sort(newestFirst)
+      : matches;
   }, [blogs, featuredBlog, activeCategory, searchQuery]);
 
   const visibleBlogs = useMemo(
@@ -95,8 +98,8 @@ function BlogIndex() {
     <div className="min-h-screen flex flex-col bg-trace-surface text-trace-ink">
       <main className="flex-1">
         {/* Top Page Title & Featured Card */}
-        <section className="bg-gradient-to-b from-[#EFF5FC] via-[#F5F9FE] to-[#F8FAFC] pt-[var(--trace-navbar-offset)] pb-8">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 space-y-6">
+        <section className="bg-gradient-to-b from-[#EFF5FC] via-[#F5F9FE] to-[#F8FAFC] pt-[var(--trace-navbar-offset)] pb-4">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8 space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h1 className="text-3xl sm:text-4xl font-bold text-[#0F1E36] tracking-tight">
@@ -111,7 +114,7 @@ function BlogIndex() {
             </div>
 
             {featuredBlog && (
-              <FeaturedCard blog={featuredBlog} />
+              <FeaturedCard blog={featuredBlog} label={visit ? 'Latest Visit' : 'Featured'} />
             )}
           </div>
         </section>
@@ -124,8 +127,8 @@ function BlogIndex() {
           </div>
         )}
         {blogs.length > 0 && (
-          <section className="py-8 sm:py-10">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <section className="pt-4 pb-10">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
               {/* Controls Bar */}
               <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
                 {/* Category Pills */}
@@ -143,7 +146,7 @@ function BlogIndex() {
                         role="tab"
                         aria-selected={isActive}
                         onClick={() => setActiveCategory(category)}
-                        className={`px-4 py-1.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all ${
+                        className={`px-3 py-1.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all ${
                           isActive
                             ? 'bg-trace-iris text-white shadow-sm'
                             : 'bg-white text-trace-copy border border-trace-line hover:border-trace-iris-soft hover:text-trace-royal'
@@ -156,7 +159,7 @@ function BlogIndex() {
                 </div>
 
                 {/* Search Input */}
-                <div className="relative w-full md:w-72 shrink-0">
+                <div className="relative w-full md:w-64 xl:w-56 shrink-0">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="search"

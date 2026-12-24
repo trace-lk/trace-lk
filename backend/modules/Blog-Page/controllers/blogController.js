@@ -13,14 +13,6 @@ const createSlug = (title = '') => {
   return `${base || 'blog-post'}-${Date.now().toString(36)}`;
 };
 
-const normalizeImages = (images) => {
-  if (!Array.isArray(images)) return [];
-  return images
-    .map((url) => String(url || '').trim())
-    .filter(Boolean)
-    .slice(0, 4);
-};
-
 const normalizeCategory = (category) =>
   VALID_CATEGORIES.has(category) ? category : 'News';
 
@@ -97,7 +89,12 @@ async function saveBlog(req, res, blog) {
     blog.createdBy = req.user?.name || req.user?.email || 'TRACE Admin';
   }
   if (category !== undefined) blog.category = normalizeCategory(category);
-  if (images !== undefined) blog.images = normalizeImages(images);
+  if (images !== undefined) {
+    if (!Array.isArray(images) || images.length > 4 || images.some(url => typeof url !== 'string' || !url.trim())) {
+      return res.status(400).json({ success: false, message: 'Provide up to four photo URLs.' });
+    }
+    blog.images = images.map(url => url.trim());
+  }
   if (isPublished !== undefined) blog.isPublished = isPublished;
   if (showOnHome !== undefined) blog.showOnHome = showOnHome;
   if (featured !== undefined) blog.featured = featured;

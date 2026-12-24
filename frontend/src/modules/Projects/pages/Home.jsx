@@ -22,11 +22,11 @@ const MODE_CONFIG = {
     showFilters: true,
   },
   accelerator: {
-    documentTitle: 'Accelerator & Incubator | TRACE Sri Lanka',
-    title: 'Accelerator &',
-    accentTitle: 'Incubator',
+    documentTitle: 'Incubators & Accelerators | TRACE Sri Lanka',
+    title: 'Incubators &',
+    accentTitle: 'Accelerators',
     subtitle:
-      'Empowering startups and early-stage ventures across Sri Lanka through Neo Venture, Unicorn, and BREAD Center.',
+      'Empowering startups and early-stage ventures across Sri Lanka through Neo Ventures, Unicorns, and BREAD Center.',
     searchPlaceholder: 'Search programmes by name or keyword...',
     itemNoun: 'programmes',
     projects: acceleratorProjects,
@@ -34,9 +34,9 @@ const MODE_CONFIG = {
     showFilters: false,
   },
   'grant-investment': {
-    documentTitle: 'Grant & Investment | TRACE Sri Lanka',
-    title: 'Grant &',
-    accentTitle: 'Investment',
+    documentTitle: 'Grants & Investments | TRACE Sri Lanka',
+    title: 'Grants &',
+    accentTitle: 'Investments',
     subtitle:
       'Fueling innovation and research commercialization through Angel X and Research Plus.',
     searchPlaceholder: 'Search programmes by name or keyword...',

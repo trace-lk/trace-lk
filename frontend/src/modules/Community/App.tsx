@@ -7,7 +7,7 @@ import { LocalPartners } from './sections/LocalPartners';
 import { InternationalPartners } from './sections/InternationalPartners';
 import { GovernmentPartners } from './sections/GovernmentPartners';
 import { UniversityPartners } from './sections/UniversityPartners';
-import { useActiveSection } from './hooks/useActiveSection';
+import { SECTION_IDS, useActiveSection } from './hooks/useActiveSection';
 import { Organization } from './types/organization';
 import { fallbackOrganizations } from './data/fallbackData';
 import { cachedFetchJson } from '../../common/apiCache';
@@ -15,6 +15,14 @@ import { cachedFetchJson } from '../../common/apiCache';
 export const App: React.FC = () => {
   const [organizations, setOrganizations] = React.useState<Organization[]>(fallbackOrganizations);
   const { scrollToSection } = useActiveSection();
+
+  // Restore the requested section after the directory replaces its initial data.
+  React.useLayoutEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (SECTION_IDS.includes(id)) {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
+    }
+  }, [organizations]);
 
   React.useEffect(() => {
     cachedFetchJson('/api/settings/content/community', { ttlMs: 120000 })

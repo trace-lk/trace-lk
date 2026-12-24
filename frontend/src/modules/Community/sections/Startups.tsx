@@ -16,12 +16,6 @@ export const Startups: React.FC<StartupsProps> = ({
 }) => {
   const visibleCount = organizations.length;
 
-  React.useEffect(() => {
-    if (window.location.hash === '#startups') {
-      document.getElementById('startups')?.scrollIntoView({ behavior: 'instant' });
-    }
-  }, []);
-
   return (
     <section id="startups" className="scroll-mt-32 py-12 sm:py-16 bg-trace-surface border-b border-trace-line">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

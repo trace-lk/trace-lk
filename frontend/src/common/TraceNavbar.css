@@ -32,9 +32,9 @@
 }
 
 .trace-header .nav-wrap {
-  max-width: 1320px;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 28px;
 }
 
 .academy-app .trace-header {
@@ -98,7 +98,7 @@
 
 .trace-header nav ul {
   display: flex;
-  gap: 20px;
+  gap: 28px;
   list-style: none;
   padding: 0;
   margin: 0;
@@ -106,7 +106,7 @@
 
 .trace-header nav a {
   font-weight: 400;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--trace-ink);
   padding: 8px 0;
   border-bottom: 1.5px solid transparent;
@@ -206,23 +206,27 @@
   color: var(--trace-iris-700);
 }
 
-@media (max-width: 1160px) {
+@media (max-width: 1280px) {
+  .trace-header .nav,
   .trace-header nav ul {
-    gap: 22px;
+    gap: 14px;
+  }
+  .trace-header nav a {
+    font-size: 14px;
   }
   .trace-header .nav-wrap:has(.trace-nav-account) {
     gap: 10px;
     padding-inline: 16px;
   }
   .trace-header .nav-wrap:has(.trace-nav-account) nav ul {
-    gap: 16px;
+    gap: 10px;
   }
   .trace-header .trace-nav-with-actions {
     margin-inline-end: 4px;
   }
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1160px) {
   .trace-header .burger {
     display: block;
     order: 1;

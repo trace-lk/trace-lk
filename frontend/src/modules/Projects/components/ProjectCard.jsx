@@ -30,7 +30,7 @@ export function ProjectCard({ project }) {
 
         <div className="project-card-footer">
           <span className="view-project-link">
-            <span>View Project</span>
+            <span>View Projects</span>
             <ArrowRight size={17} className="view-project-arrow" aria-hidden="true" />
           </span>
         </div>

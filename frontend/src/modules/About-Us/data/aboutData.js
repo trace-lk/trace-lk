@@ -68,6 +68,14 @@ const sivarajahRamanathan = {
   linkedinUrl: 'https://www.linkedin.com/in/sivarajahr/',
 };
 
+const geethaTharmaratnam = {
+  name: 'Geetha Tharmaratnam',
+  image: '/about-us/team/geetha-tharmaratnam.jpeg',
+  initials: 'GT',
+  hasLinkedIn: true,
+  linkedinUrl: 'https://www.linkedin.com/in/geetha-tharmaratnam/',
+};
+
 export const GOVERNANCE_GROUPS = [
   {
     id: 'board-of-founders',
@@ -175,14 +183,7 @@ export const GOVERNANCE_GROUPS = [
         linkedinUrl: 'https://www.linkedin.com/in/bandula-wijay-phd-dsc-b7581224/',
       },
       { ...aroshaBrouwer, country: 'Netherlands' },
-      {
-        name: 'Geetha Tharmaratnam',
-        country: 'United Kingdom',
-        image: '/about-us/team/geetha-tharmaratnam.jpeg',
-        initials: 'GT',
-        hasLinkedIn: true,
-        linkedinUrl: 'https://www.linkedin.com/in/geetha-tharmaratnam/',
-      },
+      { ...geethaTharmaratnam, country: 'United Kingdom' },
       { ...sivarajahRamanathan, country: 'India' },
       {
         name: 'Sojan Prajapati',
@@ -287,14 +288,7 @@ export const GOVERNANCE_GROUPS = [
         hasLinkedIn: true,
         linkedinUrl: 'https://www.linkedin.com/in/roshanfernando/',
       },
-      {
-        name: 'Ruchira Wijesena',
-        role: 'Senior Lecturer at Institute of Technology, UOM & Former Senior Research Scientist',
-        image: '/about-us/team/ruchira-wijesena.jpg',
-        initials: 'RW',
-        hasLinkedIn: true,
-        linkedinUrl: 'https://www.linkedin.com/in/ruchira-wijesena/',
-      },
+      geethaTharmaratnam,
       sivarajahRamanathan,
     ],
   },
