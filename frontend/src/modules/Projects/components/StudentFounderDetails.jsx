@@ -40,7 +40,7 @@ const podcastProgrammes = [
   },
   {
     id: 'real-story',
-    title: 'Real Story',
+    title: 'Real Stories',
     summary: 'Authentic founder journeys and lessons',
     icon: 'Sparkles',
     accent: 'blue',
@@ -86,7 +86,7 @@ const PODCAST_SERIES = [
     id: 'real-story',
     headingId: 'real-story-title',
     label: 'Series 03 · Founder Journeys',
-    title: 'Real Story',
+    title: 'Real Stories',
     description:
       'Candid conversations exploring the real challenges, breakthroughs, and milestones behind Sri Lanka’s technology startups and community builders.',
     videoId: '5FAnXVhFZ28',

@@ -858,7 +858,7 @@ export const projects = [
     image: podcastImg,
     detailImage: podcastBanner,
     intro:
-      'Watch inspiring founder stories, youth innovation spotlights, and ecosystem conversations across 1000 Young Innovators, TRACE Talks, Real Story, Veritas Task Podcast, and Neo Ventures Podcast.',
+      'Watch inspiring founder stories, youth innovation spotlights, and ecosystem conversations across 1000 Young Innovators, TRACE Talks, Real Stories, Veritas Task Podcast, and Neo Ventures Podcast.',
     heroStats: [
       { icon: 'Lightbulb', label: 'Series 01', value: '1000 Young Innovators' },
       { icon: 'MessageSquare', label: 'Series 02', value: 'TRACE Talks' },
@@ -868,7 +868,7 @@ export const projects = [
       title: 'About Community Podcasts',
       paragraphs: [
         'TRACE Community Podcasts bring together creators, young innovators, and industry leaders to share real experiences from building technology, research, and startups in Sri Lanka.',
-        'Explore featured episodes across our five series: 1000 Young Innovators, TRACE Talks, Real Story, Veritas Task Podcast, and Neo Ventures Podcast.',
+        'Explore featured episodes across our five series: 1000 Young Innovators, TRACE Talks, Real Stories, Veritas Task Podcast, and Neo Ventures Podcast.',
       ],
     },
   },
