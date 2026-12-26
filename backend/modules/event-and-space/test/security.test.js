@@ -4,6 +4,11 @@ const http = require("node:http");
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || "security-test-secret-0123456789abcdef";
 
+// Keep test requests from connecting to or seeding a database from the local .env.
+process.env.MONGO_URI = "";
+process.env.MONGODB_URI = "";
+process.env.MONGO_DIRECT_URI = "";
+
 const app = require("../../../app");
 
 async function withServer(fn) {

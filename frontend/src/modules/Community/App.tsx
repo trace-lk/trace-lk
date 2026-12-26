@@ -12,6 +12,21 @@ import { Organization } from './types/organization';
 import { fallbackOrganizations } from './data/fallbackData';
 import { cachedFetchJson } from '../../common/apiCache';
 
+const corporateLogos = new Map(
+  fallbackOrganizations
+    .filter(org => org.category === 'corporate' && org.logo.startsWith('/corporate/'))
+    .map(org => [org.slug, org.logo] as const),
+);
+
+function resolveCorporateLogo(org: Organization) {
+  // Older CMS entries still point to the original "coparate" directory.
+  const logo = org.category === 'corporate' && corporateLogos.get(org.slug);
+  if (logo && (!org.logo || /^\/?(?:community\/)?coparate\//.test(org.logo))) {
+    return { ...org, logo };
+  }
+  return org;
+}
+
 export const App: React.FC = () => {
   const [organizations, setOrganizations] = React.useState<Organization[]>(fallbackOrganizations);
   const { scrollToSection } = useActiveSection();
@@ -28,7 +43,7 @@ export const App: React.FC = () => {
     cachedFetchJson('/api/settings/content/community', { ttlMs: 120000 })
       .then((res) => {
         if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
-          setOrganizations(res.data);
+          setOrganizations(res.data.map(resolveCorporateLogo));
         }
       })
       .catch(() => {});
