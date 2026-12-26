@@ -51,9 +51,9 @@ export const OrganizationCard: React.FC<OrganizationCardProps> = ({
   const cardContent = (
     <>
       <div>
-        {/* Logo Container: Standard dimensions, object-fit contain, never cropped */}
+        {/* Logo container */}
         <div
-          className={`w-full h-24 rounded-lg ${organization.slug === 'slasscom' ? 'bg-trace-ink' : 'bg-trace-surface group-hover:bg-trace-iris-tint'
+          className={`community-logo w-full h-24 rounded-lg ${organization.slug === 'slasscom' ? 'bg-trace-ink' : 'bg-trace-surface group-hover:bg-trace-iris-tint'
             } border border-trace-line flex items-center justify-center p-2.5 mb-3 transition`}
           title={hasWebsite ? `Visit official website for ${organization.name}` : organization.name}
         >

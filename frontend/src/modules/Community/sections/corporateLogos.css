@@ -1,0 +1,66 @@
+#corporate .community-logo {
+  container-type: size;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: var(--trace-slate-100);
+}
+
+#corporate img[src^="/community/corporate/"] {
+  mix-blend-mode: darken;
+  flex: none;
+  /* Size the visible artwork, excluding the margins in each square PNG.
+     Taller marks have a narrower limit to balance them with the wordmarks. */
+  width: calc(min(86cqw, var(--logo-limit, 155cqh)) / var(--artwork-width, 0.8));
+  max-width: none;
+  height: auto;
+}
+
+#corporate img[src="/community/corporate/codegen.png"] {
+  --artwork-width: 0.774;
+  translate: 0 2.7%;
+}
+
+#corporate img[src="/community/corporate/calcey.png"] { --artwork-width: 0.635; }
+#corporate img[src="/community/corporate/lseg.png"] { --artwork-width: 0.605; }
+
+#corporate img[src="/community/corporate/99x.png"] {
+  --artwork-width: 0.652;
+  --logo-limit: 135cqh;
+}
+
+#corporate img[src="/community/corporate/jendo.png"] {
+  --artwork-width: 0.754;
+  translate: -1.4% 2.4%;
+}
+
+#corporate img[src="/community/corporate/neo-ventures.png"] { --logo-limit: 140cqh; }
+
+#corporate img[src="/community/corporate/pms.png"] {
+  --artwork-width: 0.5;
+  translate: 2.5% 2.5%;
+}
+
+#corporate img[src="/community/corporate/hnb.png"] {
+  --artwork-width: 0.509;
+  --logo-limit: 116cqh;
+}
+
+#corporate img[src="/community/corporate/effective-solutions.png"] {
+  --artwork-width: 0.772;
+  --logo-limit: 84cqh;
+  translate: 0 1.2%;
+}
+
+#corporate img[src="/community/corporate/slt-mobitel.png"] { --artwork-width: 0.764; }
+
+#corporate img[src="/community/corporate/goodlifex.png"] {
+  --artwork-width: 0.721;
+  --logo-limit: 112cqh;
+}
+
+/* The supplied Engenuity wordmark is white on black and above center. */
+#corporate img[src="/community/corporate/engenuity-ai.png"] {
+  --artwork-width: 0.727;
+  translate: 0.4% 17.1%;
+  filter: invert(1) hue-rotate(180deg);
+}

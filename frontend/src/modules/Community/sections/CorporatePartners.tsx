@@ -2,6 +2,7 @@ import React from 'react';
 import { Building2 } from 'lucide-react';
 import { Organization } from '../types/organization';
 import { OrganizationGrid } from '../components/OrganizationGrid';
+import './corporateLogos.css';
 
 interface CorporatePartnersProps {
   organizations: Organization[];
