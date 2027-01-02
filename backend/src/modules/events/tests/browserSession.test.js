@@ -6,7 +6,6 @@ const bcrypt = require('bcryptjs');
 
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = require('node:crypto').randomBytes(64).toString('hex');
-const { Secret, TOTP } = require('otpauth');
 process.env.CORS_ORIGINS = '';
 process.env.MONGO_URI = '';
 process.env.MONGODB_URI = '';
@@ -66,10 +65,7 @@ test('Events and Academy login, refresh and logout keep independent cookie sessi
   mockStore.users.push(academy);
   t.after(() => mockStore.users.splice(mockStore.users.indexOf(academy), 1));
 
-  const secret = new Secret({ size: 20 });
-  process.env.ADMIN_TOTP_KEYS = JSON.stringify({ ['events:' + user._id]: secret.base32 });
-  const mfaCode = new TOTP({ secret }).generate();
-  const events = await sessionCookies(await request('auth/login', post('', { email, password, mfaCode })));
+  const events = await sessionCookies(await request('auth/login', post('', { email, password })));
   const learning = await sessionCookies(await request('academy/auth/login', post(events, { email, password })));
   const cookie = events + '; ' + learning;
   const get = path => request(path, { headers: { cookie } });
@@ -220,53 +216,20 @@ for (const scope of ['events', 'academy']) {
     assert.equal((await get('me', winner)).status, 401);
   });
 
-  test(scope + ' accepts local admin passwords without configured keys and rechecks enrollment', async t => {
-    const request = await start(t);
-    const { email, password, id } = syntheticAccount(t, scope, 'admin');
-    const previous = process.env.ADMIN_TOTP_KEYS;
-    t.after(() => {
-      if (previous === undefined) delete process.env.ADMIN_TOTP_KEYS;
-      else process.env.ADMIN_TOTP_KEYS = previous;
+  for (const role of scope === 'events' ? ['admin', 'branch_admin', 'super_admin'] : ['admin']) {
+    test(scope + ' ' + role + ' requires a valid password and issues a revocable session', async t => {
+      const request = await start(t);
+      const { email, password } = syntheticAccount(t, scope, role);
+      const login = value => request(prefix + 'login', post('', { email, password: value }));
+      const denied = await login(randomUUID());
+      assert.equal(denied.status, 401);
+      assert.equal(denied.headers.get('set-cookie'), null);
+      const cookie = await sessionCookies(await login(password));
+      const me = () => request(prefix + 'me', { headers: { cookie } });
+      assert.equal((await me()).status, 200);
+      assert.equal((await request(prefix + 'logout', post(cookie))).status, 200);
+      assert.equal((await me()).status, 401);
+      assert.equal((await request(prefix + 'refresh', post(cookie))).status, 401);
     });
-    process.env.ADMIN_TOTP_KEYS = '{}';
-    const login = value => request(prefix + 'login', post('', { email, password: value }));
-    const denied = await login(randomUUID());
-    assert.equal(denied.status, 401);
-    assert.equal(denied.headers.get('set-cookie'), null);
-    const cookie = await sessionCookies(await login(password));
-    const me = () => request(prefix + 'me', { headers: { cookie } });
-    assert.equal((await me()).status, 200);
-    process.env.ADMIN_TOTP_KEYS = JSON.stringify({ [scope + ':' + id]: new Secret({ size: 20 }).base32 });
-    assert.equal((await me()).status, 401);
-    assert.equal((await request(prefix + 'refresh', post(cookie))).status, 401);
-  });
-
-  test(scope + ' enforces privileged MFA, throttles guessing and invalidates sessions on key replacement', async t => {
-    const request = await start(t);
-    const { email, password, id } = syntheticAccount(t, scope, scope === 'events' ? 'branch_admin' : 'admin');
-    const login = code => request(prefix + 'login', post('', { email, password, mfaCode: code }));
-    const setKey = secret => {
-      process.env.ADMIN_TOTP_KEYS = JSON.stringify({ [scope + ':' + id]: secret.base32 });
-    };
-    const secret = new Secret({ size: 20 });
-    process.env.ADMIN_TOTP_KEYS = JSON.stringify({ 'events:another': new Secret({ size: 20 }).base32 });
-    assert.equal((await login()).status, 403);
-    setKey(secret);
-    const challenge = await login();
-    assert.equal(challenge.status, 401);
-    assert.equal(challenge.headers.get('set-cookie'), null);
-    assert.equal((await challenge.json()).mfaRequired, true);
-    const code = new TOTP({ secret }).generate();
-    const cookie = await sessionCookies(await login(code));
-    const replay = await login(code);
-    assert.equal(replay.status, 401);
-    assert.equal(replay.headers.get('set-cookie'), null);
-    const me = () => request(prefix + 'me', { headers: { cookie } });
-    assert.equal((await me()).status, 200);
-    for (let i = 0; i < 3; i++) assert.equal((await login(code)).status, 401);
-    assert.equal((await login(code)).status, 429);
-    setKey(new Secret({ size: 20 }));
-    assert.equal((await me()).status, 401);
-    assert.equal((await request(prefix + 'refresh', post(cookie))).status, 401);
-  });
+  }
 }

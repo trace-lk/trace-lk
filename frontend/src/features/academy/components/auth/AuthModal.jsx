@@ -1,4 +1,3 @@
-import AuthenticatorField from '../../../../components/AuthenticatorField';
 import traceLogo from '../../../../assets/brand/assets/logos/svg/trace-logo-gradient.svg';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -31,7 +30,6 @@ export default function AuthModal() {
   const navigate = useNavigate();
 
   // Login form state
-  const [mfaRequired, setMfaRequired] = useState(false);
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -111,7 +109,7 @@ export default function AuthModal() {
     setError('');
 
     try {
-      const res = await login(loginEmail, loginPassword, e.currentTarget.elements.namedItem('mfaCode')?.value || undefined);
+      const res = await login(loginEmail, loginPassword);
       if (res.success) {
         toast.success(`Welcome back, ${res.user?.name || 'User'}!`);
         closeAuthModal();
@@ -120,7 +118,6 @@ export default function AuthModal() {
         }
       }
     } catch (err) {
-      if (err.response?.data?.mfaRequired) setMfaRequired(true);
       const msg = err.response?.data?.message || 'Invalid email or password';
       setError(msg);
       toast.error(msg);
@@ -274,7 +271,6 @@ export default function AuthModal() {
   const handleFinishReset = () => {
     setLoginEmail(forgotEmail);
     setLoginPassword('');
-    setMfaRequired(false);
     setForgotCode('');
     setForgotNewPassword('');
     setForgotConfirmPassword('');
@@ -356,7 +352,7 @@ export default function AuthModal() {
                     required
                     placeholder="name@domain.lk"
                     value={loginEmail}
-                    onChange={(e) => { setMfaRequired(false); setLoginEmail(e.target.value); }}
+                    onChange={(e) => setLoginEmail(e.target.value)}
                     className="w-full h-11 pl-10 pr-3.5 rounded-lg border border-trace-border focus:border-trace-royal focus:ring-1 focus:ring-trace-royal text-sm outline-none bg-white"
                   />
                 </div>
@@ -400,7 +396,6 @@ export default function AuthModal() {
                 </div>
               </div>
 
-              {mfaRequired && <AuthenticatorField />}
               <button
                 type="submit"
                 disabled={loading}

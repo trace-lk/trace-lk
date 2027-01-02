@@ -24,7 +24,6 @@
     "multer": "^2.2.0",
     "multer-storage-cloudinary": "^2.2.1",
     "nodemailer": "^10.2.1",
-    "otpauth": "9.6.0",
     "pino": "^10.4.0",
     "zod": "^4.6.7"
   },

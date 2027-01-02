@@ -97,7 +97,7 @@ module.exports = {
   venueUpdate: patch(venueFields),
   programCreate: z.object(programFields).partial().required({ title: true, description: true }),
   programUpdate: patch(programFields),
-  login: z.object({ email: emailField, password, mfaCode: code.optional() }),
+  login: z.object({ email: emailField, password }),
   signup: z.object({
     name: line(150), email: emailField, password, confirmPassword: password.optional(),
     contactNumber: text(40).optional(),

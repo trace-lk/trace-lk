@@ -1,5 +1,4 @@
 import DeviceSessions from '../../components/DeviceSessions';
-import AuthenticatorField from '../../components/AuthenticatorField';
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import {
@@ -54,7 +53,6 @@ function showAdminToast(message, type = 'info') {
 function AdminSignIn({ scope, onSignIn, showBackToWorkspaces = false }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [challenge, setChallenge] = useState(null);
   const [error, setError] = useState('');
   const active = useRef(false);
 
@@ -74,16 +72,11 @@ function AdminSignIn({ scope, onSignIn, showBackToWorkspaces = false }) {
       const verified = await signInToAdmin({
         email: fields.get('email').trim(),
         password: fields.get('password'),
-        ...(challenge && { mfaCode: fields.get('mfaCode') }),
-      }, challenge || scope);
+      }, scope);
 
       if (active.current) {
         if (verified.events || verified.academy) onSignIn(verified);
-        else if (verified.challenge) {
-          setChallenge(verified.challenge);
-          if (challenge) setError('Enter a fresh authenticator code and try again.');
-        } else {
-          setChallenge(null);
+        else {
           setError('Sign-in failed. Check your credentials and administrator access for this section.');
         }
       }
@@ -102,58 +95,45 @@ function AdminSignIn({ scope, onSignIn, showBackToWorkspaces = false }) {
         </div>
 
         <form className="trace-admin-sign-in" onSubmit={submit}>
-          {challenge && (
-            <h2>Verify your {challenge === 'events' ? 'Events' : 'Academy'} sign-in</h2>
-          )}
-
-          <div className="trace-admin-field" hidden={!!challenge}>
+          <div className="trace-admin-field">
             <label htmlFor="hub-admin-email">Email address</label>
             <div className="trace-admin-input-wrap">
               <Mail size={17} className="trace-admin-input-icon" aria-hidden="true" />
               <input
-                hidden={!!challenge}
                 id="hub-admin-email"
                 name="email"
                 type="email"
                 placeholder="admin@trace.lk"
                 autoComplete="username"
                 required
-                readOnly={isSubmitting || !!challenge}
+                readOnly={isSubmitting}
               />
             </div>
           </div>
 
-          <div className="trace-admin-field" hidden={!!challenge}>
+          <div className="trace-admin-field">
             <label htmlFor="hub-admin-password">Password</label>
             <div className="trace-admin-input-wrap">
               <Lock size={17} className="trace-admin-input-icon" aria-hidden="true" />
               <input
-                hidden={!!challenge}
                 id="hub-admin-password"
                 name="password"
                 type={showPassword ? 'text' : 'password'}
                 placeholder="Enter your password"
                 autoComplete="current-password"
                 required
-                readOnly={isSubmitting || !!challenge}
+                readOnly={isSubmitting}
               />
               <button
                 type="button"
                 className="trace-admin-password-toggle"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                tabIndex={challenge ? -1 : 0}
               >
                 {showPassword ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
               </button>
             </div>
           </div>
-
-          {challenge && (
-            <div className="trace-admin-mfa-wrap">
-              <AuthenticatorField />
-            </div>
-          )}
 
           {error && (
             <div className="trace-admin-sign-in__error" role="alert">
@@ -166,27 +146,15 @@ function AdminSignIn({ scope, onSignIn, showBackToWorkspaces = false }) {
             {isSubmitting ? (
               <>
                 <Loader2 size={17} className="trace-admin-spin" aria-hidden="true" />
-                <span>{challenge ? 'Verifying…' : 'Signing in…'}</span>
+                <span>Signing in?</span>
               </>
             ) : (
               <>
-                <span>{challenge ? 'Verify & continue' : 'Sign in to workspace'}</span>
+                <span>Sign in to workspace</span>
                 <ArrowRight size={17} aria-hidden="true" />
               </>
             )}
           </button>
-
-          {challenge && (
-            <button
-              type="button"
-              className="trace-admin-secondary-btn"
-              disabled={isSubmitting}
-              onClick={() => { setChallenge(null); setError(''); }}
-            >
-              <ArrowLeft size={16} aria-hidden="true" />
-              <span>Back to sign-in</span>
-            </button>
-          )}
 
           <div className="trace-admin-sign-in__footer">
             {showBackToWorkspaces ? (

@@ -55,21 +55,6 @@ function proxyTrust(env = process.env) {
   return addresses;
 }
 
-function mfaKeys(env = process.env) {
-  let keys;
-  try { keys = JSON.parse(env.ADMIN_TOTP_KEYS ?? "{}"); }
-  catch { invalid("ADMIN_TOTP_KEYS"); }
-  if (!keys || typeof keys !== "object" || Array.isArray(keys)) invalid("ADMIN_TOTP_KEYS");
-  const seen = new Set();
-  for (const [id, value] of Object.entries(keys)) {
-    if (!/^(events|academy):[a-zA-Z0-9_-]{1,100}$/.test(id) ||
-        typeof value !== "string" || !/^[A-Z2-7]{32}$/.test(value) ||
-        new Set(value).size < 10 || seen.has(value)) invalid("ADMIN_TOTP_KEYS");
-    seen.add(value);
-  }
-  return keys;
-}
-
 function databaseOptions(env = process.env) {
   return isProduction(env) ? { tls: true, tlsAllowInvalidCertificates: false, tlsAllowInvalidHostnames: false } : {};
 }
@@ -79,9 +64,7 @@ function validateEnvironment(env = process.env) {
   jwtSecret(env);
   lifetimes(env);
   const trustProxy = proxyTrust(env);
-  const keys = mfaKeys(env);
   if (isProduction(env)) {
-    if (!Object.keys(keys).length) invalid("ADMIN_TOTP_KEYS");
     validateDatabase(env);
     validateOrigins(env);
   }
@@ -109,4 +92,4 @@ function validateOrigins(env) {
   }
 }
 
-module.exports = { validateDatabase, validateOrigins, isProduction, validateEnvironment, proxyTrust, databaseOptions, jwtSecret, lifetimes, mfaKeys };
+module.exports = { validateDatabase, validateOrigins, isProduction, validateEnvironment, proxyTrust, databaseOptions, jwtSecret, lifetimes };

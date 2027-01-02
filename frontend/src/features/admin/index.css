@@ -370,13 +370,6 @@
   color: var(--trace-ink);
 }
 
-.trace-admin-mfa-wrap input {
-  padding-inline: 14px;
-  text-align: center;
-  letter-spacing: 0.22em;
-  font-weight: 700;
-}
-
 .trace-admin-sign-in__error {
   display: flex;
   align-items: flex-start;
@@ -431,30 +424,6 @@
 .trace-admin-submit-btn:disabled {
   opacity: 0.72;
   cursor: wait;
-}
-
-.trace-admin-secondary-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 16px;
-  border: 1px solid var(--trace-slate-200);
-  border-radius: 12px;
-  background: var(--trace-white);
-  color: var(--trace-slate-700);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
-}
-
-.trace-admin-secondary-btn:hover:not(:disabled) {
-  border-color: var(--trace-iris-300);
-  background: var(--trace-iris-50);
-  color: var(--trace-iris-700);
 }
 
 .trace-admin-sign-in__footer {

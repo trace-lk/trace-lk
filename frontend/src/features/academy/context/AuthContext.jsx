@@ -21,8 +21,8 @@ export const AuthProvider = ({ children }) => {
     return () => { active = false; };
   }, []);
 
-  const login = async (email, password, mfaCode) => {
-    const res = await authService.login({ email, password, mfaCode });
+  const login = async (email, password) => {
+    const res = await authService.login({ email, password });
     if (res.success && res.user) {
       setUser(res.user);
       localStorage.setItem('trace_user', JSON.stringify({ role: res.user.role }));

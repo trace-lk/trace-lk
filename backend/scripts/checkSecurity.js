@@ -11,7 +11,6 @@ const checks = [
   ["JWT key", () => config.jwtSecret(env)],
   ["token and cookie lifetimes", () => config.lifetimes(env)],
   ["explicit proxy policy", () => { config.proxyTrust(env); return true; }],
-  ["administrator MFA key map", () => Object.keys(config.mfaKeys(env)).length > 0],
   ["browser origins", () => { config.validateOrigins(env); return true; }],
   ["MongoDB URI and TLS settings", () => {
     config.validateDatabase(env);
@@ -25,19 +24,6 @@ async function verifyDatabase(uri) {
     await client.connect();
     const db = client.db();
     await db.command({ ping: 1 });
-    const keys = config.mfaKeys(env);
-    let missing = 0;
-    let checked = 0;
-    for (const [scope, collection] of [["events", "users"], ["academy", "academy_users"]]) {
-      const admins = db.collection(collection).find({ role: { $in: ["admin", "super_admin", "branch_admin"] } },
-        { projection: { _id: 1 }, maxTimeMS: 5000 });
-      for await (const account of admins) {
-        checked++;
-        if (!keys[scope + ":" + account._id]) missing++;
-      }
-    }
-    console.log("Administrator accounts checked", checked, "without a configured key", missing);
-    if (!checked || missing) throw new Error();
   } finally {
     await client.close();
   }
@@ -51,14 +37,14 @@ async function main() {
     if (!ok) process.exitCode = 1;
   }
   if (!process.argv.includes("--database") || process.exitCode) {
-    console.log("NOT TESTED  Database connection and administrator enrollment coverage");
+    console.log("NOT TESTED  Database connection");
     return;
   }
   for (const uri of uris) await verifyDatabase(uri);
-  console.log("PASS  TLS database connectivity and administrator key coverage");
+  console.log("PASS  TLS database connectivity");
 }
 
 main().catch(() => {
-  console.error("FAIL  Database connectivity or administrator enrollment coverage");
+  console.error("FAIL  Database connectivity");
   process.exitCode = 1;
 });

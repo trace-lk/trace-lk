@@ -1,6 +1,5 @@
 const { createHash, randomUUID } = require("node:crypto");
-const { TOTP } = require("otpauth");
-const { isProduction, mfaKeys, lifetimes } = require("../config");
+const { lifetimes } = require("../config");
 const store = require("./sessionStore");
 const {
   verifyJwt, signAccessToken, signRefreshToken, setAuthCookies, clearAuthCookies,
@@ -11,31 +10,8 @@ const hash = value => createHash("sha256").update(value).digest("hex");
 const userId = user => String(user._id || user.id);
 
 function identity(user, scope) {
-  const id = userId(user);
-  const privileged = isAdminRole(user.role);
-  const keys = privileged ? mfaKeys() : {};
-  const key = keys[scope + ":" + id];
-  // Password-only development login is available until MFA is configured.
-  if (privileged && !key && (isProduction() || Object.keys(keys).length > 0)) return null;
-  return { scope, userId: id, version: user.tokenVersion || 0, factor: key ? hash(key) : null };
-}
-
-async function verifyFactor(req, res, fields) {
-  const keyId = fields.scope + ":" + fields.userId;
-  const now = Date.now();
-  const code = req.body?.mfaCode;
-  if (code && !await store.claim("limit:" + keyId + ":" + Math.floor(now / 300000), 5, new Date(now + 300000))) {
-    req.log?.warn({ event: "mfa_throttled" }, "Administrator verification throttled");
-    res.status(429).json({ success: false, message: "Too many attempts. Please wait five minutes." });
-    return false;
-  }
-  const totp = new TOTP({ secret: mfaKeys()[keyId], digits: 6, period: 30, algorithm: "SHA1" });
-  const delta = code ? totp.validate({ token: code, timestamp: now, window: 1 }) : null;
-  if (delta !== null && await store.claim("used:" + keyId + ":" + (Math.floor(now / 30000) + delta),
-      1, new Date(now + 120000))) return true;
-  req.log?.warn({ event: code ? "mfa_rejected" : "mfa_required" }, "Administrator verification required");
-  res.status(401).json({ success: false, mfaRequired: true, message: "Enter a fresh six-digit authenticator code." });
-  return false;
+  return { scope, userId: userId(user), version: user.tokenVersion || 0,
+    ...(isAdminRole(user.role) && { adminRole: user.role }) };
 }
 
 function tokenPair(fields, sid) {
@@ -56,18 +32,6 @@ function rotation(tokens) {
 
 async function start(req, res, user, scope) {
   const fields = identity(user, scope);
-  if (!fields) {
-    req.log?.warn({ event: "mfa_not_provisioned", scope }, "Administrator enrollment required");
-    res.status(403).json({ success: false, message: "Ask your administrator to provision an authenticator." });
-    return false;
-  }
-  if (fields.factor) {
-    // A password change can carry forward an already verified factor only for
-    // the same authenticated account. Login and registration cannot set it.
-    const verified = req.authSession?.factor === fields.factor &&
-      req.authSession.scope === scope && req.authSession.userId === fields.userId;
-    if (!verified && !await verifyFactor(req, res, fields)) return false;
-  }
   const sid = randomUUID();
   const tokens = tokenPair(fields, sid);
   // Display only a coarse label. Never use the client header for authorization.
@@ -77,13 +41,13 @@ async function start(req, res, user, scope) {
     /Chrome\//.test(agent) ? "Chrome" : /Safari\//.test(agent) ? "Safari" : "Browser";
   await store.create({ _id: sid, device, ...fields, createdAt: new Date(), ...rotation(tokens) });
   setAuthCookies(res, tokens, scope);
-  req.log?.info({ event: "session_started", scope, privileged: isAdminRole(user.role), mfa: Boolean(fields.factor) }, "Authentication succeeded");
+  req.log?.info({ event: "session_started", scope, privileged: isAdminRole(user.role) }, "Authentication succeeded");
   return true;
 }
 
 async function authenticate(req, user, decoded, scope) {
   const fields = identity(user, scope);
-  if (!fields || fields.version !== decoded.tokenVersion || fields.userId !== decoded.id ||
+  if (fields.version !== decoded.tokenVersion || fields.userId !== decoded.id ||
       decoded.tokenType !== "access" || decoded.aud !== scope) return false;
   const filter = { ...fields, _id: decoded.sid };
   if (!await store.active(filter)) return false;
@@ -94,7 +58,7 @@ async function authenticate(req, user, decoded, scope) {
 async function refresh(req, res, user, decoded, scope) {
   const fields = identity(user, scope);
   const incoming = getRefreshTokenFromRequest(req, scope);
-  if (fields && fields.userId === decoded.id && fields.version === decoded.tokenVersion &&
+  if (fields.userId === decoded.id && fields.version === decoded.tokenVersion &&
       decoded.tokenType === "refresh" && decoded.aud === scope) {
     const filter = { _id: decoded.sid, ...fields };
     const tokens = tokenPair(fields, decoded.sid);

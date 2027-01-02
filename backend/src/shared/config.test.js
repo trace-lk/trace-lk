@@ -1,7 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { randomBytes } = require("node:crypto");
-const { Secret } = require("otpauth");
 const express = require("express");
 const { validateEnvironment, databaseOptions, isProduction } = require("./config");
 const { signAccessToken, signRefreshToken, verifyJwt, setAuthCookies } = require("./auth/sessionCookies");
@@ -12,7 +11,6 @@ function production() {
     MONGO_URI: "mongodb+srv://cluster.example.invalid/trace",
     TRUST_PROXY: "10.2.0.0/16",
     JWT_SECRET: randomBytes(64).toString("hex"),
-    ADMIN_TOTP_KEYS: JSON.stringify({ "events:123": new Secret({ size: 20 }).base32 }),
   };
 }
 
@@ -32,6 +30,13 @@ test("hosts enforce production settings even when the runtime mode was omitted",
   assert.equal(validateEnvironment({ ...settings, TRUST_PROXY: "2" }).trustProxy, 2);
 });
 
+test("Render startup ignores retired authenticator settings", () => {
+  const env = { ...production(), RENDER: "true" };
+  for (const ADMIN_TOTP_KEYS of [undefined, "{}", "{", "false"]) {
+    assert.doesNotThrow(() => validateEnvironment({ ...env, ADMIN_TOTP_KEYS }));
+  }
+});
+
 test("unsafe settings reject startup and never echo supplied secrets", () => {
   const env = production();
   for (const overrides of [
@@ -40,7 +45,7 @@ test("unsafe settings reject startup and never echo supplied secrets", () => {
     { MONGO_DIRECT_URI: "mongodb://localhost/?tlsAllowInvalidHostnames=true" },
     { CORS_ORIGINS: "https://*.example.invalid" },
     { TRUST_PROXY: "" }, { TRUST_PROXY: "true" }, { TRUST_PROXY: "0.0.0.0/0" },
-    { TRUST_PROXY: "192.168.0.0/39" }, { ADMIN_TOTP_KEYS: "{}" }, { ADMIN_TOTP_KEYS: "{" },
+    { TRUST_PROXY: "192.168.0.0/39" },
     { JWT_ACCESS_EXPIRES_IN: "3600" }, { JWT_ACCESS_EXPIRES_IN: "24h" },
     { JWT_REFRESH_EXPIRES_IN: "10m" }, { JWT_REFRESH_EXPIRES_IN: "60d" },
   ]) {

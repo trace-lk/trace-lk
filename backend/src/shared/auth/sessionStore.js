@@ -68,24 +68,4 @@ async function list(filter) {
   return [...demo.values()].filter(record => matches(record, filter)).reverse().slice(0, 100);
 }
 
-// Shared by all instances. MongoDB's unique _id serializes attempts and code use.
-async function claim(key, max, expiresAt) {
-  const db = collection();
-  if (db) {
-    try {
-      await db.updateOne({ _id: key, attempts: { $lt: max } },
-        { $inc: { attempts: 1 }, $setOnInsert: { expiresAt } }, { upsert: true });
-      return true;
-    } catch (error) {
-      if (error.code === 11000) return false;
-      throw error;
-    }
-  }
-  const record = demo.get(key) || { attempts: 0, expiresAt };
-  if (record.attempts >= max) return false;
-  record.attempts++;
-  demo.set(key, record);
-  return true;
-}
-
-module.exports = { ensureIndexes, create, active, rotate, revoke, list, claim };
+module.exports = { ensureIndexes, create, active, rotate, revoke, list };

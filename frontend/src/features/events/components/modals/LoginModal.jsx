@@ -1,4 +1,3 @@
-import AuthenticatorField from '../../../../components/AuthenticatorField';
 import React, { useState } from 'react';
 import traceLogo from '../../../../assets/brand/assets/logos/svg/trace-logo-gradient.svg';
 
@@ -11,7 +10,6 @@ export default function LoginModal({
   initialEmail = '',
   showToast,
 }) {
-  const [mfaRequired, setMfaRequired] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -21,7 +19,6 @@ export default function LoginModal({
   // Initialize or reset inputs whenever the modal opens
   React.useEffect(() => {
     if (isOpen) {
-      setMfaRequired(false);
       const isRemembered = localStorage.getItem('eventhub_remember_me') === 'true';
       const savedEmail = localStorage.getItem('eventhub_remember_email') || '';
 
@@ -68,12 +65,10 @@ export default function LoginModal({
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim().toLowerCase(), password,
-          mfaCode: e.currentTarget.elements.namedItem('mfaCode')?.value || undefined }),
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
       });
 
       const result = await response.json();
-      if (result.mfaRequired) setMfaRequired(true);
 
       if (result.success && result.data) {
         if (result.data.user) {
@@ -209,7 +204,7 @@ export default function LoginModal({
                 required
                 placeholder="john.doe@example.com"
                 value={email}
-                onChange={(e) => { setMfaRequired(false); setEmail(e.target.value); }}
+                onChange={(e) => setEmail(e.target.value)}
                 style={{
                   width: '100%',
                   padding: '0.7rem 0.85rem 0.7rem 2.5rem',
@@ -339,7 +334,6 @@ export default function LoginModal({
           </div>
 
           {/* Full-Width Gradient Action Button */}
-          {mfaRequired && <AuthenticatorField />}
           <button
             type="submit"
             disabled={submitting}
