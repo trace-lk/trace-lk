@@ -62,7 +62,7 @@ router.post('/', protect, adminOnly, handleImageUpload, async (req, res) => {
 
   // Program covers may be saved from local admin to a database shared by the public site.
   const isProgramCover = req.query.purpose === 'program-cover';
-  if (isProgramCover || process.env.VERCEL || process.env.RENDER) {
+  if (isProgramCover || process.env.RENDER) {
     try {
       const fileBuffer = fs.readFileSync(req.file.path);
       if (fileBuffer.length <= inlineImageLimit) {

@@ -49,10 +49,7 @@ export function formatImageUrl(url, width = 900) {
   return normalizedPath;
 }
 
-/**
- * Image error handler that safely retries from Vercel backend or falls back
- * (NEVER calls localhost:5001 in production, which triggers browser security warnings)
- */
+// Clear the error handler before loading the fallback to prevent a retry loop.
 export function handleImageError(e, fallbackUrl = '') {
   if (!e || !e.target) return;
   e.target.onerror = null;

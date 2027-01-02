@@ -1,11 +1,7 @@
 const apiCache = new Map();
 const inFlight = new Map();
 
-/**
- * Resolves relative `/api/...` paths against an optional custom API domain
- * (`VITE_API_BASE_URL`, e.g. `https://api.traceprojects.org.lk`) so production
- * deployments are not coupled strictly to a hardcoded `vercel.json` proxy target.
- */
+// Keep API requests same-origin unless a custom API base is configured.
 export function resolveApiUrl(url) {
   if (!url || typeof url !== 'string') return url;
   const customBase = (import.meta.env?.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');

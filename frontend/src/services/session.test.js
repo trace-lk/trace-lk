@@ -44,10 +44,12 @@ test('do not retry denied permissions, login, logout or failed refresh', async t
 });
 
 test('deployment policy disallows inline JavaScript and broad hosting origins', async () => {
-  const { readFileSync } = await import('node:fs');
-  const config = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'));
-  const policy = config.headers.flatMap(rule => rule.headers)
-    .find(header => header.key === 'Content-Security-Policy').value;
+  const { default: worker } = await import('../../worker.js');
+  const response = await worker.fetch(new Request('https://example.org/'), {
+    ASSETS: { fetch: async () => new Response('') },
+  });
+  assert.equal(response.status, 200);
+  const policy = response.headers.get('Content-Security-Policy');
   assert.match(policy, /script-src 'self';/);
   assert.match(policy, /script-src-attr 'none';/);
   assert.doesNotMatch(policy, /connect-src [^;]*\*/);

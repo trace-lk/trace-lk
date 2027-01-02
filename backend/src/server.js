@@ -44,7 +44,7 @@ function startServer(expressApp) {
   return server;
 }
 
-if (require.main === module && !process.env.VERCEL) {
+if (require.main === module) {
   startServer();
 }
 

@@ -14,10 +14,9 @@ function production() {
   };
 }
 
-test("hosts enforce production settings even when the runtime mode was omitted", () => {
+test("Render enforces production settings even when the runtime mode was omitted", () => {
   const settings = production();
-  for (const provider of ["VERCEL", "RENDER"]) {
-    const hosted = { ...settings, NODE_ENV: undefined, [provider]: "1" };
+  for (const hosted of [settings, { ...settings, NODE_ENV: undefined, RENDER: "1" }]) {
     assert.equal(isProduction(hosted), true);
     assert.equal(databaseOptions(hosted).tls, true);
     assert.throws(() => validateEnvironment({ ...hosted, JWT_SECRET: "weak" }), /JWT_SECRET/);

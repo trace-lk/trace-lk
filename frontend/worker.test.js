@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import worker from './worker.js';
-import vercel from './vercel.json' with { type: 'json' };
 import { publicPages, SITE_ORIGIN } from './src/seo/metadata.js';
 
 const site = 'https://www.tracesrilanka.lk';
@@ -11,7 +10,8 @@ const render = 'https://eventhub-kyn9.onrender.com';
 const assets = {
   async fetch(request) {
     const path = new URL(request.url).pathname;
-    const exists = ['/index.html', '/assets/app.js', '/uploads/venues/photo.png'].includes(path)
+    const exists = ['/index.html', '/assets/app.js', '/uploads/venues/photo.png',
+      '/home-hero.jpg', '/trace-logo.png', '/trace-spaces-map.jpg'].includes(path)
       || path.startsWith('/seo/');
     return new Response(exists ? path : null, { status: exists ? 200 : 404 });
   },
@@ -28,9 +28,6 @@ test('workers.dev deployment leaves custom domains and public metadata alone', (
   assert.equal(config.preview_urls, false);
   assert.ok(read('./public/robots.txt').includes('Sitemap: ' + site + '/sitemap.xml'));
   assert.ok(read('./index.html').includes('rel="canonical" href="' + site + '/"'));
-  for (const path of ['/api/', '/uploads/']) {
-    assert.ok(vercel.rewrites.some(rule => rule.destination === render + path + '$1'));
-  }
 });
 
 test('workers.dev forwards health checks to Render and keeps test pages out of search', async t => {
@@ -44,11 +41,15 @@ test('workers.dev forwards health checks to Render and keeps test pages out of s
 });
 
 test('public metadata routes, SPA navigation and static files retain security headers', async () => {
-  const globalHeaders = vercel.headers.find(rule => rule.source === '/(.*)').headers;
   for (const path of publicPages.keys()) {
     const response = await visit(path + '?ref=nav');
     assert.equal(await response.text(), path === '/' ? '/index.html' : '/seo' + path + '.html');
-    for (const { key, value } of globalHeaders) assert.equal(response.headers.get(key), value);
+    assert.equal(response.headers.get('strict-transport-security'), 'max-age=63072000; includeSubDomains; preload');
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(response.headers.get('x-frame-options'), 'SAMEORIGIN');
+    assert.equal(response.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+    assert.equal(response.headers.get('permissions-policy'), 'camera=(), microphone=(), geolocation=()');
+    assert.match(response.headers.get('content-security-policy'), /object-src 'none'; base-uri 'self'; frame-ancestors 'self'/);
   }
   assert.equal(await (await visit('/events/calendar/')).text(), '/seo/events/calendar.html');
   assert.equal(await (await visit('/projects/unicorn')).text(), '/index.html');
@@ -58,6 +59,10 @@ test('public metadata routes, SPA navigation and static files retain security he
     assert.match(response.headers.get('cache-control'), /no-store/);
   }
   assert.match((await visit('/assets/app.js')).headers.get('cache-control'), /immutable/);
+  assert.match((await visit('/index.html')).headers.get('cache-control'), /no-store/);
+  for (const path of ['/home-hero.jpg', '/trace-logo.png', '/trace-spaces-map.jpg']) {
+    assert.equal((await visit(path)).headers.get('cache-control'), 'public, max-age=2592000, stale-while-revalidate=86400');
+  }
   assert.equal((await visit('/assets/missing.js')).status, 404);
   assert.equal((await visit('/about', { method: 'POST' })).status, 405);
 });

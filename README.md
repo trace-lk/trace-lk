@@ -25,7 +25,7 @@ A unified full-stack platform powering the **TRACE Sri Lanka** digital ecosystem
 
 - **Frontend:** React 19, Vite 8 (Rolldown/Oxc), Tailwind CSS 3, React Router 7, Axios, Lucide React, React Hot Toast, React Markdown, DOMPurify, Oxlint (`--deny-warnings`)
 - **Backend:** Node.js (v22 recommended), Express 5, Mongoose 9 (MongoDB Atlas), Zod, JWT (`15m` access + `14d` `httpOnly` refresh cookies), Bcryptjs, Multer, Cloudinary, Nodemailer (SMTP), Helmet, Express Rate Limit, Compression, Pino structured logging (`X-Request-Id` correlation)
-- **CI / Deployment:** GitHub Actions (`.github/workflows/ci.yml`, `uptime-ping.yml`), Vercel (Frontend with security headers & API proxy), Render (Backend)
+- **CI / Deployment:** GitHub Actions (`.github/workflows/ci.yml`, `uptime-ping.yml`), Cloudflare Workers (Frontend with security headers & API proxy), Render (Backend)
 
 ---
 
@@ -48,13 +48,14 @@ frontend/
   public/            Static files with permanent URLs
   static-media/      Versioned event and venue images
   scripts/           Build helpers
+  worker.js          Cloudflare asset routing, security headers and Render proxy
+  wrangler.jsonc     Worker deployment configuration
 backend/
   src/
     app.js           Express application
     server.js        HTTP startup and shutdown
     shared/          Auth, storage, validation, middleware and integrations
     modules/         academy, blog, events and research-directory (CommonJS)
-  api/index.js       Vercel handler
   storage/uploads/   Ignored local runtime media for events and academy
   scripts/           Maintenance scripts
 TRACE_Complete_Branding/  Original design resources
@@ -64,13 +65,13 @@ TRACE_Complete_Branding/  Original design resources
 
 Start with frontend/src/routes/ProjectsRoutes.jsx. ProjectsPage.jsx handles the project, accelerator and investment lists. ProjectDetailsPage.jsx resolves the slug. Both live in frontend/src/pages/projects. Reusable sections, CSS and project records live in frontend/src/features/projects. The API can override project content.
 
-Keep public routes aligned with frontend/src/seo/metadata.js, frontend/public/sitemap.xml and frontend/vercel.json. The former /Trace_ExpertCity_admin URL redirects to /trace-expert-city-admin through the SPA.
+Keep public routes aligned with frontend/src/seo/metadata.js, frontend/public/sitemap.xml and frontend/worker.js. The former /Trace_ExpertCity_admin URL redirects to /trace-expert-city-admin through the SPA.
 
 ### Media and deployment compatibility
 
-Use backend/src/shared/storage.js for local uploads. Existing files under backend/uploads and backend/public/uploads remain readable. New files go under backend/storage/uploads or ephemeral storage on Vercel. Use configured Cloudinary storage for persistence on ephemeral hosts. Vite maps versioned frontend/static-media images to existing /uploads URLs in development and builds. Keep runtime files outside the frontend.
+Use backend/src/shared/storage.js for local uploads. Existing files under backend/uploads and backend/public/uploads remain readable. New files go under backend/storage/uploads. Use configured Cloudinary storage for persistence on ephemeral hosts. Vite maps versioned frontend/static-media images to existing /uploads URLs in development and builds. Keep runtime files outside the frontend.
 
-The root npm lockfile drives workspace installs and CI. The two app lockfiles support independent deployments. When dependencies change, update the workspace lock and the affected standalone lock with npm install --package-lock-only --workspaces=false from that app. The legacy backend/app.js and backend/server.js launchers remain for existing hosts. Use npm start for new deployments.
+The root npm lockfile drives workspace installs and CI. The two app lockfiles support independent deployments. When dependencies change, update the workspace lock and the affected standalone lock with npm install --package-lock-only --workspaces=false from that app. Start the backend with npm start.
 
 ---
 
@@ -103,7 +104,7 @@ cp frontend/.env.example frontend/.env
 Key environment variables in `backend/.env`:
 - Production requires MONGO_URI, JWT_SECRET and TRUST_PROXY. See the security configuration below.
 - **Sessions:** `JWT_ACCESS_EXPIRES_IN=15m`, `JWT_REFRESH_EXPIRES_IN=14d`
-- **CORS:** `CORS_ORIGINS` (comma-separated extra trusted origins, e.g. specific Vercel preview URLs)
+- **CORS:** `CORS_ORIGINS` (comma-separated extra trusted origins, e.g. a specific workers.dev origin)
 - **Email / SMTP:** `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`, `CONTACT_TO_EMAIL`
 - **Media:** `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 - **AI Assistant:** `GEMINI_API_KEY`, `GEMINI_MODELS` (comma-separated fallback list)
@@ -166,7 +167,7 @@ Or run them separately (`npm run dev` inside `backend/` and `frontend/`).
 | Root | `npm run build` | Build frontend |
 | Root | `npm run dev` | Start backend (`:5000`) and frontend (`:4000`) concurrently |
 | `backend/` | `npm run dev` | Start backend with Nodemon (`src/server.js`) |
-| `backend/` | `npm start` | Start backend in production (`node src/server.js`; `node app.js` also supported) |
+| `backend/` | `npm start` | Start backend in production (`node src/server.js`) |
 | `backend/` | `npm test` | Run backend unit & security tests (`node --test`) |
 | `backend/` | `node scripts/migrateUsers.js` | Dry-run user sync across `users` & `academy_users` (pass `--apply` to write) |
 | `frontend/` | `npm run dev` | Start Vite dev server on port `4000` |
@@ -194,13 +195,6 @@ For login and form submissions, confirm the deployed Worker belongs to your acco
 
 Run `npm test`, `npm run build` and `npx wrangler deploy --dry-run` from `frontend` before publishing. Verify `/api/health` returns JSON, `/projects` has the correct canonical link, and a direct navigation to `/projects/unicorn` loads the app. Check sign-in, refresh and sign-out with a test account before moving traffic.
 
-### Frontend (Vercel)
-- **Root Directory:** `frontend`
-- **Build Command:** `npm run build`
-- **Output Directory:** `dist`
-- **Domain:** `www.traceprojects.org.lk`
-- **Headers & Proxy:** Configured in `frontend/vercel.json` (HSTS, CSP, `X-Frame-Options`, API/uploads proxy to Render, and SPA rewrites).
-
 ## Security rollout checks
 
 Deploy the API and frontend together after a staging check with synthetic data. Retain the previous release pair for rollback. No bulk data update is included.
@@ -217,7 +211,7 @@ Deploy the API and frontend together after a staging check with synthetic data. 
 
 Run `npm run security:check` inside the deployment environment before routing traffic to it. This command checks configuration without connecting to the database or printing credentials. `npm run security:check -- --database` additionally opens read-only TLS connections to the configured database endpoints, and pings each database. Use that option only in an authorized environment. The checks cannot verify host firewall rules, backup encryption, or the actual reverse proxy chain.
 
-1. Set NODE_ENV to production. Render and Vercel deployments also enforce production controls. Generate a fresh, independent JWT_SECRET in the secret manager from 64 random bytes encoded as hex. Never reuse historical example keys. The default access lifetime is 15m and the refresh lifetime is 14d. Supply durations with an explicit s, m, h or d suffix. Access must be between one minute and one hour. Refresh must be longer than access and between five minutes and 30 days.
+1. Set NODE_ENV to production. Render deployments also enforce production controls. Generate a fresh, independent JWT_SECRET in the secret manager from 64 random bytes encoded as hex. Never reuse historical example keys. The default access lifetime is 15m and the refresh lifetime is 14d. Supply durations with an explicit s, m, h or d suffix. Access must be between one minute and one hour. Refresh must be longer than access and between five minutes and 30 days.
 2. Set TRUST_PROXY explicitly. Use false for a direct connection or a comma-separated list of trusted proxy addresses or CIDRs. A hop count from 1 to 8 is supported only for a verified fixed-length route. The frontend rewrites API traffic to Render. The Render origin can have a different route length from the public frontend. Verify ingress restrictions, header replacement and the client IP seen by the rate limiter for every permitted path before choosing a value. Do not set blanket trust.
 3. Use TLS with certificate and hostname verification on the primary and fallback MongoDB connections. Grant the application only its required database privileges. The auth_sessions collection needs read and write access, an expiry index on expiresAt with expireAfterSeconds 0, and an index on scope, userId and descending createdAt. The API attempts to create the indexes on connection. Check for session_index_failure in the deployment logs. Expiration is checked even before the TTL cleanup runs.
 4. Administrators sign in with email and password. The portal checks workspace access automatically. Use unique passwords for administrative accounts. Password recovery still requires a verification code.

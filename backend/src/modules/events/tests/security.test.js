@@ -37,7 +37,7 @@ test("health endpoint responds 200 and includes X-Request-Id correlation header"
   });
 });
 
-test("CORS allows exact TRACE origins and HTTPS subdomains, rejects *.vercel.app and HTTP subdomains with 403", async () => {
+test("CORS allows exact TRACE origins and HTTPS subdomains, rejects untrusted preview origins and HTTP subdomains with 403", async () => {
   await withServer(async (base) => {
     const okExact = await fetch(`${base}/api/health`, {
       headers: { Origin: "https://www.traceprojects.org.lk" },
@@ -51,11 +51,11 @@ test("CORS allows exact TRACE origins and HTTPS subdomains, rejects *.vercel.app
     assert.equal(okSub.status, 200);
     assert.equal(okSub.headers.get("access-control-allow-origin"), "https://portal.trace.lk");
 
-    const blockedVercel = await fetch(`${base}/api/health`, {
-      headers: { Origin: "https://untrusted-preview.vercel.app" },
+    const blockedPreview = await fetch(`${base}/api/health`, {
+      headers: { Origin: "https://untrusted-preview.example.workers.dev" },
     });
-    assert.equal(blockedVercel.status, 403);
-    assert.equal(blockedVercel.headers.get("access-control-allow-origin"), null);
+    assert.equal(blockedPreview.status, 403);
+    assert.equal(blockedPreview.headers.get("access-control-allow-origin"), null);
 
     const blockedHttp = await fetch(`${base}/api/health`, {
       headers: { Origin: "http://sub.trace.lk" },

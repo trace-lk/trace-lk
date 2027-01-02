@@ -6,7 +6,7 @@ const { once } = require("node:events");
 Object.assign(process.env, {
   NODE_ENV: "test", JWT_SECRET: randomUUID(), MONGO_URI: "", MONGODB_URI: "",
   MONGO_DIRECT_URI: "", SENTRY_DSN: "", EMAIL_USER: "", EMAIL_PASS: "",
-  RENDER: "", VERCEL: "", CORS_ORIGINS: "",
+  RENDER: "", CORS_ORIGINS: "",
   CLOUDINARY_URL: "", CLOUDINARY_CLOUD_NAME: "", CLOUDINARY_API_KEY: "", CLOUDINARY_API_SECRET: "",
 });
 

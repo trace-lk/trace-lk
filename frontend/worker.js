@@ -1,18 +1,30 @@
-import vercel from './vercel.json' with { type: 'json' };
 import { isPrivatePath, publicPages } from './src/seo/metadata.js';
 
 const renderOrigin = 'https://eventhub-kyn9.onrender.com';
-const securityHeaders = vercel.headers.find(rule => rule.source === '/(.*)').headers;
-const cacheRules = new Map(vercel.headers.flatMap(rule => rule.headers
-  .filter(header => header.key === 'Cache-Control')
-  .map(header => [rule.source, header.value])));
+const securityHeaders = Object.entries({
+  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'SAMEORIGIN',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Content-Security-Policy': [
+    "default-src 'self'", "script-src 'self'", "script-src-attr 'none'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com",
+    "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com",
+    "img-src 'self' data: blob: https:", "media-src 'self' data: blob: https:",
+    "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
+    "connect-src 'self' https://api.traceprojects.org.lk " + renderOrigin + ' https://res.cloudinary.com',
+    "object-src 'none'", "base-uri 'self'", "frame-ancestors 'self'",
+  ].join('; '),
+});
+const cachedImages = new Set(['/home-hero.jpg', '/trace-logo.png', '/trace-spaces-map.jpg']);
 const bundledUpload = /^\/uploads\/(?:venues\/)?[\w-]+\.(?:jpe?g|png|webp)$/i;
 
 function secure(response, { pathname: path, hostname }, isApi) {
   // Copy the response directly so separate Set-Cookie fields stay separate.
   const result = new Response(response.body, response);
   const headers = result.headers;
-  for (const { key, value } of securityHeaders) {
+  for (const [key, value] of securityHeaders) {
     if (!headers.has(key)) headers.set(key, value);
   }
   if (path.startsWith('/uploads/')) {
@@ -24,10 +36,12 @@ function secure(response, { pathname: path, hostname }, isApi) {
   }
   if (isApi || privatePage || headers.has('Set-Cookie') || response.status >= 400) {
     headers.set('Cache-Control', 'private, no-store');
-  } else {
-    const rule = path.startsWith('/assets/') ? '/assets/(.*)' : path;
-    const policy = cacheRules.get(rule);
-    if (policy) headers.set('Cache-Control', policy);
+  } else if (path.startsWith('/assets/')) {
+    headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  } else if (cachedImages.has(path)) {
+    headers.set('Cache-Control', 'public, max-age=2592000, stale-while-revalidate=86400');
+  } else if (path === '/index.html') {
+    headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
   }
   return result;
 }

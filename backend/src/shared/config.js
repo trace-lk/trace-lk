@@ -1,7 +1,7 @@
 const { isIP } = require("node:net");
 
 const isProduction = (env = process.env) =>
-  env.NODE_ENV === "production" || Boolean(env.RENDER || env.VERCEL);
+  env.NODE_ENV === "production" || Boolean(env.RENDER);
 
 function invalid(key) {
   throw new Error("Missing or invalid security configuration for " + key);
