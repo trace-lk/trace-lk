@@ -11,7 +11,7 @@ const {
 const { protect, authorize } = require('../../../shared/middleware/authMiddleware');
 const { uploadBlogImage, getBlogImage } = require('../controllers/blogImageController');
 
-const adminAccess = authorize('admin', 'super_admin', 'branch_admin');
+const adminAccess = authorize('admin', 'super_admin');
 const imageLimit = rateLimit({
   windowMs: 60_000,
   limit: 20,

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, ArrowUpDown } from 'lucide-react';
-import { fetchFilterOptions, fetchResearchers, refreshDatasetCache } from '../../features/research-directory/api/client';
+import { fetchFilterOptions, fetchResearchers } from '../../features/research-directory/api/client';
 import EmptyState from '../../features/research-directory/components/EmptyState';
 import FilterPanel from '../../features/research-directory/components/FilterPanel';
 import Header from '../../features/research-directory/components/Header';
@@ -175,16 +175,9 @@ export default function ResearchDirectoryApp() {
     setError('');
   }
 
-  async function handleManualRefresh() {
-    setIsLoading(true);
+  function handleManualRefresh() {
     setError('');
-    try {
-      await refreshDatasetCache();
-      setReloadTick((t) => t + 1);
-    } catch (err) {
-      setError(err.message || 'Unable to refresh data from Google Sheets.');
-      setIsLoading(false);
-    }
+    setReloadTick((t) => t + 1);
   }
 
   function handlePageChange(nextPage) {

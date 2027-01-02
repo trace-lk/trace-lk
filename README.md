@@ -23,7 +23,7 @@ A unified full-stack platform powering the **TRACE Sri Lanka** digital ecosystem
 
 ## Tech Stack
 
-- **Frontend:** React 19, Vite 8 (Rolldown/Oxc), Tailwind CSS 3, React Router 6, Axios, Lucide React, React Hot Toast, React Markdown, DOMPurify, Oxlint (`--deny-warnings`)
+- **Frontend:** React 19, Vite 8 (Rolldown/Oxc), Tailwind CSS 3, React Router 7, Axios, Lucide React, React Hot Toast, React Markdown, DOMPurify, Oxlint (`--deny-warnings`)
 - **Backend:** Node.js (v22 recommended), Express 5, Mongoose 9 (MongoDB Atlas), Zod, JWT (`15m` access + `14d` `httpOnly` refresh cookies), Bcryptjs, Multer, Cloudinary, Nodemailer (SMTP), Helmet, Express Rate Limit, Compression, Pino structured logging (`X-Request-Id` correlation)
 - **CI / Deployment:** GitHub Actions (`.github/workflows/ci.yml`, `uptime-ping.yml`), Vercel (Frontend with security headers & API proxy), Render (Backend)
 
@@ -101,13 +101,23 @@ cp frontend/.env.example frontend/.env
 > **Security Note:** Never commit `.env` files or place real credentials, JWT secrets, or admin passwords into source code or documentation.
 
 Key environment variables in `backend/.env`:
-- **Required:** `MONGO_URI`, `JWT_SECRET` (64-byte random hex)
+- Production requires MONGO_URI, JWT_SECRET, TRUST_PROXY and ADMIN_TOTP_KEYS. See the security configuration below.
 - **Sessions:** `JWT_ACCESS_EXPIRES_IN=15m`, `JWT_REFRESH_EXPIRES_IN=14d`
 - **CORS:** `CORS_ORIGINS` (comma-separated extra trusted origins, e.g. specific Vercel preview URLs)
 - **Email / SMTP:** `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`, `CONTACT_TO_EMAIL`
 - **Media:** `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 - **AI Assistant:** `GEMINI_API_KEY`, `GEMINI_MODELS` (comma-separated fallback list)
 - **Optional Monitoring:** `SENTRY_DSN` (install `@sentry/node` to activate)
+
+### Session security and rollout
+
+Deploy the frontend and API as a matched release. Keep the previous pair available for rollback. Never mix a cached client expecting JSON tokens with the new API. Existing sessions will require a fresh login. This also affects third-party clients that read tokens from login or refresh responses.
+
+- Set NODE_ENV=production, serve over HTTPS and use the same-origin /api proxy. Confirm it forwards the Origin header and every Set-Cookie header separately. Leave VITE_API_BASE_URL empty for this configuration.
+- Configure CORS_ORIGINS with any extra trusted HTTPS origins, separated by commas. Keep the frontend connect-src policy aligned with any custom API domain. Requests that change state with a session cookie require a trusted Origin.
+- Events and Academy now use separate HttpOnly cookies, JWT audiences and revocation counters. A session for one module cannot grant access to the other. Existing account records are retained. A password change propagates from Events only when the stored password hashes were already identical. Accounts with independent credentials may need separate resets.
+- Before switching traffic, use staging accounts to check login, refresh after access expiry, logout, password recovery, admin permissions, event registration, venue booking and media uploads. Check sample deep links and the browser console for CSP errors. Use a separate staging database and media account.
+- Monitor 401, 403 and 5xx rates. If sign-in or core operations regress, stop the rollout and switch both apps back together. Recheck session revocation and require fresh authentication when rolling back. No destructive migration is needed.
 
 ### 3. Run Locally
 
@@ -180,3 +190,31 @@ Or run them separately (`npm run dev` inside `backend/` and `frontend/`).
 - **Output Directory:** `dist`
 - **Domain:** `www.traceprojects.org.lk`
 - **Headers & Proxy:** Configured in `frontend/vercel.json` (HSTS, CSP, `X-Frame-Options`, API/uploads proxy to Render, and SPA rewrites).
+
+## Security rollout checks
+
+Deploy the API and frontend together after a staging check with synthetic data. Retain the previous release pair for rollback. No bulk data update is included.
+
+- Confirm that production uses HTTPS, a strong unique JWT secret, approved browser origins, correct proxy forwarding and working SMTP credentials. Verify the email setup link points to the intended site. Production email failures must be monitored. Password recovery gives the same acknowledgment for registered and unregistered addresses.
+- New branch admins receive setup instructions and use the Events password reset form to verify their email within 24 hours. The code expires after 15 minutes. The role becomes active on successful password setup. Privileged login also requires a provisioned authenticator. Resending instructions leaves credentials unchanged. Issue a new invitation after expiry.
+- Check each existing branch administrator's exact branch value and assigned permissions against the event and venue records. The server uses manage_events, manage_registrations and manage_spaces. Existing events without a branch remain under central administration. Review previously provisioned Academy admin roles separately. This release leaves stored assignments intact.
+- Public event lists and details omit drafts. Management uses GET /api/events/manage/list and GET /api/events/manage/item/:id with a session. Purge public event caches during rollout. Test draft creation, publishing, returning to draft, and signed-out reads.
+- Guest inquiries remain separate. Historical Academy inquiries and visits without an account ID require an ownership review before linking them. A matching email alone no longer links them.
+- Check image and video uploads in staging with the configured provider. Header checks verify the declared format only. Full decoding and malware scanning are separate controls.
+- Test recovery, denied cross-branch reads and writes, and database failure behavior. Event deletion and registration cleanup are separate database operations. Monitor partial failures and reconcile dependent records before retrying.
+
+## Production security configuration
+
+Run `npm run security:check` inside the deployment environment before routing traffic to it. This command checks configuration without connecting to the database or printing credentials. `npm run security:check -- --database` additionally opens read-only TLS connections to the configured database endpoints, pings each database and checks administrator IDs for authenticator configuration. It prints aggregate counts. Use that option only in an authorized environment. The checks cannot verify host firewall rules, backup encryption, administrator possession of authenticators or the actual reverse proxy chain.
+
+1. Set NODE_ENV to production. Render and Vercel deployments also enforce production controls. Generate a fresh, independent JWT_SECRET in the secret manager from 64 random bytes encoded as hex. Never reuse historical example keys. The default access lifetime is 15m and the refresh lifetime is 14d. Supply durations with an explicit s, m, h or d suffix. Access must be between one minute and one hour. Refresh must be longer than access and between five minutes and 30 days.
+2. Set TRUST_PROXY explicitly. Use false for a direct connection or a comma-separated list of trusted proxy addresses or CIDRs. A hop count from 1 to 8 is supported only for a verified fixed-length route. The frontend rewrites API traffic to Render. The Render origin can have a different route length from the public frontend. Verify ingress restrictions, header replacement and the client IP seen by the rate limiter for every permitted path before choosing a value. Do not set blanket trust.
+3. Use TLS with certificate and hostname verification on the primary and fallback MongoDB connections. Grant the application only its required database privileges. The auth_sessions collection needs read and write access, an expiry index on expiresAt with expireAfterSeconds 0, and an index on scope, userId and descending createdAt. The API attempts to create the indexes on connection. Check for session_index_failure in the deployment logs. Expiration is checked even before the TTL cleanup runs.
+4. The admin portal starts with email and password and checks workspace access automatically. Local development allows password-only sign-in with an empty `ADMIN_TOTP_KEYS` map. Production requires MFA. When MFA is configured, the portal asks for a code after password verification.
+
+   Provision a unique authenticator for every administrator, super administrator and branch administrator. A trusted operator must verify each person's identity separately. Generate a unique random 20-byte TOTP secret for each account in a secrets manager. Configure the user's authenticator securely with that seed, six digits, 30-second periods and SHA-1. Store ADMIN_TOTP_KEYS as a JSON object in the backend secret manager. The keys are `events:<user _id>` or `academy:<user _id>` and each value is the corresponding 32-character uppercase Base32 seed without padding. Never send seeds by email, include them in a frontend variable or commit them. Use separate seeds for the two workspaces. Restart all API instances with the same configuration. A missing mapping blocks privileged sign-in when MFA is enabled. An empty map blocks production startup.
+5. For new administrators, provision the account ID before their first privileged login. For recovery, independently verify identity, replace the affected seed and restart all instances. Replacing a seed invalidates sessions associated with the old seed. Test MFA with a second authorized operator before switching traffic. Ordinary users do not need an authenticator.
+6. This release requires a fresh login. Each login creates an independent server-side session. Reusing a rotated refresh token revokes that device session. Clients must serialize refresh requests across tabs. The admin overview and both profile pages list sessions and can revoke another device. GET /api/auth/sessions and DELETE /api/auth/sessions/:id are also available under /api/academy/auth. Logout affects the current device in the selected workspace. Password changes invalidate prior sessions through the account version.
+7. JSON and form bodies default to 64 KB. Auth requests allow 16 KB, chat allows 256 KB and media-bearing editors allow 12 MB. Multipart uploads keep their separate limits. Test representative forms, avatars and editor saves on staging.
+
+The secret-scanning workflow checks the current tree and new changes with a checksum-pinned Gitleaks release. Manual workflow runs also check full history. Investigate historical findings privately and rotate any exposed credentials. Do not paste scan results containing secrets into tickets or logs.

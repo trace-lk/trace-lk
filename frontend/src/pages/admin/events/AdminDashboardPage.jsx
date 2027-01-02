@@ -1,3 +1,4 @@
+import { sessionFetch } from '../../../services/session';
 import React, { useState, useEffect, useRef } from 'react';
 import { notifyEventUpdated, PRESET_BRANCHES, getSpaceTypes, isWesternSpace } from '../../../features/events/utils/eventUtils';
 import { cachedFetchJson } from '../../../services/apiCache';
@@ -17,29 +18,16 @@ const AdminOverviewTab = React.lazy(() => import('../../../features/events/compo
 
 export default function AdminDashboardPage({
   currentUser,
-  token,
   logout,
   showToast,
 }) {
-  // Dashboard Data & Navigation State (Pre-populated from cache for instant 0ms load)
-  const [events, setEvents] = useState(() => {
-    try {
-      const cached = sessionStorage.getItem('eventhub_admin_cached_events') || sessionStorage.getItem('eventhub_cached_events');
-      return cached ? JSON.parse(cached) : [];
-    } catch {
-      return [];
-    }
-  });
+  const central = ['admin', 'super_admin'].includes(currentUser?.role);
+  const allowed = permission => central || currentUser?.permissions?.includes(permission);
+  // Private dashboard responses stay in memory for this session.
+  const [events, setEvents] = useState([]);
   const [registrations, setRegistrations] = useState([]);
   const [refreshingRegistrations, setRefreshingRegistrations] = useState(false);
-  const [_loading, setLoading] = useState(() => {
-    try {
-      const hasEvents = sessionStorage.getItem('eventhub_admin_cached_events') || sessionStorage.getItem('eventhub_cached_events');
-      return !hasEvents;
-    } catch {
-      return true;
-    }
-  });
+  const [_loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeMenu, setActiveMenu] = useState('dashboard');
   const [eventTab, setEventTab] = useState('all'); // 'all', 'upcoming', 'past'
@@ -111,7 +99,6 @@ export default function AdminDashboardPage({
   const [branchAdminForm, setBranchAdminForm] = useState({
     name: '',
     email: '',
-    password: '',
     branch: 'TRACE Expert City Colombo 10',
     permissions: ['manage_events', 'manage_registrations'],
   });
@@ -124,12 +111,10 @@ export default function AdminDashboardPage({
     if (!editingAdminUser) return;
     setSavingAdminEdit(true);
     try {
-      const authToken = localStorage.getItem('eventhub_token') || token;
-      const res = await fetch(`/api/auth/users/${editingAdminUser._id}`, {
+      const res = await sessionFetch(`/api/auth/users/${editingAdminUser._id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         },
         body: JSON.stringify(editingAdminForm),
       });
@@ -152,19 +137,17 @@ export default function AdminDashboardPage({
 
   const handleCreateBranchAdmin = async (e) => {
     e.preventDefault();
-    if (!branchAdminForm.name || !branchAdminForm.email || !branchAdminForm.password) {
-      if (showToast) showToast('Please enter Name, Email, and Password.', 'error');
+    if (!branchAdminForm.name || !branchAdminForm.email) {
+      if (showToast) showToast('Please enter Name and Email.', 'error');
       return;
     }
 
     setSubmittingBranchAdmin(true);
     try {
-      const authToken = localStorage.getItem('eventhub_token') || token;
-      const res = await fetch('/api/auth/create-branch-admin', {
+      const res = await sessionFetch('/api/auth/create-branch-admin', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         },
         body: JSON.stringify(branchAdminForm),
       });
@@ -184,7 +167,6 @@ export default function AdminDashboardPage({
         setBranchAdminForm({
           name: '',
           email: '',
-          password: '',
           branch: 'TRACE Expert City Colombo 10',
           permissions: ['manage_events', 'manage_registrations'],
         });
@@ -201,24 +183,22 @@ export default function AdminDashboardPage({
   };
 
   const handleSendEmailCredentials = async (user) => {
-    if (showToast) showToast(`Dispatching credentials email to ${user.email}...`, 'info');
+    if (showToast) showToast(`Sending setup instructions to ${user.email}...`, 'info');
     try {
-      const authToken = localStorage.getItem('eventhub_token') || token;
-      const res = await fetch('/api/auth/send-credentials-email', {
+      const res = await sessionFetch('/api/auth/send-credentials-email', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         },
         body: JSON.stringify({ userId: user._id, email: user.email }),
       });
 
       const data = await res.json();
       if (res.ok && data.success) {
-        if (showToast) showToast(`Credentials email dispatched to ${user.email}!`, 'success');
+        if (showToast) showToast(`Setup instructions sent to ${user.email}!`, 'success');
         setEmailNotificationModalData(data.emailNotification);
       } else {
-        if (showToast) showToast(data.message || 'Failed to send credentials email', 'error');
+        if (showToast) showToast(data.message || 'Failed to send setup instructions', 'error');
       }
     } catch (err) {
       console.error('Error sending credentials email:', err);
@@ -255,17 +235,16 @@ export default function AdminDashboardPage({
     }
 
     try {
-      const authToken = localStorage.getItem('eventhub_token') || token;
-      const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
+      const headers = {};
 
-      // Execute all 6 dashboard fetches in parallel for instant 0ms/fast load
+      const empty = { success: true, data: [] };
       const [eventsResult, regsResult, venuesResult, bookingsResult, usersResult, heroResult] =
         await Promise.allSettled([
-          cachedFetchJson('/api/events', { headers, ttlMs: 30000, bustCache }),
-          cachedFetchJson('/api/registrations', { headers, ttlMs: 15000, bustCache }),
+          allowed('manage_events') ? sessionFetch('/api/events/manage/list').then(res => res.json()) : empty,
+          allowed('manage_registrations') ? sessionFetch('/api/registrations').then(res => res.json()) : empty,
           cachedFetchJson('/api/venues', { headers, ttlMs: 30000, bustCache }),
-          cachedFetchJson('/api/venue-bookings', { headers, ttlMs: 15000, bustCache }),
-          cachedFetchJson('/api/auth/users', { headers, ttlMs: 15000, bustCache }),
+          allowed('manage_spaces') ? sessionFetch('/api/venue-bookings').then(res => res.json()) : empty,
+          central ? sessionFetch('/api/auth/users').then(res => res.json()) : empty,
           cachedFetchJson('/api/settings/hero', { ttlMs: 60000 }),
         ]);
 
@@ -273,10 +252,6 @@ export default function AdminDashboardPage({
       if (eventsResult.status === 'fulfilled' && eventsResult.value?.success) {
         const data = eventsResult.value.data || [];
         setEvents(data);
-        try {
-          sessionStorage.setItem('eventhub_admin_cached_events', JSON.stringify(data));
-          sessionStorage.setItem('eventhub_cached_events', JSON.stringify(data));
-        } catch { }
       }
 
       // 2. Registrations
@@ -289,7 +264,7 @@ export default function AdminDashboardPage({
       if (venuesResult.status === 'fulfilled' && venuesResult.value?.success) {
         const data = venuesResult.value.data || [];
         if (data.length > 0) {
-          setVenues(data);
+          setVenues(central ? data : data.filter(venue => venue.branch === currentUser?.branch));
           try {
             sessionStorage.setItem('eventhub_cached_venues', JSON.stringify(data));
           } catch { }
@@ -325,11 +300,7 @@ export default function AdminDashboardPage({
   const refreshRegistrations = async () => {
     setRefreshingRegistrations(true);
     try {
-      const authToken = localStorage.getItem('eventhub_token') || token;
-      const result = await cachedFetchJson('/api/registrations', {
-        headers: { Authorization: `Bearer ${authToken}` },
-        bustCache: true,
-      });
+      const result = await sessionFetch('/api/registrations').then(res => res.json());
       if (!result.success) throw new Error(result.message);
       setRegistrations(result.data || []);
     } catch (error) {
@@ -343,12 +314,10 @@ export default function AdminDashboardPage({
     const toSave = customPayload || heroSettings;
     setSavingHeroSettings(true);
     try {
-      const authToken = localStorage.getItem('eventhub_token') || token;
-      const res = await fetch('/api/settings/hero', {
+      const res = await sessionFetch('/api/settings/hero', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         },
         body: JSON.stringify(toSave),
       });
@@ -416,16 +385,14 @@ export default function AdminDashboardPage({
     }
 
     setUploadingHeroPhotos(true);
-    const token = localStorage.getItem('eventhub_token');
 
     try {
       const uploadedUrls = [];
       for (const file of filesToUpload) {
         const formData = new FormData();
         formData.append('file', file);
-        const res = await fetch('/api/upload', {
+        const res = await sessionFetch('/api/upload', {
           method: 'POST',
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
           body: formData,
         });
         const json = await res.json();
@@ -524,7 +491,7 @@ export default function AdminDashboardPage({
   useEffect(() => {
     fetchDashboardData(events.length > 0);
   // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [currentUser]);
 
   // Sync state when a registration is selected for the slide-over drawer
   useEffect(() => {
@@ -543,12 +510,8 @@ export default function AdminDashboardPage({
     }
 
     try {
-      const authToken = localStorage.getItem('eventhub_token') || token;
-      const response = await fetch(`/api/events/${eventId}`, {
+      const response = await sessionFetch(`/api/events/${eventId}`, {
         method: 'DELETE',
-        headers: {
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-        },
       });
       const result = await response.json();
 
@@ -577,12 +540,10 @@ export default function AdminDashboardPage({
         createdAt: undefined,
       };
 
-      const authToken = localStorage.getItem('eventhub_token') || token;
-      const response = await fetch('/api/events', {
+      const response = await sessionFetch('/api/events', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         },
         body: JSON.stringify(cloned),
       });
@@ -607,12 +568,10 @@ export default function AdminDashboardPage({
     setSavingReg(true);
 
     try {
-      const authToken = localStorage.getItem('eventhub_token') || token;
-      const response = await fetch(`/api/registrations/${selectedReg._id}`, {
+      const response = await sessionFetch(`/api/registrations/${selectedReg._id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         },
         body: JSON.stringify({
           status: editingRegStatus,
@@ -654,12 +613,10 @@ export default function AdminDashboardPage({
   // Direct Inline Status Change Handler for Registration Tables
   const handleDirectStatusChange = async (regId, newStatus) => {
     try {
-      const authToken = localStorage.getItem('eventhub_token') || token;
-      const response = await fetch(`/api/registrations/${regId}`, {
+      const response = await sessionFetch(`/api/registrations/${regId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         },
         body: JSON.stringify({ status: newStatus }),
       });
@@ -981,12 +938,10 @@ export default function AdminDashboardPage({
   // Inquiries Action Handlers: Status Update, Delete, Export
   const handleUpdateBookingStatus = async (bookingId, newStatus) => {
     try {
-      const authToken = localStorage.getItem('eventhub_token') || token;
-      const res = await fetch(`/api/venue-bookings/${bookingId}`, {
+      const res = await sessionFetch(`/api/venue-bookings/${bookingId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
         },
         body: JSON.stringify({ status: newStatus }),
       });
@@ -1012,11 +967,9 @@ export default function AdminDashboardPage({
   const handleDeleteBooking = async (bookingId, bookingRef) => {
     if (!window.confirm(`Are you sure you want to delete inquiry "${bookingRef || ''}"?`)) return;
     try {
-      const authToken = localStorage.getItem('eventhub_token') || token;
       const idToSend = bookingId || bookingRef;
-      const res = await fetch(`/api/venue-bookings/${idToSend}`, {
+      const res = await sessionFetch(`/api/venue-bookings/${idToSend}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${authToken}` },
       });
       const data = await res.json();
       if (data.success) {
@@ -1283,81 +1236,91 @@ export default function AdminDashboardPage({
             </div>
           )}
 
-          <button
-            className={`admin-nav-item ${activeMenu === 'registrations' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('registrations')}
-            title="Event Registrations"
-          >
-            <i className="fa-solid fa-users-gear"></i>
-            {!sidebarHidden && <span>Registrations</span>}
-            {!sidebarHidden && (
-              <i className={`fa-solid ${activeMenu === 'registrations' ? 'fa-chevron-up' : 'fa-chevron-down'} nav-arrow`}></i>
-            )}
-          </button>
+          {allowed('manage_registrations') && (
+            <button
+              className={`admin-nav-item ${activeMenu === 'registrations' ? 'active' : ''}`}
+              onClick={() => setActiveMenu('registrations')}
+              title="Event Registrations"
+            >
+              <i className="fa-solid fa-users-gear"></i>
+              {!sidebarHidden && <span>Registrations</span>}
+              {!sidebarHidden && (
+                <i className={`fa-solid ${activeMenu === 'registrations' ? 'fa-chevron-up' : 'fa-chevron-down'} nav-arrow`}></i>
+              )}
+            </button>
+          )}
 
-          <button
-            className={`admin-nav-item ${activeMenu === 'users' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('users')}
-            title="Members & Access"
-          >
-            <i className="fa-solid fa-user-check"></i>
-            {!sidebarHidden && <span>Members & Access</span>}
-            {!sidebarHidden && (
-              <i className={`fa-solid ${activeMenu === 'users' ? 'fa-chevron-up' : 'fa-chevron-down'} nav-arrow`}></i>
-            )}
-          </button>
+          {central && (
+            <button
+              className={`admin-nav-item ${activeMenu === 'users' ? 'active' : ''}`}
+              onClick={() => setActiveMenu('users')}
+              title="Members & Access"
+            >
+              <i className="fa-solid fa-user-check"></i>
+              {!sidebarHidden && <span>Members & Access</span>}
+              {!sidebarHidden && (
+                <i className={`fa-solid ${activeMenu === 'users' ? 'fa-chevron-up' : 'fa-chevron-down'} nav-arrow`}></i>
+              )}
+            </button>
+          )}
 
-          <button
-            className={`admin-nav-item ${activeMenu === 'venues' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('venues')}
-            title="Spaces & Facilities"
-          >
-            <i className="fa-solid fa-building"></i>
-            {!sidebarHidden && <span>Spaces & Facilities</span>}
-            {!sidebarHidden && (
-              <i className={`fa-solid ${activeMenu === 'venues' ? 'fa-chevron-up' : 'fa-chevron-down'} nav-arrow`}></i>
-            )}
-          </button>
+          {allowed('manage_spaces') && (
+            <button
+              className={`admin-nav-item ${activeMenu === 'venues' ? 'active' : ''}`}
+              onClick={() => setActiveMenu('venues')}
+              title="Spaces & Facilities"
+            >
+              <i className="fa-solid fa-building"></i>
+              {!sidebarHidden && <span>Spaces & Facilities</span>}
+              {!sidebarHidden && (
+                <i className={`fa-solid ${activeMenu === 'venues' ? 'fa-chevron-up' : 'fa-chevron-down'} nav-arrow`}></i>
+              )}
+            </button>
+          )}
 
-          <button
-            className={`admin-nav-item ${activeMenu === 'inquiries' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('inquiries')}
-            title="Space & Facility Inquiries"
-          >
-            <i className="fa-solid fa-envelope-open-text"></i>
-            {!sidebarHidden && <span>Space Inquiries</span>}
-            {!sidebarHidden && venueBookings.length > 0 && (
-              <span
-                style={{
-                  marginLeft: 'auto',
-                  marginRight: '6px',
-                  background: pendingInquiriesCount > 0 ? '#ef4444' : '#6366f1',
-                  color: '#ffffff',
-                  fontSize: '0.7rem',
-                  fontWeight: 800,
-                  padding: '2px 7px',
-                  borderRadius: '10px',
-                }}
-              >
-                {pendingInquiriesCount > 0 ? `${pendingInquiriesCount} new` : venueBookings.length}
-              </span>
-            )}
-            {!sidebarHidden && (
-              <i className={`fa-solid ${activeMenu === 'inquiries' ? 'fa-chevron-up' : 'fa-chevron-down'} nav-arrow`}></i>
-            )}
-          </button>
+          {allowed('manage_spaces') && (
+            <button
+              className={`admin-nav-item ${activeMenu === 'inquiries' ? 'active' : ''}`}
+              onClick={() => setActiveMenu('inquiries')}
+              title="Space & Facility Inquiries"
+            >
+              <i className="fa-solid fa-envelope-open-text"></i>
+              {!sidebarHidden && <span>Space Inquiries</span>}
+              {!sidebarHidden && venueBookings.length > 0 && (
+                <span
+                  style={{
+                    marginLeft: 'auto',
+                    marginRight: '6px',
+                    background: pendingInquiriesCount > 0 ? '#ef4444' : '#6366f1',
+                    color: '#ffffff',
+                    fontSize: '0.7rem',
+                    fontWeight: 800,
+                    padding: '2px 7px',
+                    borderRadius: '10px',
+                  }}
+                >
+                  {pendingInquiriesCount > 0 ? `${pendingInquiriesCount} new` : venueBookings.length}
+                </span>
+              )}
+              {!sidebarHidden && (
+                <i className={`fa-solid ${activeMenu === 'inquiries' ? 'fa-chevron-up' : 'fa-chevron-down'} nav-arrow`}></i>
+              )}
+            </button>
+          )}
 
-          <button
-            className={`admin-nav-item ${activeMenu === 'hero' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('hero')}
-            title="Hero Banner & Media"
-          >
-            <i className="fa-solid fa-photo-film"></i>
-            {!sidebarHidden && <span>Hero Banner</span>}
-            {!sidebarHidden && (
-              <i className={`fa-solid ${activeMenu === 'hero' ? 'fa-chevron-up' : 'fa-chevron-down'} nav-arrow`}></i>
-            )}
-          </button>
+          {central && (
+            <button
+              className={`admin-nav-item ${activeMenu === 'hero' ? 'active' : ''}`}
+              onClick={() => setActiveMenu('hero')}
+              title="Hero Banner & Media"
+            >
+              <i className="fa-solid fa-photo-film"></i>
+              {!sidebarHidden && <span>Hero Banner</span>}
+              {!sidebarHidden && (
+                <i className={`fa-solid ${activeMenu === 'hero' ? 'fa-chevron-up' : 'fa-chevron-down'} nav-arrow`}></i>
+              )}
+            </button>
+          )}
 
         </nav>
 
@@ -1426,7 +1389,6 @@ export default function AdminDashboardPage({
                 setEditingAdminUser={setEditingAdminUser}
                 setEditingAdminForm={setEditingAdminForm}
                 handleSendEmailCredentials={handleSendEmailCredentials}
-                token={token}
                 showToast={showToast}
               />
             </React.Suspense>
@@ -1448,7 +1410,6 @@ export default function AdminDashboardPage({
                 setVenueCapacityFilter={setVenueCapacityFilter}
                 setShowAddVenueModal={setShowAddVenueModal}
                 setEditingVenue={setEditingVenue}
-                token={token}
                 showToast={showToast}
               />
             </React.Suspense>
@@ -1584,7 +1545,6 @@ export default function AdminDashboardPage({
             isOpen={Boolean(editingEvent)}
             onClose={() => setEditingEvent(null)}
             event={editingEvent}
-            token={token || localStorage.getItem('eventhub_token')}
             currentUser={currentUser}
             onEventUpdated={(updatedEvent) => {
               const targetId = String(updatedEvent?._id || updatedEvent?.id || '');
@@ -1593,11 +1553,6 @@ export default function AdminDashboardPage({
                   const next = prev.map((e) =>
                     String(e._id || e.id) === targetId ? { ...e, ...updatedEvent } : e
                   );
-                  try {
-                    sessionStorage.setItem('eventhub_admin_cached_events', JSON.stringify(next));
-                    sessionStorage.setItem('eventhub_cached_events', JSON.stringify(next));
-                    localStorage.setItem('eventhub_cached_events', JSON.stringify(next));
-                  } catch { }
                   return next;
                 });
               }
@@ -1617,7 +1572,6 @@ export default function AdminDashboardPage({
               setShowAddVenueModal(false);
               setEditingVenue(null);
             }}
-            token={token || localStorage.getItem('eventhub_token')}
             editingVenue={editingVenue}
             onVenueCreated={(newVenue) => {
               setVenues((prev) => [newVenue, ...prev]);

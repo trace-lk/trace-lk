@@ -1,3 +1,4 @@
+import AuthenticatorField from '../../components/AuthenticatorField';
 import traceLogo from '../../assets/brand/assets/logos/svg/trace-logo-gradient.svg';
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
@@ -23,6 +24,7 @@ export default function LoginPage() {
   const location = useLocation();
 
   // Mode: 'login' | 'forgot'
+  const [mfaRequired, setMfaRequired] = useState(false);
   const [mode, setMode] = useState('login');
 
   // Login form state
@@ -60,7 +62,7 @@ export default function LoginPage() {
     setError('');
 
     try {
-      const res = await login(email, password);
+      const res = await login(email, password, e.currentTarget.elements.namedItem('mfaCode')?.value || undefined);
       if (res.success) {
         toast.success(`Welcome back, ${res.user?.name || 'User'}!`);
         const isAdminRole = ['admin', 'super_admin', 'branch_admin'].includes(res.user?.role);
@@ -77,6 +79,7 @@ export default function LoginPage() {
         }
       }
     } catch (err) {
+      if (err.response?.data?.mfaRequired) setMfaRequired(true);
       const msg = err.response?.data?.message || 'Invalid email or password';
       setError(msg);
       toast.error(msg);
@@ -156,9 +159,9 @@ export default function LoginPage() {
   // STEP 3: Set New Password
   const handleResetPasswordSubmit = async (e) => {
     e.preventDefault();
-    if (forgotNewPassword.length < 6) {
-      setError('New password must be at least 6 characters.');
-      toast.error('New password must be at least 6 characters.');
+    if (forgotNewPassword.length < 8) {
+      setError('New password must be at least 8 characters.');
+      toast.error('New password must be at least 8 characters.');
       return;
     }
     if (forgotNewPassword !== forgotConfirmPassword) {
@@ -239,7 +242,7 @@ export default function LoginPage() {
                         required
                         placeholder="name@domain.lk"
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        onChange={(e) => { setMfaRequired(false); setEmail(e.target.value); }}
                         className="w-full h-11 pl-10 pr-3.5 rounded-lg border border-trace-border focus:border-trace-royal focus:ring-1 focus:ring-trace-royal text-sm outline-none"
                       />
                     </div>
@@ -284,6 +287,7 @@ export default function LoginPage() {
                     </div>
                   </div>
 
+                  {mfaRequired && <AuthenticatorField />}
                   <button
                     type="submit"
                     disabled={loading}
@@ -458,7 +462,7 @@ export default function LoginPage() {
                         <input
                           type={showForgotPass ? 'text' : 'password'}
                           required
-                          placeholder="Minimum 6 characters"
+                          placeholder="Minimum 8 characters"
                           value={forgotNewPassword}
                           onChange={(e) => setForgotNewPassword(e.target.value)}
                           className="w-full h-11 pl-10 pr-10 rounded-lg border border-trace-border focus:border-trace-royal focus:ring-1 focus:ring-trace-royal text-sm outline-none"

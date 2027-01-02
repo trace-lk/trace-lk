@@ -1,3 +1,4 @@
+import { sessionFetch } from '../../../../services/session';
 import React, { useState, useEffect, useRef } from 'react';
 import RichTextEditor from '../RichTextEditor';
 import YouTubeVideoListInput from '../admin/YouTubeVideoListInput';
@@ -10,7 +11,6 @@ export default function EditEventModal({
   event,
   onEventUpdated,
   showToast,
-  token,
   _currentUser,
 }) {
   const [title, setTitle] = useState('');
@@ -79,7 +79,7 @@ export default function EditEventModal({
 
     // Fetch full event from API only if initial gallery was empty
     if (event._id && (!event.gallery || event.gallery.length === 0)) {
-      fetch(`/api/events/${event._id}`)
+      sessionFetch(`/api/events/manage/item/${event._id}`)
         .then((res) => res.json())
         .then((data) => {
           if (data.success && data.data && initializedEventIdRef.current === currentEventId) {
@@ -120,14 +120,12 @@ export default function EditEventModal({
     }
 
     setUploadingCover(true);
-    let authToken = token || localStorage.getItem('eventhub_token');
     const headers = {};
-    if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
 
     try {
       const formData = new FormData();
       formData.append('file', file);
-      const res = await fetch('/api/upload', {
+      const res = await sessionFetch('/api/upload', {
         method: 'POST',
         headers,
         body: formData,
@@ -165,27 +163,23 @@ export default function EditEventModal({
     }
 
     setUploadingSpeakerAvatar(true);
-    const authToken = token || localStorage.getItem('eventhub_token');
-    if (authToken) {
-      const formData = new FormData();
-      formData.append('file', file);
-      try {
-        const res = await fetch('/api/upload', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${authToken}` },
-          body: formData,
-        });
-        const result = await res.json();
-        if (result.success && result.data?.url) {
-          setSpeakerAvatar(result.data.url);
-          if (showToast) showToast('Speaker photo uploaded successfully!', 'success');
-          setUploadingSpeakerAvatar(false);
-          e.target.value = '';
-          return;
-        }
-      } catch (uploadErr) {
-        console.warn('Upload fallback to base64 triggered:', uploadErr);
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      const res = await sessionFetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      const result = await res.json();
+      if (result.success && result.data?.url) {
+        setSpeakerAvatar(result.data.url);
+        if (showToast) showToast('Speaker photo uploaded successfully!', 'success');
+        setUploadingSpeakerAvatar(false);
+        e.target.value = '';
+        return;
       }
+    } catch (uploadErr) {
+      console.warn('Upload fallback to base64 triggered:', uploadErr);
     }
 
     const reader = new FileReader();
@@ -204,26 +198,8 @@ export default function EditEventModal({
     if (!files || files.length === 0) return;
 
     setUploadingGallery(true);
-    let authToken = token || localStorage.getItem('eventhub_token');
-    const refreshToken = localStorage.getItem('eventhub_refresh_token');
-
-    if (!authToken && refreshToken) {
-      try {
-        const authRes = await fetch('/api/auth/refresh', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refreshToken }),
-        });
-        const authData = await authRes.json();
-        if (authData.success && authData.data?.token) {
-          authToken = authData.data.token;
-          localStorage.setItem('eventhub_token', authToken);
-        }
-      } catch {}
-    }
 
     const headers = {};
-    if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
 
     const uploadedNewPhotos = [];
 
@@ -235,7 +211,7 @@ export default function EditEventModal({
       try {
         const formData = new FormData();
         formData.append('file', file);
-        const res = await fetch('/api/upload', {
+        const res = await sessionFetch('/api/upload', {
           method: 'POST',
           headers,
           body: formData,
@@ -297,32 +273,10 @@ export default function EditEventModal({
     setSubmitting(true);
 
     try {
-      let authToken = token || localStorage.getItem('eventhub_token');
-      const refreshToken = localStorage.getItem('eventhub_refresh_token');
-
-      if (!authToken && refreshToken) {
-        try {
-          const authRes = await fetch('/api/auth/refresh', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ refreshToken }),
-          });
-          const authData = await authRes.json();
-          if (authData.success && authData.data?.token) {
-            authToken = authData.data.token;
-            localStorage.setItem('eventhub_token', authToken);
-          }
-        } catch (authErr) {
-          console.warn('Token refresh error:', authErr);
-        }
-      }
 
       const headers = {
         'Content-Type': 'application/json',
       };
-      if (authToken) {
-        headers['Authorization'] = `Bearer ${authToken}`;
-      }
 
       const payload = {
         _id: event._id,
@@ -354,34 +308,11 @@ export default function EditEventModal({
         gallery,
       };
 
-      let response = await fetch(`/api/events/${event._id}`, {
+      const response = await sessionFetch(`/api/events/${event._id}`, {
         method: 'PUT',
         headers,
         body: JSON.stringify(payload),
       });
-
-      if ((response.status === 401 || response.status === 403) && refreshToken) {
-        try {
-          const authRes = await fetch('/api/auth/refresh', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ refreshToken }),
-          });
-          const authData = await authRes.json();
-          if (authData.success && authData.data?.token) {
-            authToken = authData.data.token;
-            localStorage.setItem('eventhub_token', authToken);
-            headers['Authorization'] = `Bearer ${authToken}`;
-            response = await fetch(`/api/events/${event._id}`, {
-              method: 'PUT',
-              headers,
-              body: JSON.stringify(payload),
-            });
-          }
-        } catch (authRetryErr) {
-          console.warn('Auth retry notice:', authRetryErr);
-        }
-      }
 
       const result = await response.json();
 
@@ -397,21 +328,6 @@ export default function EditEventModal({
           videoUrls: cleanVideos,
           videoUrl: cleanVideos[0] || '',
         };
-        try {
-          const cachedStr = localStorage.getItem('eventhub_cached_events') || sessionStorage.getItem('eventhub_cached_events');
-          if (cachedStr) {
-            const list = JSON.parse(cachedStr);
-            const next = list.map((e) => (String(e._id || e.id) === targetId ? { ...e, ...updatedData } : e));
-            localStorage.setItem('eventhub_cached_events', JSON.stringify(next));
-            sessionStorage.setItem('eventhub_cached_events', JSON.stringify(next));
-          }
-          const adminCachedStr = sessionStorage.getItem('eventhub_admin_cached_events');
-          if (adminCachedStr) {
-            const adminList = JSON.parse(adminCachedStr);
-            const nextAdmin = adminList.map((e) => (String(e._id || e.id) === targetId ? { ...e, ...updatedData } : e));
-            sessionStorage.setItem('eventhub_admin_cached_events', JSON.stringify(nextAdmin));
-          }
-        } catch { }
         notifyEventUpdated(updatedData);
         if (onEventUpdated) onEventUpdated(updatedData);
       } else {

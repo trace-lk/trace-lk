@@ -64,7 +64,7 @@ router.get('/health', (req, res) => {
   res.json({
     status: 'online',
     service: 'TRACE Sri Lanka Innovation Academy Backend',
-    database: mongoose.connection?.name || 'connecting',
+    database: mongoose.connection.readyState === 1 ? 'connected' : 'connecting',
     connected: mongoose.connection?.readyState === 1,
     timestamp: new Date().toISOString(),
   });

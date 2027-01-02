@@ -1,6 +1,8 @@
 const path = require("path");
 const { loadSharedEnv } = require("./shared/env");
 loadSharedEnv();
+const { validateEnvironment, isProduction, databaseOptions } = require("./shared/config");
+const config = validateEnvironment();
 
 const { randomUUID } = require("node:crypto");
 const logger = require("./shared/logger");
@@ -43,8 +45,7 @@ const rateLimit = require("express-rate-limit");
 const { router: academyRouter, seedAcademyIfNeeded } = require("./modules/academy/router");
 const app = express();
 
-// Trust reverse proxy headers (Render, Vercel, Cloudflare, AWS ALB) for accurate client IP identification in express-rate-limit
-app.set("trust proxy", 1);
+app.set("trust proxy", config.trustProxy);
 
 // Attach per-request correlation ID for structured log tracing
 app.use((req, res, next) => {
@@ -62,45 +63,7 @@ app.use((req, res, next) => {
 // High Performance Gzip / Brotli response compression
 app.use(compression());
 
-// Explicit CORS origin allowlist check
-const EXTRA_ALLOWED_ORIGINS = (process.env.CORS_ORIGINS || "")
-  .split(",")
-  .map((o) => o.trim())
-  .filter(Boolean);
-
-const ALLOWED_EXACT_ORIGINS = new Set([
-  "https://www.traceprojects.org.lk",
-  "https://traceprojects.org.lk",
-  "https://www.trace.lk",
-  "https://trace.lk",
-  "https://www.tracesrilanka.lk",
-  "https://tracesrilanka.lk",
-  ...EXTRA_ALLOWED_ORIGINS,
-]);
-
-const isAllowedOrigin = (origin) => {
-  if (!origin) return true; // Same-origin, server-to-server, or health probes
-  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
-    return true;
-  }
-  if (ALLOWED_EXACT_ORIGINS.has(origin)) {
-    return true;
-  }
-  try {
-    const parsed = new URL(origin);
-    if (
-      parsed.protocol === "https:" &&
-      (parsed.hostname.endsWith(".traceprojects.org.lk") ||
-        parsed.hostname.endsWith(".trace.lk") ||
-        parsed.hostname.endsWith(".tracesrilanka.lk"))
-    ) {
-      return true;
-    }
-  } catch {
-    return false;
-  }
-  return false;
-};
+const { isAllowedOrigin, browserPolicy } = require("./shared/middleware/browserPolicy");
 
 // Security Headers with Helmet and explicit Content Security Policy allowlist
 app.use(
@@ -109,7 +72,7 @@ app.use(
       useDefaults: true,
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'", "https://cdnjs.cloudflare.com"],
+        scriptSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://cdnjs.cloudflare.com"],
         fontSrc: ["'self'", "data:", "https://fonts.gstatic.com", "https://cdnjs.cloudflare.com"],
         imgSrc: [
@@ -120,17 +83,11 @@ app.use(
           "https://images.unsplash.com",
           "https://*.traceprojects.org.lk",
           "https://*.trace.lk",
-          "https://*.onrender.com",
+          "https://eventhub-kyn9.onrender.com",
         ],
         mediaSrc: ["'self'", "data:", "blob:", "https://res.cloudinary.com"],
         frameSrc: ["'self'", "https://www.youtube.com", "https://www.youtube-nocookie.com"],
-        connectSrc: [
-          "'self'",
-          "https://*.traceprojects.org.lk",
-          "https://*.trace.lk",
-          "https://*.onrender.com",
-          "https://res.cloudinary.com",
-        ],
+        connectSrc: ["'self'", "https://api.traceprojects.org.lk", "https://eventhub-kyn9.onrender.com", "https://res.cloudinary.com"],
         frameAncestors: ["'self'"],
         objectSrc: ["'none'"],
       },
@@ -139,6 +96,8 @@ app.use(
     crossOriginResourcePolicy: { policy: "cross-origin" },
   })
 );
+
+app.use("/api", browserPolicy);
 
 // Enforced CORS configuration
 app.use(
@@ -158,21 +117,14 @@ app.use(
 );
 
 // Rate Limiters: global API limiter + stricter limiters for AI chat, contact, registrations, and bookings
-// validate: { xForwardedForHeader: false, default: true } prevents express-rate-limit v7 validation errors on proxy setups (Render, Vercel)
 const rateLimitCommonOptions = {
   standardHeaders: true,
   legacyHeaders: false,
-  // trust proxy is enabled above, so IPs come from X-Forwarded-For; silence both proxy-header validations
-  validate: { xForwardedForHeader: false, forwardedHeader: false },
 };
 
 const globalApiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 2000,
-  skip: (req) =>
-    req.ip === "127.0.0.1" ||
-    req.ip === "::1" ||
-    req.ip === "::ffff:127.0.0.1",
   message: { success: false, message: "Too many requests from this IP, please try again later." },
   ...rateLimitCommonOptions,
 });
@@ -193,12 +145,30 @@ const submissionRateLimiter = rateLimit({
 
 app.use("/api", globalApiLimiter);
 
-// Body Parser Middleware
-app.use(express.json({ limit: "12mb" }));
-app.use(express.urlencoded({ limit: "12mb", extended: true }));
+// Select exactly one parser. Multipart uploads keep their separate Multer limits.
+const parsers = {};
+for (const limit of ["16kb", "64kb", "256kb", "12mb"]) {
+  parsers[limit] = [
+    express.json({ limit, inflate: false }),
+    express.urlencoded({ limit, extended: false, parameterLimit: 100, inflate: false }),
+  ];
+}
+app.use("/api", (req, res, next) => {
+  let limit = "64kb";
+  if (/^\/(?:academy\/)?auth(?:\/|$)/i.test(req.path)) limit = "16kb";
+  if (/^\/chat\/message\/?$/i.test(req.path)) limit = "256kb";
+  if (["POST", "PUT", "PATCH"].includes(req.method) &&
+      /^\/(?:(?:academy\/)?auth\/profile|auth\/users\/[^/]+|(?:events|venues|blogs|academy\/(?:programs|facilitators|workshops))(?:\/[^/]+)?|settings\/(?:hero|content\/[^/]+))\/?$/i.test(req.path)) {
+    limit = "12mb";
+  }
+  const [json, form] = parsers[limit];
+  return json(req, res, error => error ? next(error) : form(req, res, next));
+});
+app.use("/api", require("./shared/middleware/validateRequest").validateRequest);
 
 const tryConnect = async (uri) => {
   return mongoose.connect(uri, {
+    ...databaseOptions(),
     maxPoolSize: 20,
     minPoolSize: 2,
     serverSelectionTimeoutMS: 15000,
@@ -250,6 +220,10 @@ const connectDB = async () => {
     }
 
     isConnecting = false;
+
+    await require("./shared/auth/sessionStore").ensureIndexes().catch(() => {
+      logger.error({ event: "session_index_failure" }, "Session indexes require database administrator attention");
+    });
 
     // Seed data asynchronously without crashing the server if an error occurs
     try {
@@ -304,7 +278,15 @@ app.use("/api/venue-bookings", (req, res, next) =>
 );
 
 // API Routes (Unified: Event & Space + Innovation Academy)
-app.use("/api/academy", academyRouter);
+// Public demo data and mock writes are development-only.
+app.use("/api/academy", (req, res, next) => {
+  const deployed = isProduction();
+  if (deployed && mongoose.connection.readyState !== 1 &&
+      !["/", "/health", "/auth/logout"].includes(req.path.toLowerCase())) {
+    return res.status(503).json({ success: false, message: "Service temporarily unavailable" });
+  }
+  next();
+}, academyRouter);
 app.use("/api/auth", authRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/registrations", registrationRoutes);
@@ -319,7 +301,7 @@ app.use("/api/research-directory", researchDirectoryRoutes);
 // Return JSON 404 for unhandled /api requests (Prevents returning HTML to API callers)
 app.use((req, res, next) => {
   if (req.path.startsWith("/api/")) {
-    return res.status(404).json({ success: false, message: `API endpoint ${req.originalUrl} not found` });
+    return res.status(404).json({ success: false, message: "API endpoint not found" });
   }
   next();
 });
@@ -349,10 +331,15 @@ for (const [url, directory] of [
 // If an image in /uploads is not found locally, fall back to hosted uploads in local dev; otherwise return 404 JSON
 app.use("/uploads", (req, res) => {
   const isLocalHost = req.hostname === "localhost" || req.hostname === "127.0.0.1";
-  if (isLocalHost && !process.env.RENDER && !process.env.VERCEL) {
+  if (isLocalHost && !isProduction()) {
     return res.redirect(302, `https://eventhub-kyn9.onrender.com${req.originalUrl}`);
   }
   return res.status(404).json({ success: false, message: "Upload file not found" });
+});
+
+app.use("/api", (req, res) => {
+  if (req.path === "/") return res.json({ success: true, service: "TRACE Projects Unified Backend API" });
+  return res.status(404).json({ success: false, message: "API route not found", requestId: req.id });
 });
 
 // Serve static public files with 1-day browser caching
@@ -374,20 +361,21 @@ app.use((req, res) => {
 
 // Central Express error handler
 app.use((err, req, res, next) => {
-  const status = err.status || err.statusCode || 500;
+  const code = err.code === 11000 ? 409 :
+    ["CastError", "ValidationError"].includes(err.name) ? 400 : err.status || err.statusCode;
+  const status = Number.isInteger(code) && code >= 400 && code < 600 ? code : 500;
   const log = req.log || logger;
-  log.error({ err, requestId: req.id, method: req.method, path: req.originalUrl, status }, "Unhandled Express error");
+  log.error({ requestId: req.id, method: req.method, status }, "Unhandled Express error");
   if (status >= 500) {
-    captureException(err, { requestId: req.id, method: req.method, path: req.originalUrl });
+    captureException(err, { requestId: req.id, method: req.method });
   }
   if (res.headersSent) return next(err);
   res.status(status).json({
     success: false,
     requestId: req.id,
-    message:
-      status >= 500 && process.env.NODE_ENV === "production"
-        ? "Internal server error"
-        : err.message || "Internal server error",
+    message: status >= 500 ? "Internal server error" :
+      status === 409 ? "Record already exists" :
+      status === 413 ? "Request too large" : "Request rejected",
   });
 });
 

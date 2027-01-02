@@ -1,3 +1,4 @@
+import { sessionFetch } from '../../../services/session';
 import React, { useState } from 'react';
 
 /**
@@ -20,7 +21,7 @@ export default function CloudinaryUploader({
   const [errorMsg, setErrorMsg] = useState('');
   const [fileName, setFileName] = useState('');
 
-  const handleFileSelect = (e) => {
+  const handleFileSelect = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
@@ -39,16 +40,13 @@ export default function CloudinaryUploader({
     setResourceType(isVideo ? 'video' : 'image');
     setUploading(true);
 
-    const token = localStorage.getItem('eventhub_token');
     const formData = new FormData();
     formData.append('file', file);
 
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/upload');
 
-    if (token) {
-      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-    }
+    xhr.withCredentials = true;
 
     // 5 minute timeout for large video uploads
     xhr.timeout = 300000;
@@ -90,7 +88,18 @@ export default function CloudinaryUploader({
       setErrorMsg('Upload timed out after 5 minutes. Please try again with a compressed video.');
     };
 
-    xhr.send(formData);
+    try {
+      const session = await sessionFetch('/api/auth/me');
+      if (!session.ok) {
+        setErrorMsg('Please sign in again before uploading.');
+        setUploading(false);
+        return;
+      }
+      xhr.send(formData);
+    } catch {
+      setUploading(false);
+      setErrorMsg('Upload unavailable. Please check your connection.');
+    }
   };
 
   return (

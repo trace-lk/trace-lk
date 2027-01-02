@@ -74,13 +74,10 @@ const dispatchContactEmails = ({ name, email, subject, programOfInterest, messag
 // @desc    Submit contact message from homepage
 const submitContactMessage = async (req, res, next) => {
   try {
-    let { name, email, subject, programOfInterest, message, userId } = req.body;
-
-    if (req.user) {
-      name = name || req.user.name;
-      email = email || req.user.email;
-      userId = userId || req.user._id || req.user.id;
-    }
+    const { name, email, subject, programOfInterest, message } = req.body;
+    // Guest contact details do not establish account ownership.
+    const userId = req.user?.email?.toLowerCase() === email?.toLowerCase()
+      ? (req.user?._id || req.user?.id) : null;
 
     if (!name || !email || !message) {
       return res.status(400).json({
@@ -92,19 +89,9 @@ const submitContactMessage = async (req, res, next) => {
     const cleanMessageText = message.replace(/^\[Follow-up Reply\]:\s*/i, '').trim();
 
     if (isDbConnected()) {
-      let resolvedUserId = userId || (req.user ? (req.user._id || req.user.id) : null);
-      if (!resolvedUserId) {
-        const foundUser = await User.findOne({ email: email.toLowerCase() });
-        if (foundUser) resolvedUserId = foundUser._id;
-      }
-
-      // Check if an existing contact message thread already exists for this user/email
-      let existing = await ContactMessage.findOne({
-        $or: [
-          resolvedUserId ? { userId: resolvedUserId } : null,
-          { email: email.toLowerCase() },
-        ].filter(Boolean),
-      }).sort({ createdAt: -1 });
+      const existing = userId
+        ? await ContactMessage.findOne({ userId }).sort({ createdAt: -1 })
+        : null;
 
       if (existing) {
         if (!Array.isArray(existing.conversation) || existing.conversation.length === 0) {
@@ -147,7 +134,7 @@ const submitContactMessage = async (req, res, next) => {
       }
 
       const contact = await ContactMessage.create({
-        userId: resolvedUserId,
+        userId,
         name,
         email: email.toLowerCase(),
         subject: subject || 'General Inquiry / Program Expression',
@@ -172,18 +159,8 @@ const submitContactMessage = async (req, res, next) => {
     }
 
     // In-memory fallback
-    let fallbackUserId = userId || (req.user ? (req.user._id || req.user.id) : null);
-    if (!fallbackUserId) {
-      const foundMockUser = mockStore.users.find(
-        (u) => u.email && u.email.toLowerCase() === email.toLowerCase()
-      );
-      if (foundMockUser) fallbackUserId = foundMockUser._id || foundMockUser.id;
-    }
-
-    let existingMock = mockStore.contactMessages.find(
-      (m) =>
-        (fallbackUserId && (m.userId === fallbackUserId || m.id === fallbackUserId)) ||
-        (m.email && m.email.toLowerCase() === email.toLowerCase())
+    const existingMock = userId && mockStore.contactMessages.find(
+      m => String(m.userId) === String(userId)
     );
 
     if (existingMock) {
@@ -225,7 +202,7 @@ const submitContactMessage = async (req, res, next) => {
     const newMsg = {
       _id: `mock_cnt_${Date.now()}`,
       id: `mock_cnt_${Date.now()}`,
-      userId: fallbackUserId,
+      userId,
       name,
       email: email.toLowerCase(),
       subject: subject || 'General Inquiry / Program Expression',
@@ -261,8 +238,7 @@ const groupMessagesBySender = (rawMessages) => {
 
   for (const doc of rawMessages) {
     const msg = doc.toObject ? doc.toObject() : { ...doc };
-    const emailKey = (msg.email || '').toLowerCase().trim();
-    const key = emailKey || (msg.userId ? String(msg.userId) : String(msg._id || msg.id));
+    const key = msg.userId ? 'account:' + msg.userId : 'guest:' + (msg._id || msg.id);
 
     if (!map.has(key)) {
       let conv = Array.isArray(msg.conversation) && msg.conversation.length > 0
@@ -406,10 +382,8 @@ const updateContactMessageStatus = async (req, res, next) => {
       // Dispatch Notification to the participant if a reply was written
       if (replyNotes && replyNotes.trim()) {
         try {
-          let participantUser = contact.userId ? await User.findById(contact.userId) : null;
-          if (!participantUser) {
-            participantUser = await User.findOne({ email: contact.email.toLowerCase() });
-          }
+          const participantUser = contact.userId ? await User.findById(contact.userId) : null;
+
 
           if (participantUser) {
             await Notification.create({
@@ -485,16 +459,10 @@ const updateContactMessageStatus = async (req, res, next) => {
 const getMyContactMessages = async (req, res, next) => {
   try {
     const userId = req.user.id || req.user._id;
-    const userEmail = req.user.email ? req.user.email.toLowerCase() : '';
 
     if (isDbConnected()) {
       const { page, limit, skip } = parsePagination(req.query);
-      const rawMessages = await ContactMessage.find({
-        $or: [
-          { userId: userId },
-          { email: userEmail },
-        ],
-      })
+      const rawMessages = await ContactMessage.find({ userId })
         .select('-__v')
         .sort({ createdAt: -1 })
         .skip(skip)
@@ -507,8 +475,7 @@ const getMyContactMessages = async (req, res, next) => {
 
     const list = mockStore.contactMessages.filter(
       (m) =>
-        (m.userId && m.userId.toString() === userId.toString()) ||
-        (m.email && m.email.toLowerCase() === userEmail)
+        (m.userId && m.userId.toString() === userId.toString())
     );
     const consolidated = groupMessagesBySender(list);
     res.json({ success: true, count: consolidated.length, data: consolidated });
@@ -530,13 +497,12 @@ const participantReplyContactMessage = async (req, res, next) => {
     }
 
     if (isDbConnected()) {
-      const isAdmin = ['admin', 'super_admin', 'branch_admin'].includes(req.user.role);
+      const isAdmin = ['admin', 'super_admin'].includes(req.user.role);
       const isOwnedByCaller = (doc) => {
         if (!doc) return false;
         if (isAdmin) return true;
         const matchesUserId = doc.userId && String(doc.userId) === String(userId);
-        const matchesEmail = doc.email && doc.email.toLowerCase() === userEmail;
-        return Boolean(matchesUserId || matchesEmail);
+        return Boolean(matchesUserId);
       };
 
       let contact = null;
@@ -571,7 +537,7 @@ const participantReplyContactMessage = async (req, res, next) => {
 
         if (safeSearchSubject) {
           contact = await ContactMessage.findOne({
-            $or: [{ userId }, { email: userEmail }],
+            userId,
             $and: [
               {
                 $or: [
@@ -586,7 +552,7 @@ const participantReplyContactMessage = async (req, res, next) => {
         if (!contact) {
           // Find latest contact message by this user
           contact = await ContactMessage.findOne({
-            $or: [{ userId }, { email: userEmail }],
+            userId,
           }).sort({ createdAt: -1 });
         }
 
@@ -643,14 +609,13 @@ const participantReplyContactMessage = async (req, res, next) => {
     }
 
     // MockStore fallback
-    const isAdmin = ['admin', 'super_admin', 'branch_admin'].includes(req.user.role);
+    const isAdmin = ['admin', 'super_admin'].includes(req.user.role);
     let msg = mockStore.contactMessages.find((m) => m._id === id || m.id === id);
     if (
       msg &&
       !isAdmin &&
       !(
-        (msg.userId && msg.userId.toString() === userId.toString()) ||
-        (msg.email && msg.email.toLowerCase() === userEmail)
+        (msg.userId && msg.userId.toString() === userId.toString())
       )
     ) {
       return res.status(403).json({
@@ -661,8 +626,7 @@ const participantReplyContactMessage = async (req, res, next) => {
     if (!msg) {
       msg = mockStore.contactMessages.find(
         (m) =>
-          (m.userId && m.userId.toString() === userId.toString()) ||
-          (m.email && m.email.toLowerCase() === userEmail)
+          (m.userId && m.userId.toString() === userId.toString())
       );
     }
 

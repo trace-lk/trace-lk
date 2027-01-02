@@ -1,3 +1,4 @@
+import { sessionFetch } from '../services/session';
 import '../features/events/index.css';
 import React, { useState, useEffect } from 'react';
 import { cachedFetchJson } from '../services/apiCache';
@@ -100,7 +101,7 @@ const getInitialTab = () => {
 export default function App() {
   const [events, setEvents] = useState(() => {
     try {
-      const cached = localStorage.getItem('eventhub_cached_events') || sessionStorage.getItem('eventhub_cached_events');
+      const cached = localStorage.getItem('eventhub_public_events_v2') || sessionStorage.getItem('eventhub_public_events_v2');
       if (cached) {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -112,7 +113,7 @@ export default function App() {
   const [eventStatus, setEventStatus] = useState('all');
   const [loading, setLoading] = useState(() => {
     try {
-      const cached = localStorage.getItem('eventhub_cached_events') || sessionStorage.getItem('eventhub_cached_events');
+      const cached = localStorage.getItem('eventhub_public_events_v2') || sessionStorage.getItem('eventhub_public_events_v2');
       const parsed = cached ? JSON.parse(cached) : [];
       return !(Array.isArray(parsed) && parsed.length > 0);
     } catch {
@@ -124,16 +125,7 @@ export default function App() {
   const [selectedDetailsEvent, setSelectedDetailsEvent] = useState(null);
   const [selectedPastEvent, setSelectedPastEvent] = useState(null);
 
-  // Auth State (Pre-populated from localStorage for instantaneous 0ms session recovery)
-  const [token, setToken] = useState(() => localStorage.getItem('eventhub_token') || null);
-  const [currentUser, setCurrentUser] = useState(() => {
-    try {
-      const u = localStorage.getItem('eventhub_user');
-      return u ? JSON.parse(u) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [currentUser, setCurrentUser] = useState(null);
 
   // Modals State
   const [regEvent, setRegEvent] = useState(null);
@@ -142,7 +134,10 @@ export default function App() {
   const [showMyRegs, setShowMyRegs] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
   const [showSignup, setShowSignup] = useState(false);
-  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [showForgotPassword, setShowForgotPassword] = useState(() => {
+    const query = new URLSearchParams(window.location.search);
+    return query.has('forgot-password') || query.has('reset-password');
+  });
   const [forgotPasswordEmail, setForgotPasswordEmail] = useState('');
   const [loginPrefillEmail, setLoginPrefillEmail] = useState('');
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -218,8 +213,8 @@ export default function App() {
         setEvents((prev) => {
           const filtered = prev.filter((evt) => String(evt._id || evt.id) !== targetId);
           try {
-            localStorage.setItem('eventhub_cached_events', JSON.stringify(filtered));
-            sessionStorage.setItem('eventhub_cached_events', JSON.stringify(filtered));
+            localStorage.setItem('eventhub_public_events_v2', JSON.stringify(filtered));
+            sessionStorage.setItem('eventhub_public_events_v2', JSON.stringify(filtered));
           } catch { }
           return filtered;
         });
@@ -247,8 +242,8 @@ export default function App() {
             ? prev.map((evt) => (String(evt._id || evt.id) === targetId ? { ...evt, ...updated } : evt))
             : [updated, ...prev];
           try {
-            localStorage.setItem('eventhub_cached_events', JSON.stringify(updatedList));
-            sessionStorage.setItem('eventhub_cached_events', JSON.stringify(updatedList));
+            localStorage.setItem('eventhub_public_events_v2', JSON.stringify(updatedList));
+            sessionStorage.setItem('eventhub_public_events_v2', JSON.stringify(updatedList));
           } catch { }
           return updatedList;
         });
@@ -404,8 +399,8 @@ export default function App() {
           if (fresh.success && Array.isArray(fresh.data)) {
             setEvents(fresh.data);
             try {
-              localStorage.setItem('eventhub_cached_events', JSON.stringify(fresh.data));
-              sessionStorage.setItem('eventhub_cached_events', JSON.stringify(fresh.data));
+              localStorage.setItem('eventhub_public_events_v2', JSON.stringify(fresh.data));
+              sessionStorage.setItem('eventhub_public_events_v2', JSON.stringify(fresh.data));
             } catch { }
           }
         },
@@ -413,8 +408,8 @@ export default function App() {
       if (result.success && Array.isArray(result.data)) {
         setEvents(result.data);
         try {
-          localStorage.setItem('eventhub_cached_events', JSON.stringify(result.data));
-          sessionStorage.setItem('eventhub_cached_events', JSON.stringify(result.data));
+          localStorage.setItem('eventhub_public_events_v2', JSON.stringify(result.data));
+          sessionStorage.setItem('eventhub_public_events_v2', JSON.stringify(result.data));
         } catch { }
       } else if (!silent && events.length === 0) {
         showToast(result.message || 'Failed to load events', 'error');
@@ -436,72 +431,26 @@ export default function App() {
     } catch { }
   };
 
-  const checkAuthStatus = async (authToken) => {
-    if (!authToken) {
-      setCurrentUser(null);
-      return;
-    }
-    try {
-      let response = await fetch('/api/auth/me', {
-        credentials: 'include',
-        headers: { Authorization: `Bearer ${authToken}` },
-      });
-      if (response.status === 401) {
-        const storedRefresh = localStorage.getItem('eventhub_refresh_token');
-        const refreshRes = await fetch('/api/auth/refresh', {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(storedRefresh ? { refreshToken: storedRefresh } : {}),
-        });
-        const refreshData = await refreshRes.json().catch(() => null);
-        if (refreshRes.ok && refreshData?.success && refreshData?.data?.token) {
-          const freshToken = refreshData.data.token;
-          setToken(freshToken);
-          localStorage.setItem('eventhub_token', freshToken);
-          if (refreshData.data.refreshToken) {
-            localStorage.setItem('eventhub_refresh_token', refreshData.data.refreshToken);
-          }
-          response = await fetch('/api/auth/me', {
-            credentials: 'include',
-            headers: { Authorization: `Bearer ${freshToken}` },
-          });
-        }
-      }
-      const result = await response.json();
-      if (result.success && result.data) {
-        setCurrentUser(result.data);
-      } else {
-        setToken(null);
-        setCurrentUser(null);
-        localStorage.removeItem('eventhub_token');
-        localStorage.removeItem('eventhub_refresh_token');
-      }
-    } catch (error) {
-      console.error('Auth verification error:', error);
-      setToken(null);
-      setCurrentUser(null);
-      localStorage.removeItem('eventhub_token');
-      localStorage.removeItem('eventhub_refresh_token');
-    }
-  };
-
   useEffect(() => {
     fetchEvents(events.length > 0);
     prefetchVenues();
-    checkAuthStatus(token);
+    let active = true;
+    if (localStorage.getItem('eventhub_user')) {
+      sessionFetch('/api/auth/me').then(async response => {
+        const result = await response.json();
+        if (!active) return;
+        if (response.ok && result.success) setCurrentUser(result.data);
+        else if (response.status === 401) localStorage.removeItem('eventhub_user');
+      }).catch(() => {});
+    }
+    return () => { active = false; };
   // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleAuthSuccess = (data) => {
-    setToken(data.token);
     setCurrentUser(data.user);
-    localStorage.setItem('eventhub_token', data.token);
-    if (data.refreshToken) {
-      localStorage.setItem('eventhub_refresh_token', data.refreshToken);
-    }
     try {
-      localStorage.setItem('eventhub_user', JSON.stringify(data.user));
+      localStorage.setItem('eventhub_user', JSON.stringify({ role: data.user.role }));
     } catch { }
 
     if (isEventAdmin(data.user)) window.location.assign(ADMIN_HUB_HREF);
@@ -511,14 +460,17 @@ export default function App() {
     setShowLogoutConfirm(true);
   };
 
-  const confirmLogout = () => {
+  const confirmLogout = async () => {
     setShowLogoutConfirm(false);
-    fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
-    fetch('/api/academy/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
-    setToken(null);
+    const signedOut = await Promise.all(['/api/auth/logout', '/api/academy/auth/logout'].map(url =>
+      fetch(url, { method: 'POST' }).then(res => res.ok).catch(() => false)
+    ));
+    if (!signedOut.every(Boolean)) {
+      showToast('Sign-out could not be confirmed. Please retry.', 'error');
+      return;
+    }
     setCurrentUser(null);
-    localStorage.removeItem('eventhub_token');
-    localStorage.removeItem('eventhub_refresh_token');
+    localStorage.removeItem('trace_user');
     localStorage.removeItem('eventhub_user');
     try {
       sessionStorage.removeItem('eventhub_admin_cached_bookings');
@@ -567,7 +519,7 @@ export default function App() {
       let targetEvt = events.find((e) => String(e._id || e.id) === String(notif.meta.eventId));
       if (!targetEvt) {
         try {
-          const res = await fetch(`/api/events/${notif.meta.eventId}`);
+          const res = await sessionFetch(`/api/events/${notif.meta.eventId}`);
           const d = await res.json();
           if (d.success && d.data) targetEvt = d.data;
         } catch {}
@@ -614,10 +566,7 @@ export default function App() {
     if (sessionStorage.getItem(sessionKey)) return;
 
     try {
-      const authToken = token || localStorage.getItem('eventhub_token');
-      if (!authToken) return;
-      const res = await fetch(`/api/registrations/user/${encodeURIComponent(user.email.trim())}`, {
-        headers: { Authorization: `Bearer ${authToken}` },
+      const res = await sessionFetch(`/api/registrations/user/${encodeURIComponent(user.email.trim())}`, {
       });
       const data = await res.json();
       if (data.success && Array.isArray(data.data) && data.data.length > 0) {
@@ -775,7 +724,6 @@ export default function App() {
 
           {activeTab === 'profile' && (
             <ProfilePage
-              token={token}
               currentUser={currentUser}
               setCurrentUser={setCurrentUser}
               logout={promptLogout}

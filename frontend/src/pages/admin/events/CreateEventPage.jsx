@@ -1,3 +1,4 @@
+import { sessionFetch } from '../../../services/session';
 import React, { useState } from 'react';
 import { isEventPast, notifyEventUpdated } from '../../../features/events/utils/eventUtils';
 import { isValidYouTubeUrl } from '../../../features/events/utils/youtubeUtils';
@@ -92,25 +93,21 @@ export default function CreateEventPage({ onCancel, onEventCreated, showToast, c
     if (!file) return;
 
     setCoverFileName(file.name);
-    const token = localStorage.getItem('eventhub_token');
-    if (token) {
-      const formData = new FormData();
-      formData.append('file', file);
-      try {
-        const res = await fetch('/api/upload', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: formData,
-        });
-        const result = await res.json();
-        if (result.success && result.data?.url) {
-          setCoverImage(result.data.url);
-          if (showToast) showToast('Cover image uploaded to CDN successfully!', 'success');
-          return;
-        }
-      } catch (uploadErr) {
-        console.warn('CDN upload fallback triggered:', uploadErr);
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      const res = await sessionFetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      const result = await res.json();
+      if (result.success && result.data?.url) {
+        setCoverImage(result.data.url);
+        if (showToast) showToast('Cover image uploaded to CDN successfully!', 'success');
+        return;
       }
+    } catch (uploadErr) {
+      console.warn('CDN upload fallback triggered:', uploadErr);
     }
 
     compressImageFile(file, 1200, 800, 0.8, (compressedBase64) => {
@@ -124,25 +121,21 @@ export default function CreateEventPage({ onCancel, onEventCreated, showToast, c
     const file = e.target.files[0];
     if (!file) return;
 
-    const token = localStorage.getItem('eventhub_token');
-    if (token) {
-      const formData = new FormData();
-      formData.append('file', file);
-      try {
-        const res = await fetch('/api/upload', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: formData,
-        });
-        const result = await res.json();
-        if (result.success && result.data?.url) {
-          setSpeakerAvatar(result.data.url);
-          if (showToast) showToast('Speaker photo uploaded to CDN successfully!', 'success');
-          return;
-        }
-      } catch (uploadErr) {
-        console.warn('CDN speaker avatar upload fallback triggered:', uploadErr);
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      const res = await sessionFetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      const result = await res.json();
+      if (result.success && result.data?.url) {
+        setSpeakerAvatar(result.data.url);
+        if (showToast) showToast('Speaker photo uploaded to CDN successfully!', 'success');
+        return;
       }
+    } catch (uploadErr) {
+      console.warn('CDN speaker avatar upload fallback triggered:', uploadErr);
     }
 
     compressImageFile(file, 400, 400, 0.85, (compressedBase64) => {
@@ -216,69 +209,16 @@ export default function CreateEventPage({ onCancel, onEventCreated, showToast, c
     };
 
     try {
-      let authToken = localStorage.getItem('eventhub_token');
-      const refreshToken = localStorage.getItem('eventhub_refresh_token');
-
-      // Refresh access token if missing and refresh token is available
-      if (!authToken && refreshToken) {
-        try {
-          const authRes = await fetch('/api/auth/refresh', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ refreshToken }),
-          });
-          const authData = await authRes.json();
-          if (authData.success && authData.data?.token) {
-            authToken = authData.data.token;
-            localStorage.setItem('eventhub_token', authToken);
-            if (authData.data.refreshToken) {
-              localStorage.setItem('eventhub_refresh_token', authData.data.refreshToken);
-            }
-          }
-        } catch (authErr) {
-          console.warn('Token refresh error:', authErr);
-        }
-      }
 
       const headers = {
         'Content-Type': 'application/json',
       };
-      if (authToken) {
-        headers['Authorization'] = `Bearer ${authToken}`;
-      }
 
-      let response = await fetch('/api/events', {
+      const response = await sessionFetch('/api/events', {
         method: 'POST',
         headers,
         body: JSON.stringify(payload),
       });
-
-      // If access token expired, refresh session via refreshToken and retry once
-      if ((response.status === 401 || response.status === 403) && refreshToken) {
-        try {
-          const authRes = await fetch('/api/auth/refresh', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ refreshToken }),
-          });
-          const authData = await authRes.json();
-          if (authData.success && authData.data?.token) {
-            authToken = authData.data.token;
-            localStorage.setItem('eventhub_token', authToken);
-            if (authData.data.refreshToken) {
-              localStorage.setItem('eventhub_refresh_token', authData.data.refreshToken);
-            }
-            headers['Authorization'] = `Bearer ${authToken}`;
-            response = await fetch('/api/events', {
-              method: 'POST',
-              headers,
-              body: JSON.stringify(payload),
-            });
-          }
-        } catch (authRetryErr) {
-          console.warn('Auth retry notice:', authRetryErr);
-        }
-      }
 
       const result = await response.json();
 

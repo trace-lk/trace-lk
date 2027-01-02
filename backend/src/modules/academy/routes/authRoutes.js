@@ -1,4 +1,5 @@
 'use strict';
+const { validate } = require("../../../shared/middleware/validate");
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const {
@@ -23,18 +24,19 @@ const academyAuthLimiter = rateLimit({
   message: { success: false, message: 'Too many authentication requests. Please try again after 15 minutes.' },
   standardHeaders: true,
   legacyHeaders: false,
-  validate: { xForwardedForHeader: false, forwardedHeader: false },
 });
 
-router.post('/register', academyAuthLimiter, register);
-router.post('/login', academyAuthLimiter, login);
+router.post('/register', academyAuthLimiter, validate("register"), register);
+router.post('/login', academyAuthLimiter, validate("login"), login);
 router.post('/refresh', academyAuthLimiter, refreshSession);
 router.post('/logout', logout);
-router.post('/forgot-password', academyAuthLimiter, forgotPassword);
-router.post('/verify-reset-code', academyAuthLimiter, verifyResetCode);
-router.post('/reset-password', academyAuthLimiter, resetPassword);
+router.post('/forgot-password', academyAuthLimiter, validate("forgot"), forgotPassword);
+router.post('/verify-reset-code', academyAuthLimiter, validate("verifyCode"), verifyResetCode);
+router.post('/reset-password', academyAuthLimiter, validate("resetAcademy"), resetPassword);
 router.get('/me', protect, getMe);
-router.put('/profile', protect, updateProfile);
-router.put('/password', protect, changePassword);
+router.put('/profile', protect, validate("academyProfile"), updateProfile);
+router.put('/password', protect, validate("password"), changePassword);
+
+require("../../../shared/auth/sessions").sessionRoutes(router, protect);
 
 module.exports = router;

@@ -1,3 +1,4 @@
+const { branchFilter } = require("../branchAccess");
 const Venue = require("../models/Venue");
 const mongoose = require("mongoose");
 const logger = require("../../../shared/logger");
@@ -100,7 +101,7 @@ const getVenues = async (req, res) => {
 };
 
 // POST /api/venues (Create new venue)
-const createVenue = async (req, res) => {
+const createVenue = async (req, res, next) => {
   try {
     const { name, branch, city, province, address, capacity, rentalPrice, pricePerHour, isOnDemand, includeTax, taxLabelType, status, type, coverImage, images, amenities, description } = req.body;
 
@@ -145,7 +146,7 @@ const createVenue = async (req, res) => {
     const venueObj = {
       _id: newVenueId,
       name,
-      branch: branch || "TRACE Expert City (Colombo)",
+      branch: branchFilter(req.user).branch || branch || "TRACE Expert City (Colombo)",
       city: city || "Colombo, Sri Lanka",
       province: province || "Western Province",
       address,
@@ -165,26 +166,17 @@ const createVenue = async (req, res) => {
       updatedAt: new Date().toISOString(),
     };
 
-    // Update in-memory cache instantly
-    venuesCache = sortVenuesWesternFirst([venueObj, ...venuesCache.filter(v => String(v._id || v.id) !== String(newVenueId))]);
+    const venue = await new Venue(venueObj).save();
+    venuesCache = sortVenuesWesternFirst([venue.toObject(), ...venuesCache]);
     isVenuesCacheLoaded = true;
-
-    // Persist to MongoDB
-    try {
-      const venue = new Venue(venueObj);
-      await venue.save();
-    } catch (dbErr) {
-      logger.warn({ err: dbErr.message }, "MongoDB venue save notice (cached in memory)");
-    }
-
     res.status(201).json({ success: true, message: "Venue added successfully!", data: venueObj });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Failed to create venue", error: error.message });
+    return next(error);
   }
 };
 
 // PUT /api/venues/:id (Update existing venue)
-const updateVenue = async (req, res) => {
+const updateVenue = async (req, res, next) => {
   try {
     const { name, branch, city, province, address, capacity, rentalPrice, pricePerHour, isOnDemand, includeTax, taxLabelType, status, type, coverImage, images, amenities, description } = req.body;
 
@@ -214,7 +206,11 @@ const updateVenue = async (req, res) => {
 
     const updateFields = {};
     if (name !== undefined) updateFields.name = name;
-    if (branch !== undefined) updateFields.branch = branch;
+    const scope = branchFilter(req.user);
+    if (branch !== undefined && scope.branch && branch !== scope.branch) {
+      return res.status(403).json({ success: false, message: "Cannot transfer venues." });
+    }
+    if (branch !== undefined && !scope.branch) updateFields.branch = branch;
     if (city !== undefined) updateFields.city = city;
     if (province !== undefined) updateFields.province = province;
     if (address !== undefined) updateFields.address = address;
@@ -248,36 +244,26 @@ const updateVenue = async (req, res) => {
     }
     if (description !== undefined) updateFields.description = description;
 
-    // Update in-memory cache instantly
-    venuesCache = venuesCache.map(v => {
-      const vId = String(v._id || v.id);
-      if (vId === String(req.params.id)) {
-        return { ...v, ...updateFields, updatedAt: new Date().toISOString() };
-      }
-      return v;
-    });
-
-    try {
-      const venue = await Venue.findByIdAndUpdate(req.params.id, updateFields, { returnDocument: 'after', runValidators: true });
-      return res.json({ success: true, message: "Venue updated successfully!", data: venue || updateFields });
-    } catch (dbErr) {
-      return res.json({ success: true, message: "Venue updated successfully!", data: updateFields });
-    }
+    const venue = await Venue.findOneAndUpdate(
+      { _id: req.params.id, ...scope }, { $set: updateFields },
+      { returnDocument: "after", runValidators: true }
+    ).lean();
+    if (!venue) return res.status(404).json({ success: false, message: "Venue not found" });
+    venuesCache = venuesCache.map(v => String(v._id || v.id) === req.params.id ? venue : v);
+    return res.json({ success: true, message: "Venue updated successfully!", data: venue });
   } catch (error) {
-    // If DB is slow, still confirm update from cache
-    res.json({ success: true, message: "Venue updated successfully!", data: req.body });
+    return next(error);
   }
 };
 
-// DELETE /api/venues/:id (Delete venue)
-const deleteVenue = async (req, res) => {
+const deleteVenue = async (req, res, next) => {
   try {
-    venuesCache = venuesCache.filter(v => String(v._id || v.id) !== String(req.params.id));
-    await Venue.findByIdAndDelete(req.params.id);
-    res.json({ success: true, message: "Venue deleted successfully" });
+    const venue = await Venue.findOneAndDelete({ _id: req.params.id, ...branchFilter(req.user) });
+    if (!venue) return res.status(404).json({ success: false, message: "Venue not found" });
+    venuesCache = venuesCache.filter(v => String(v._id || v.id) !== req.params.id);
+    return res.json({ success: true, message: "Venue deleted successfully" });
   } catch (error) {
-    venuesCache = venuesCache.filter(v => String(v._id || v.id) !== String(req.params.id));
-    res.json({ success: true, message: "Venue deleted successfully" });
+    return next(error);
   }
 };
 

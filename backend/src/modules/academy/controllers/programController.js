@@ -139,9 +139,7 @@ const getProgramBySlug = async (req, res, next) => {
 
 // Helper to normalize program payload
 const prepareProgramData = (body, isCreate = false) => {
-  const data = { ...body };
-  delete data._id;
-  delete data.id;
+  const data = { ...body }; // Route schema has stripped non-editable fields.
 
   if (data.title && !data.slug && isCreate) {
     data.slug = data.title

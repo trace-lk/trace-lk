@@ -1,3 +1,4 @@
+import { withRefreshLock } from '../../../services/session';
 import axios from 'axios';
 
 const getBaseURL = () => {
@@ -15,13 +16,8 @@ const api = axios.create({
   },
 });
 
-// Request interceptor to automatically add JWT Bearer token
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('trace_token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
     if (config.data instanceof FormData && config.headers) {
       delete config.headers['Content-Type'];
     }
@@ -49,25 +45,13 @@ api.interceptors.response.use(
       originalRequest._retry = true;
       try {
         if (!pendingRefreshPromise) {
-          pendingRefreshPromise = api
-            .post('/auth/refresh')
-            .then((res) => {
-              const newToken = res.data?.token;
-              if (newToken) {
-                localStorage.setItem('trace_token', newToken);
-              }
-              return newToken;
-            })
+          pendingRefreshPromise = withRefreshLock('academy', () => api.post('/auth/refresh'))
+            .then(res => res.data?.success === true)
             .finally(() => {
               pendingRefreshPromise = null;
             });
         }
-        const refreshedToken = await pendingRefreshPromise;
-        if (refreshedToken) {
-          originalRequest.headers = originalRequest.headers || {};
-          originalRequest.headers.Authorization = `Bearer ${refreshedToken}`;
-          return api(originalRequest);
-        }
+        if (await pendingRefreshPromise) return api(originalRequest);
       } catch {
         // Refresh failed or expired; propagate the original 401
       }
@@ -83,7 +67,7 @@ export const authService = {
     return res.data;
   },
   refresh: async () => {
-    const res = await api.post('/auth/refresh');
+    const res = await withRefreshLock('academy', () => api.post('/auth/refresh'));
     return res.data;
   },
   logout: async () => {

@@ -16,7 +16,7 @@ const handleImageUpload = (req, res, next) => {
       const message =
         err.code === 'LIMIT_FILE_SIZE'
           ? 'Image too large. Maximum supported image size is 10MB.'
-          : err.message || 'Image upload error';
+          : 'Invalid image or upload failed.';
       return res.status(400).json({ success: false, message });
     }
     return next();

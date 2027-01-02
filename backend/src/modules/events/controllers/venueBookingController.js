@@ -1,3 +1,5 @@
+const { branchFilter, canManage } = require("../branchAccess");
+const Venue = require("../models/Venue");
 const mongoose = require("mongoose");
 const VenueBooking = require("../models/VenueBooking");
 const { sendEmail } = require("../../../shared/emailHelper");
@@ -11,9 +13,10 @@ const getAllVenueBookings = async (req, res) => {
   const { page, limit, skip } = parsePagination(req.query);
 
   try {
+    const scope = branchFilter(req.user);
     const [bookings, total] = await Promise.all([
-      VenueBooking.find().select("-__v").sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
-      VenueBooking.countDocuments(),
+      VenueBooking.find(scope).select("-__v").sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      VenueBooking.countDocuments(scope),
     ]);
     res.json({
       success: true,
@@ -34,14 +37,14 @@ const getUserVenueBookings = async (req, res) => {
     const email = (req.params.email || "").trim().toLowerCase();
 
     // Verify caller authorization
-    const isAdmin = req.user && ["admin", "super_admin", "branch_admin"].includes(req.user.role);
+    const isAdmin = canManage(req.user, "manage_spaces");
     if (!isAdmin && (!req.user || req.user.email.toLowerCase() !== email)) {
       return res.status(403).json({ success: false, message: "Access denied. You can only view your own venue booking inquiries." });
     }
 
     const { page, limit, skip } = parsePagination(req.query);
     const bookings = await VenueBooking.find({
-      email: email
+      email, ...(isAdmin ? branchFilter(req.user) : {}),
     }).select("-__v").sort({ createdAt: -1 }).skip(skip).limit(limit).lean();
 
     res.json({ success: true, count: bookings.length, page, data: bookings });
@@ -53,7 +56,15 @@ const getUserVenueBookings = async (req, res) => {
 // POST /api/venue-bookings (Create new venue booking inquiry)
 const createVenueBooking = async (req, res) => {
   try {
-    const { venueId, venueName, branch, name, email, phone, eventTitle, eventDate, durationHours, guests, notes, price } = req.body;
+    const { venueId, name, email, phone, eventTitle, eventDate, durationHours, guests, notes, price } = req.body;
+
+    let { venueName, branch } = req.body;
+    if (mongoose.isObjectIdOrHexString(venueId)) {
+      const venue = await Venue.findById(venueId).select("name branch").lean();
+      if (!venue) return res.status(404).json({ success: false, message: "Venue not found" });
+      venueName = venue.name;
+      branch = venue.branch;
+    }
 
     if (!venueName || !name || !email || !phone || !eventTitle || !eventDate) {
       return res.status(400).json({
@@ -267,7 +278,7 @@ const updateVenueBookingStatus = async (req, res) => {
     } else {
       query = { bookingRef: idOrRef };
     }
-    const booking = await VenueBooking.findOne(query);
+    const booking = await VenueBooking.findOne({ ...query, ...branchFilter(req.user) });
 
     if (!booking) {
       return res.status(404).json({ success: false, message: "Booking inquiry not found" });
@@ -279,7 +290,7 @@ const updateVenueBookingStatus = async (req, res) => {
     await booking.save();
     res.json({ success: true, message: "Booking status updated successfully!", data: booking });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Failed to update booking status", error: error.message });
+    res.status(500).json({ success: false, message: "Failed to update booking status" });
   }
 };
 
@@ -293,13 +304,13 @@ const deleteVenueBooking = async (req, res) => {
     } else {
       query = { bookingRef: idOrRef };
     }
-    const booking = await VenueBooking.findOneAndDelete(query);
+    const booking = await VenueBooking.findOneAndDelete({ ...query, ...branchFilter(req.user) });
     if (!booking) {
       return res.status(404).json({ success: false, message: "Booking inquiry not found" });
     }
     res.json({ success: true, message: "Booking deleted successfully" });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Failed to delete booking", error: error.message });
+    res.status(500).json({ success: false, message: "Failed to delete booking" });
   }
 };
 

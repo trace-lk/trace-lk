@@ -1,3 +1,4 @@
+import { sessionFetch } from '../../../../services/session';
 import React from 'react';
 
 export default function AdminUsersTab({
@@ -10,7 +11,6 @@ export default function AdminUsersTab({
   setEditingAdminUser,
   setEditingAdminForm,
   handleSendEmailCredentials,
-  token,
   showToast,
 }) {
   return (
@@ -309,7 +309,7 @@ export default function AdminUsersTab({
 
                               <button
                                 className="icon-btn-action"
-                                title="Resend Credentials Email to Branch Admin"
+                                title="Resend account setup instructions"
                                 onClick={() => handleSendEmailCredentials(u)}
                                 style={{ color: '#5d4df6', background: '#eff6ff', border: '1px solid #bfdbfe' }}
                               >
@@ -327,12 +327,8 @@ export default function AdminUsersTab({
                                 )
                               ) {
                                 try {
-                                  const authToken = localStorage.getItem('eventhub_token') || token;
-                                  const res = await fetch(`/api/auth/users/${u._id}`, {
+                                  const res = await sessionFetch(`/api/auth/users/${u._id}`, {
                                     method: 'DELETE',
-                                    headers: {
-                                      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-                                    },
                                   });
                                   const data = await res.json();
                                   if (data.success) {

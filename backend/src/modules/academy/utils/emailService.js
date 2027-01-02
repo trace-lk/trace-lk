@@ -1,4 +1,5 @@
 'use strict';
+const { isProduction } = require("../../../shared/config");
 const nodemailer = require('nodemailer');
 const logger = require('../../../shared/logger.js');
 const securityUtils = require('../../../shared/securityUtils.js');
@@ -71,12 +72,11 @@ const sendEmailNotification = async ({ to, subject, html, text, replyTo }) => {
     }
   }
 
-  // Graceful development / demo logger
-  logger.info(
-    { to, subject, preview: (text || html?.substring(0, 150) || '') },
-    '[TRACE Notification System - Mock Email Dispatched]'
-  );
-
+  if (isProduction()) {
+    logger.warn('[SMTP] Email service unavailable');
+    return { success: false, error: 'Email service unavailable' };
+  }
+  logger.info('[TRACE Notification System - Mock Email Dispatched]');
   return { success: true, mode: 'mock', recipient: to };
 };
 

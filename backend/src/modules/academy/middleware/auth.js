@@ -1,22 +1,22 @@
 'use strict';
+const { isProduction } = require("../../../shared/config");
 const mongoose = require('mongoose');
 const User = require('../models/User.js');
 const { mockStore } = require('../config/mockStore.js');
+const sessions = require('../../../shared/auth/sessions');
 const sessionCookies = require('../../../shared/auth/sessionCookies.js');
 const logger = require('../../../shared/logger.js');
 
 const { getAccessTokenFromRequest, verifyJwt } = sessionCookies;
 
-const resolveAcademyUserFromDb = async (decoded) => {
-  let user = await User.findById(decoded.id).select('-password');
-  if (!user && decoded.email) {
-    user = await User.findOne({ email: String(decoded.email).toLowerCase().trim() }).select('-password');
-  }
-  return user;
+const isCurrent = (user, decoded) => user && (user.tokenVersion || 0) === decoded.tokenVersion;
+const resolveAcademyUserFromDb = async (req, decoded) => {
+  const user = await User.findById(decoded.id).select('-password -resetPasswordCode -resetPasswordExpires');
+  return user && await sessions.authenticate(req, user, decoded, 'academy') ? user : null;
 };
 
 const protect = async (req, res, next) => {
-  const token = getAccessTokenFromRequest(req);
+  const token = getAccessTokenFromRequest(req, 'academy');
 
   if (!token) {
     return res.status(401).json({
@@ -25,10 +25,10 @@ const protect = async (req, res, next) => {
     });
   }
 
-  const decoded = verifyJwt(token);
-  if (!decoded || !decoded.id || decoded.tokenType === 'refresh') {
+  const decoded = verifyJwt(token, 'academy');
+  if (!decoded || !decoded.id || decoded.tokenType !== 'access') {
     logger.warn(
-      { event: 'academy_auth_unauthorized', method: req.method, path: req.originalUrl, ip: req.ip, requestId: req.id },
+      { event: 'academy_auth_unauthorized', method: req.method, path: req.path, ip: req.ip, requestId: req.id },
       '[SECURITY] Rejected invalid or expired Academy token'
     );
     return res.status(401).json({
@@ -39,7 +39,7 @@ const protect = async (req, res, next) => {
 
   if (mongoose.connection.readyState === 1) {
     try {
-      const user = await resolveAcademyUserFromDb(decoded);
+      const user = await resolveAcademyUserFromDb(req, decoded);
       if (!user) {
         return res.status(401).json({
           success: false,
@@ -56,14 +56,13 @@ const protect = async (req, res, next) => {
     }
   }
 
-  if (process.env.NODE_ENV !== 'production') {
+  if (!isProduction()) {
     const mockUser = mockStore.users.find(
       (u) =>
-        String(u._id || u.id) === String(decoded.id) ||
-        (decoded.email && u.email?.toLowerCase() === String(decoded.email).toLowerCase())
+        String(u._id || u.id) === decoded.id && isCurrent(u, decoded)
     );
-    if (mockUser) {
-      const { password, ...safeUser } = mockUser;
+    if (mockUser && await sessions.authenticate(req, mockUser, decoded, 'academy')) {
+      const { password, resetPasswordCode, resetPasswordExpires, ...safeUser } = mockUser;
       req.user = safeUser;
       return next();
     }
@@ -80,14 +79,14 @@ const protect = async (req, res, next) => {
 };
 
 const adminOnly = (req, res, next) => {
-  if (req.user && ['admin', 'super_admin', 'branch_admin'].includes(req.user.role)) {
+  if (req.user && ['admin', 'super_admin'].includes(req.user.role)) {
     next();
   } else {
     logger.warn(
       {
         event: 'academy_auth_forbidden',
         method: req.method,
-        path: req.originalUrl,
+        path: req.path,
         ip: req.ip,
         role: req.user?.role || 'unauthenticated',
         requestId: req.id,
@@ -102,27 +101,26 @@ const adminOnly = (req, res, next) => {
 };
 
 const optionalAuth = async (req, res, next) => {
-  const token = getAccessTokenFromRequest(req);
+  const token = getAccessTokenFromRequest(req, 'academy');
   if (!token) return next();
 
-  const decoded = verifyJwt(token);
-  if (!decoded || !decoded.id || decoded.tokenType === 'refresh') return next();
+  const decoded = verifyJwt(token, 'academy');
+  if (!decoded || !decoded.id || decoded.tokenType !== 'access') return next();
 
   if (mongoose.connection.readyState === 1) {
     try {
-      const user = await resolveAcademyUserFromDb(decoded);
+      const user = await resolveAcademyUserFromDb(req, decoded);
       if (user) req.user = user;
     } catch {
       // Leave unauthenticated on transient DB errors in optionalAuth
     }
-  } else if (process.env.NODE_ENV !== 'production') {
+  } else if (!isProduction()) {
     const mockUser = mockStore.users.find(
       (u) =>
-        String(u._id || u.id) === String(decoded.id) ||
-        (decoded.email && u.email?.toLowerCase() === String(decoded.email).toLowerCase())
+        String(u._id || u.id) === decoded.id && isCurrent(u, decoded)
     );
-    if (mockUser) {
-      const { password, ...safeUser } = mockUser;
+    if (mockUser && await sessions.authenticate(req, mockUser, decoded, 'academy')) {
+      const { password, resetPasswordCode, resetPasswordExpires, ...safeUser } = mockUser;
       req.user = safeUser;
     }
   }

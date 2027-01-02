@@ -1,7 +1,8 @@
+import DeviceSessions from '../../components/DeviceSessions';
+import { sessionFetch } from '../../services/session';
 import React, { useState, useEffect } from 'react';
 
 export default function ProfilePage({
-  token,
   currentUser,
   setCurrentUser,
   logout,
@@ -68,8 +69,7 @@ export default function ProfilePage({
   };
 
   const saveAvatarToBackend = async (newAvatar) => {
-    const authToken = token || localStorage.getItem('eventhub_token');
-    if (!authToken) {
+    if (!currentUser) {
       if (setCurrentUser) {
         setCurrentUser((prev) => (prev ? { ...prev, avatar: newAvatar } : null));
       }
@@ -77,11 +77,10 @@ export default function ProfilePage({
     }
 
     try {
-      const response = await fetch('/api/auth/profile', {
+      const response = await sessionFetch('/api/auth/profile', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
         },
         body: JSON.stringify({ avatar: newAvatar }),
       });
@@ -101,15 +100,12 @@ export default function ProfilePage({
     if (e) e.preventDefault();
     setSaving(true);
 
-    const authToken = token || localStorage.getItem('eventhub_token');
-
-    if (authToken) {
+    if (currentUser) {
       try {
-        const response = await fetch('/api/auth/profile', {
+        const response = await sessionFetch('/api/auth/profile', {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${authToken}`,
           },
           body: JSON.stringify({
             name,
@@ -174,8 +170,8 @@ export default function ProfilePage({
       return;
     }
 
-    if (!newPassword || newPassword.length < 6) {
-      if (showToast) showToast('New password must be at least 6 characters long.', 'error');
+    if (!newPassword || newPassword.length < 8) {
+      if (showToast) showToast('New password must be at least 8 characters long.', 'error');
       return;
     }
 
@@ -185,14 +181,12 @@ export default function ProfilePage({
     }
 
     setChangingPassword(true);
-    const authToken = token || localStorage.getItem('eventhub_token');
 
     try {
-      const response = await fetch('/api/auth/change-password', {
+      const response = await sessionFetch('/api/auth/change-password', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         },
         body: JSON.stringify({
           currentPassword,
@@ -397,7 +391,7 @@ export default function ProfilePage({
                   {/* New Password */}
                   <div className="profile-form-group">
                     <label htmlFor="prof-new-pass">
-                      New Password * <span style={{ fontSize: '0.75rem', fontWeight: '400', color: 'var(--trace-slate-500)' }}>(min. 6 characters)</span>
+                      New Password * <span style={{ fontSize: '0.75rem', fontWeight: '400', color: 'var(--trace-slate-500)' }}>(min. 8 characters)</span>
                     </label>
                     <div style={{ position: 'relative' }}>
                       <input
@@ -500,6 +494,7 @@ export default function ProfilePage({
                   </button>
                 </div>
               </form>
+              <DeviceSessions scope="events" />
             </div>
           </div>
         </div>

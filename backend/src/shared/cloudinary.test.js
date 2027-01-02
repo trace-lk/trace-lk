@@ -34,7 +34,8 @@ test('configured image uploads use Cloudinary and return the HTTPS URL', async t
       final(next) { done(null, { secure_url: url }); next(); },
     });
   });
-  const file = { mimetype: 'image/png', stream: Readable.from(Buffer.from('fixture')) };
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
+  const file = { originalname: 'sample.png', mimetype: 'image/png', stream: Readable.from([png], { objectMode: false }) };
   const result = await new Promise((resolve, reject) => {
     storage.upload.storage._handleFile({}, file, (err, data) => err ? reject(err) : resolve(data));
   });

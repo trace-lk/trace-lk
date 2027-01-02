@@ -1,5 +1,6 @@
 'use strict';
 const multer = require('multer');
+const { checkedStorage } = require('../../../shared/validation/media');
 const path = require('path');
 const fs = require('fs');
 const logger = require('../../../shared/logger.js');
@@ -30,7 +31,7 @@ const storage = multer.diskStorage({
   filename(req, file, cb) {
     const mimetype = String(file.mimetype || '').toLowerCase();
     const safeExt = MIME_TO_EXT[mimetype] || '.jpg';
-    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    const uniqueSuffix = require('node:crypto').randomUUID();
     cb(null, `${file.fieldname}-${uniqueSuffix}${safeExt}`);
   },
 });
@@ -48,8 +49,8 @@ const fileFilter = (req, file, cb) => {
 };
 
 const upload = multer({
-  storage,
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+  storage: checkedStorage(storage),
+  limits: { fileSize: 10 * 1024 * 1024, files: 10, fields: 20, fieldSize: 65536 }, // 10MB limit
   fileFilter,
 });
 

@@ -139,7 +139,7 @@ const getParticipantOverview = async (req, res, next) => {
       );
 
       const visitRequests = await VisitRequest.find({
-        $or: [{ userId }, { email: req.user.email?.toLowerCase() }],
+        userId,
       }).select('-__v').sort({ createdAt: -1 }).limit(50).lean();
 
       const notifications = await Notification.find({
@@ -236,7 +236,7 @@ const markNotificationRead = async (req, res, next) => {
   try {
     const { id } = req.params;
     const userId = req.user.id || req.user._id;
-    const isAdmin = ['admin', 'super_admin', 'branch_admin'].includes(req.user.role);
+    const isAdmin = ['admin', 'super_admin'].includes(req.user.role);
 
     if (isDbConnected()) {
       if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -276,7 +276,7 @@ const getAllParticipants = async (req, res, next) => {
     if (isDbConnected()) {
       const [users, total] = await Promise.all([
         User.find()
-          .select('-password -resetPasswordCode -resetPasswordExpires -__v')
+          .select('-password -tokenVersion -resetPasswordCode -resetPasswordExpires -__v')
           .sort({ role: 1, createdAt: -1 })
           .skip(skip)
           .limit(limit)
@@ -321,7 +321,7 @@ const getAllParticipants = async (req, res, next) => {
       const regs = mockStore.programRegistrations.filter(
         (r) => r.userId === p._id || r.userId === p.id || r.email === p.email
       );
-      const { password, ...safe } = p;
+      const { password, tokenVersion, resetPasswordCode, resetPasswordExpires, ...safe } = p;
       return {
         ...safe,
         registrations: regs,
@@ -369,6 +369,7 @@ const updateParticipantRole = async (req, res, next) => {
         });
       }
 
+      if (user.role !== role) user.tokenVersion = (user.tokenVersion || 0) + 1;
       user.role = role;
       await user.save();
 
@@ -401,6 +402,7 @@ const updateParticipantRole = async (req, res, next) => {
       });
     }
 
+    if (user.role !== role) user.tokenVersion = (user.tokenVersion || 0) + 1;
     user.role = role;
     res.json({
       success: true,
@@ -439,7 +441,7 @@ const deleteParticipant = async (req, res, next) => {
       }
 
       await ProgramRegistration.deleteMany({
-        $or: [{ userId: user._id }, { email: user.email }],
+        userId: user._id,
       });
       await user.deleteOne();
       return res.json({ success: true, message: 'Participant deleted successfully' });

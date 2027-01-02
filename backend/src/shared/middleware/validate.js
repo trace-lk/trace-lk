@@ -6,7 +6,7 @@ const validateBody = (schema) => (req, res, next) => {
     return res.status(400).json({
       success: false,
       message,
-      errors: (result.error.issues || []).map((issue) => ({
+      errors: (result.error.issues || []).slice(0, 10).map((issue) => ({
         field: issue.path.join("."),
         message: issue.message,
       })),
@@ -16,4 +16,10 @@ const validateBody = (schema) => (req, res, next) => {
   return next();
 };
 
-module.exports = { validateBody };
+const schemas = require("../validation/requests");
+function validate(name) {
+  if (!Object.hasOwn(schemas, name)) throw new Error("Unknown validation schema");
+  return validateBody(schemas[name]);
+}
+
+module.exports = { validateBody, validate };

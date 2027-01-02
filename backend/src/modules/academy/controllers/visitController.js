@@ -1,4 +1,5 @@
 'use strict';
+const { escapeRegex } = require('../../../shared/securityUtils');
 const mongoose = require('mongoose');
 const VisitRequest = require('../models/VisitRequest.js');
 const Notification = require('../models/Notification.js');
@@ -126,7 +127,7 @@ const getMyVisitRequests = async (req, res, next) => {
 
     if (isDbConnected()) {
       const requests = await VisitRequest.find({
-        $or: [{ userId }, { email: req.user.email?.toLowerCase() }],
+        userId,
       })
         .select('-__v')
         .sort({ createdAt: -1 })
@@ -137,7 +138,7 @@ const getMyVisitRequests = async (req, res, next) => {
     }
 
     const list = mockStore.visitRequests.filter(
-      (v) => v.userId === userId || v.email.toLowerCase() === req.user.email?.toLowerCase()
+      (v) => String(v.userId) === String(userId)
     );
 
     res.json({ success: true, count: list.length, data: list });
@@ -156,10 +157,11 @@ const getAllVisitRequests = async (req, res, next) => {
       const query = {};
       if (status) query.status = status;
       if (search) {
+        const literal = escapeRegex(search, 150);
         query.$or = [
-          { organizationName: { $regex: search, $options: 'i' } },
-          { contactPerson: { $regex: search, $options: 'i' } },
-          { referenceNumber: { $regex: search, $options: 'i' } },
+          { organizationName: { $regex: literal, $options: 'i' } },
+          { contactPerson: { $regex: literal, $options: 'i' } },
+          { referenceNumber: { $regex: literal, $options: 'i' } },
         ];
       }
       const [requests, total] = await Promise.all([

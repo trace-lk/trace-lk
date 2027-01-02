@@ -1,3 +1,4 @@
+import { sessionFetch } from '../../services/session';
 import React, { useState, useEffect, useMemo } from 'react';
 import { getEventCover, shedPosters } from '../../features/events/utils/eventCovers';
 import { isEventPast, isPublicEvent, stripHtml, optimizeImageUrl, DEFAULT_EVENT_BANNER } from '../../features/events/utils/eventUtils';
@@ -33,11 +34,7 @@ export default function UpcomingEventsPage({
         return;
       }
       try {
-        const token = localStorage.getItem('eventhub_token');
-        const res = await fetch(`/api/registrations/user/${encodeURIComponent(currentUser.email.trim())}`, {
-          headers: {
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
+        const res = await sessionFetch(`/api/registrations/user/${encodeURIComponent(currentUser.email.trim())}`, {
         });
         const data = await res.json();
         if (data.success && data.data) {

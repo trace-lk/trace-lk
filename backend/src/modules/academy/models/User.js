@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 
 const userSchema = new mongoose.Schema(
   {
+    tokenVersion: { type: Number, default: 0 },
     name: {
       type: String,
       required: [true, 'Please provide a name'],

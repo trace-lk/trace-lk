@@ -4,65 +4,47 @@ import { authService } from '../services/api';
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => {
-    const saved = localStorage.getItem('trace_user');
-    return saved ? JSON.parse(saved) : null;
-  });
-  const [token, setToken] = useState(() => localStorage.getItem('trace_token') || null);
+  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const verifyUser = async () => {
-      const storedToken = localStorage.getItem('trace_token');
-      if (storedToken) {
-        try {
-          const res = await authService.getMe();
-          if (res.success && res.user) {
-            setUser(res.user);
-            localStorage.setItem('trace_user', JSON.stringify(res.user));
-          }
-        } catch (err) {
-          console.warn('Failed to verify token on boot:', err.message);
-          // Don't forcefully clear if token is valid mock/cached, unless 401
-          if (err.response?.status === 401) {
-            logout();
-          }
-        }
-      }
+    let active = true;
+    if (!localStorage.getItem('trace_user')) {
       setLoading(false);
-    };
-
-    verifyUser();
+      return;
+    }
+    authService.getMe().then(res => {
+      if (active && res.success) setUser(res.user);
+    }).catch(() => {
+      if (active) setUser(null);
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
-  const login = async (email, password) => {
-    const res = await authService.login({ email, password });
-    if (res.success && res.token) {
-      setToken(res.token);
+  const login = async (email, password, mfaCode) => {
+    const res = await authService.login({ email, password, mfaCode });
+    if (res.success && res.user) {
       setUser(res.user);
-      localStorage.setItem('trace_token', res.token);
-      localStorage.setItem('trace_user', JSON.stringify(res.user));
+      localStorage.setItem('trace_user', JSON.stringify({ role: res.user.role }));
     }
     return res;
   };
 
   const register = async (userData) => {
     const res = await authService.register(userData);
-    if (res.success && res.token) {
-      setToken(res.token);
+    if (res.success && res.user) {
       setUser(res.user);
-      localStorage.setItem('trace_token', res.token);
-      localStorage.setItem('trace_user', JSON.stringify(res.user));
+      localStorage.setItem('trace_user', JSON.stringify({ role: res.user.role }));
     }
     return res;
   };
 
-  const logout = () => {
-    authService.logout().catch(() => {});
+  const logout = async () => {
+    const result = await authService.logout().catch(() => null);
+    if (!result?.success) return false;
     setUser(null);
-    setToken(null);
-    localStorage.removeItem('trace_token');
     localStorage.removeItem('trace_user');
+    return true;
   };
 
   const refreshUser = async () => {
@@ -70,7 +52,7 @@ export const AuthProvider = ({ children }) => {
       const res = await authService.getMe();
       if (res.success && res.user) {
         setUser(res.user);
-        localStorage.setItem('trace_user', JSON.stringify(res.user));
+        localStorage.setItem('trace_user', JSON.stringify({ role: res.user.role }));
       }
     } catch (err) {
       console.warn('Error refreshing user:', err.message);
@@ -101,9 +83,8 @@ export const AuthProvider = ({ children }) => {
 
   const value = {
     user,
-    token,
     loading,
-    isAuthenticated: Boolean(user && token),
+    isAuthenticated: Boolean(user),
     isAdmin: user?.role === 'admin',
     login,
     register,

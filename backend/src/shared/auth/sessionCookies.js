@@ -3,33 +3,28 @@ const jwt = require("jsonwebtoken");
 const ACCESS_COOKIE_NAME = "trace_access_token";
 const REFRESH_COOKIE_NAME = "trace_refresh_token";
 
-const ACCESS_MAX_AGE_MS = 15 * 60 * 1000; // 15 minutes
-const REFRESH_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
+const { randomUUID } = require("node:crypto");
+const { jwtSecret: getJwtSecret, isProduction, lifetimes } = require("../config");
 
-const getJwtSecret = () => {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    throw new Error("FATAL: JWT_SECRET environment variable is required.");
-  }
-  return secret;
-};
-
-const getAccessExpiresIn = () => process.env.JWT_ACCESS_EXPIRES_IN || "15m";
-const getRefreshExpiresIn = () => process.env.JWT_REFRESH_EXPIRES_IN || "14d";
-
-const signAccessToken = (payload) =>
-  jwt.sign({ ...payload, tokenType: "access" }, getJwtSecret(), {
-    expiresIn: getAccessExpiresIn(),
+function sign({ id, tokenVersion = 0, sid = randomUUID() }, audience, tokenType) {
+  return jwt.sign({ id: String(id), sid, tokenVersion, tokenType }, getJwtSecret(), {
+    issuer: "trace-api", audience, algorithm: "HS256", jwtid: randomUUID(),
+    expiresIn: lifetimes()[tokenType],
   });
+}
 
-const signRefreshToken = (payload) =>
-  jwt.sign({ ...payload, tokenType: "refresh" }, getJwtSecret(), {
-    expiresIn: getRefreshExpiresIn(),
-  });
+const signAccessToken = (claims, audience = "events") => sign(claims, audience, "access");
+const signRefreshToken = (claims, audience = "events") => sign(claims, audience, "refresh");
 
-const verifyJwt = (token) => {
+const verifyJwt = (token, audience = "events") => {
   try {
-    return jwt.verify(token, getJwtSecret());
+    const payload = jwt.verify(token, getJwtSecret(), {
+      algorithms: ["HS256"], issuer: "trace-api", audience,
+    });
+    if (payload.aud !== audience || typeof payload.id !== "string" || !payload.id || !Number.isSafeInteger(payload.exp) ||
+        typeof payload.sid !== "string" || !payload.sid || typeof payload.jti !== "string" ||
+        !Number.isSafeInteger(payload.tokenVersion) || !["access", "refresh"].includes(payload.tokenType)) return null;
+    return payload;
   } catch {
     return null;
   }
@@ -38,7 +33,7 @@ const verifyJwt = (token) => {
 const parseCookies = (req) => {
   const header = req?.headers?.cookie;
   if (!header || typeof header !== "string") return {};
-  const result = {};
+  const result = Object.create(null);
   for (const part of header.split(";")) {
     const idx = part.indexOf("=");
     if (idx <= 0) continue;
@@ -65,17 +60,22 @@ const extractBearerToken = (req) => {
   return null;
 };
 
-const getAccessTokenFromRequest = (req) => {
+const cookieNames = (scope) => scope === "academy"
+  ? ["trace_academy_access", "trace_academy_refresh"]
+  : [ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME];
+
+const getAccessTokenFromRequest = (req, scope) => {
   const bearer = extractBearerToken(req);
   if (bearer) return bearer;
   const cookies = parseCookies(req);
-  const cookieToken = cookies[ACCESS_COOKIE_NAME];
+  const cookieToken = cookies[cookieNames(scope)[0]];
   return cookieToken && cookieToken !== "null" && cookieToken !== "undefined" ? cookieToken : null;
 };
 
-const getRefreshTokenFromRequest = (req) => {
+const getRefreshTokenFromRequest = (req, scope) => {
   const cookies = parseCookies(req);
-  if (cookies[REFRESH_COOKIE_NAME]) return cookies[REFRESH_COOKIE_NAME];
+  const refresh = cookies[cookieNames(scope)[1]];
+  if (refresh) return refresh;
   if (req?.body?.refreshToken && typeof req.body.refreshToken === "string") {
     return req.body.refreshToken.trim();
   }
@@ -83,37 +83,37 @@ const getRefreshTokenFromRequest = (req) => {
 };
 
 const buildCookieOptions = (req, maxAge) => {
-  const isProd = process.env.NODE_ENV === "production";
-  const isHttps = Boolean(req?.secure || req?.headers?.["x-forwarded-proto"] === "https");
   return {
     httpOnly: true,
-    secure: isProd || isHttps,
+    secure: isProduction() || Boolean(req?.secure),
     sameSite: "lax",
     path: "/api",
     maxAge,
   };
 };
 
-const setAuthCookies = (res, { accessToken, refreshToken }) => {
+const setAuthCookies = (res, { accessToken, refreshToken }, scope) => {
+  const [access, refresh] = cookieNames(scope);
   if (!res || typeof res.cookie !== "function") return;
   if (accessToken) {
-    res.cookie(ACCESS_COOKIE_NAME, accessToken, buildCookieOptions(res.req, ACCESS_MAX_AGE_MS));
+    res.cookie(access, accessToken, buildCookieOptions(res.req, lifetimes().access * 1000));
   }
   if (refreshToken) {
-    res.cookie(REFRESH_COOKIE_NAME, refreshToken, buildCookieOptions(res.req, REFRESH_MAX_AGE_MS));
+    res.cookie(refresh, refreshToken, buildCookieOptions(res.req, lifetimes().refresh * 1000));
   }
 };
 
-const clearAuthCookies = (res) => {
+const clearAuthCookies = (res, scope) => {
+  const [access, refresh] = cookieNames(scope);
   if (!res || typeof res.clearCookie !== "function") return;
   const baseOpts = buildCookieOptions(res.req, 0);
   delete baseOpts.maxAge;
-  res.clearCookie(ACCESS_COOKIE_NAME, baseOpts);
-  res.clearCookie(REFRESH_COOKIE_NAME, baseOpts);
+  res.clearCookie(access, baseOpts);
+  res.clearCookie(refresh, baseOpts);
 };
 
 const isAdminRole = (role) => ["admin", "super_admin", "branch_admin"].includes(role);
-const mapEventRoleToAcademy = (role) => (isAdminRole(role) ? "admin" : "participant");
+const mapEventRoleToAcademy = (role) => (["admin", "super_admin"].includes(role) ? "admin" : "participant");
 const mapAcademyRoleToEvent = (role) => (role === "admin" ? "admin" : "user");
 
 module.exports = {

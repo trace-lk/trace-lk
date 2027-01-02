@@ -1,37 +1,25 @@
 'use strict';
+const { isProduction } = require("../../../shared/config");
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const User = require('../models/User.js');
 const { mockStore } = require('../config/mockStore.js');
 const { sendPasswordResetEmail } = require('../utils/emailService.js');
 const { connectDB } = require('../config/db.js');
+const sessions = require('../../../shared/auth/sessions');
 const sessionCookies = require('../../../shared/auth/sessionCookies.js');
 const logger = require('../../../shared/logger.js');
 const securityUtils = require('../../../shared/securityUtils.js');
 
 const { generateSecureOtp, hashOtp, verifyHashedOtp } = securityUtils;
-const isProduction = () => process.env.NODE_ENV === 'production';
 
 const {
-  signAccessToken,
-  signRefreshToken,
   verifyJwt,
-  setAuthCookies,
   clearAuthCookies,
   getRefreshTokenFromRequest,
 } = sessionCookies;
 
 const isDbConnected = () => mongoose.connection.readyState === 1;
-
-const buildTokenPayload = (user) => ({
-  id: user._id || user.id,
-  name: user.name,
-  email: user.email,
-  role: user.role,
-});
-
-const generateToken = (user) => signAccessToken(buildTokenPayload(user));
-const generateRefreshToken = (user) => signRefreshToken(buildTokenPayload(user));
 
 // @desc    Register a new user
 const register = async (req, res, next) => {
@@ -103,13 +91,9 @@ const register = async (req, res, next) => {
         }
       } catch {}
 
-      const token = generateToken(user);
-      const refreshToken = generateRefreshToken(user);
-      setAuthCookies(res, { accessToken: token, refreshToken });
+      if (!await sessions.start(req, res, user, 'academy')) return;
       return res.status(201).json({
         success: true,
-        token,
-        refreshToken,
         user: {
           id: user._id,
           _id: user._id,
@@ -153,14 +137,10 @@ const register = async (req, res, next) => {
     };
 
     mockStore.users.push(newUser);
-    const token = generateToken(newUser);
-    const refreshToken = generateRefreshToken(newUser);
-    setAuthCookies(res, { accessToken: token, refreshToken });
+    if (!await sessions.start(req, res, newUser, 'academy')) return;
 
     res.status(201).json({
       success: true,
-      token,
-      refreshToken,
       user: {
         id: newUser.id,
         _id: newUser.id,
@@ -202,7 +182,7 @@ const login = async (req, res, next) => {
       if (!user) {
         const mainUser = await mongoose.connection.collection('users').findOne({ email: cleanEmail });
         if (mainUser && mainUser.password && (await bcrypt.compare(password, mainUser.password))) {
-          const mappedRole = ['admin', 'super_admin', 'branch_admin'].includes(mainUser.role)
+          const mappedRole = ['admin', 'super_admin'].includes(mainUser.role)
             ? 'admin'
             : 'participant';
           user = await User.create({
@@ -219,7 +199,7 @@ const login = async (req, res, next) => {
 
       if (!user) {
         logger.warn(
-          { event: 'academy_login_failed', reason: 'unknown_account', email: cleanEmail, ip: req.ip, requestId: req.id },
+          { event: 'academy_login_failed', reason: 'unknown_account', ip: req.ip, requestId: req.id },
           '[SECURITY] Failed Academy login attempt'
         );
         return res.status(401).json({
@@ -231,7 +211,7 @@ const login = async (req, res, next) => {
       const isMatch = await user.matchPassword(password);
       if (!isMatch) {
         logger.warn(
-          { event: 'academy_login_failed', reason: 'invalid_password', email: cleanEmail, ip: req.ip, requestId: req.id },
+          { event: 'academy_login_failed', reason: 'invalid_password', ip: req.ip, requestId: req.id },
           '[SECURITY] Failed Academy login attempt'
         );
         return res.status(401).json({
@@ -240,13 +220,9 @@ const login = async (req, res, next) => {
         });
       }
 
-      const token = generateToken(user);
-      const refreshToken = generateRefreshToken(user);
-      setAuthCookies(res, { accessToken: token, refreshToken });
+      if (!await sessions.start(req, res, user, 'academy')) return;
       return res.json({
         success: true,
-        token,
-        refreshToken,
         user: {
           id: user._id,
           _id: user._id,
@@ -285,13 +261,9 @@ const login = async (req, res, next) => {
       });
     }
 
-    const token = generateToken(user);
-    const refreshToken = generateRefreshToken(user);
-    setAuthCookies(res, { accessToken: token, refreshToken });
+    if (!await sessions.start(req, res, user, 'academy')) return;
     res.json({
       success: true,
-      token,
-      refreshToken,
       user: {
         id: user.id,
         _id: user.id,
@@ -314,7 +286,10 @@ const login = async (req, res, next) => {
 const getMe = async (req, res, next) => {
   try {
     if (req.user) {
-      return res.json({ success: true, user: req.user });
+      const { _id, id, name, email, role, phone, organization, bio, avatar, createdAt, updatedAt } = req.user;
+      return res.json({ success: true, user: {
+        _id: _id || id, id: id || _id, name, email, role, phone, organization, bio, avatar, createdAt, updatedAt,
+      } });
     }
     return res.status(401).json({ success: false, message: 'Not authorized' });
   } catch (error) {
@@ -340,6 +315,7 @@ const updateProfile = async (req, res, next) => {
         const updated = await user.save();
         const safeUser = updated.toObject ? updated.toObject() : { ...updated };
         delete safeUser.password;
+        delete safeUser.tokenVersion;
         delete safeUser.resetPasswordCode;
         delete safeUser.resetPasswordExpires;
         return res.json({
@@ -369,7 +345,7 @@ const updateProfile = async (req, res, next) => {
     if (bio !== undefined) user.bio = bio;
     if (avatar !== undefined) user.avatar = avatar;
 
-    const { password, ...safeUser } = user;
+    const { password, resetPasswordCode, resetPasswordExpires, tokenVersion, ...safeUser } = user;
     res.json({ success: true, message: 'Profile updated successfully', user: safeUser });
   } catch (error) {
     next(error);
@@ -405,8 +381,10 @@ const changePassword = async (req, res, next) => {
       if (!isMatch) {
         return res.status(400).json({ success: false, message: 'Current password does not match' });
       }
+      user.tokenVersion = (user.tokenVersion || 0) + 1;
       user.password = newPassword;
       await user.save();
+      if (!await sessions.start(req, res, user, 'academy')) return;
       return res.json({ success: true, message: 'Password updated successfully' });
     }
 
@@ -428,7 +406,9 @@ const changePassword = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Current password does not match' });
     }
 
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
     user.password = bcrypt.hashSync(newPassword, 10);
+    if (!await sessions.start(req, res, user, 'academy')) return;
     res.json({ success: true, message: 'Password updated successfully' });
   } catch (error) {
     next(error);
@@ -460,12 +440,8 @@ const forgotPassword = async (req, res, next) => {
       });
     }
 
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'No account found with this email address.',
-      });
-    }
+    const response = { success: true, message: 'If the account exists, a reset code will be sent.' };
+    if (!user) return res.json(response);
 
     // Generate cryptographically secure 6-digit numeric OTP code and store SHA-256 hash
     const resetCode = generateSecureOtp();
@@ -488,19 +464,8 @@ const forgotPassword = async (req, res, next) => {
       code: resetCode,
     });
 
-    if (!emailResult.sent) {
-      return res.status(500).json({
-        success: false,
-        message:
-          emailResult.error ||
-          'Failed to dispatch verification email. Please try again later.',
-      });
-    }
-
-    res.json({
-      success: true,
-      message: `A 6-digit verification code has been sent to ${user.email}. Please check your inbox or spam folder.`,
-    });
+    if (!emailResult.sent) logger.error({ event: 'password_reset_mail_failed' }, 'Reset dispatch failed');
+    res.json(response);
   } catch (error) {
     next(error);
   }
@@ -609,6 +574,8 @@ const resetPassword = async (req, res, next) => {
         });
       }
 
+      user.$where = { resetPasswordCode: user.resetPasswordCode, resetPasswordExpires: { $gt: new Date() } };
+      user.tokenVersion = (user.tokenVersion || 0) + 1;
       user.password = newPassword;
       user.resetPasswordCode = null;
       user.resetPasswordExpires = null;
@@ -650,6 +617,7 @@ const resetPassword = async (req, res, next) => {
       });
     }
 
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
     user.password = bcrypt.hashSync(newPassword, 10);
     user.resetPasswordCode = null;
     user.resetPasswordExpires = null;
@@ -666,7 +634,7 @@ const resetPassword = async (req, res, next) => {
 // @desc    Exchange valid refresh cookie/token for a new short-lived access token
 const refreshSession = async (req, res, next) => {
   try {
-    const incomingToken = getRefreshTokenFromRequest(req);
+    const incomingToken = getRefreshTokenFromRequest(req, 'academy');
     if (!incomingToken) {
       return res.status(401).json({
         success: false,
@@ -674,9 +642,9 @@ const refreshSession = async (req, res, next) => {
       });
     }
 
-    const decoded = verifyJwt(incomingToken);
-    if (!decoded || !decoded.id || (decoded.tokenType && decoded.tokenType !== 'refresh')) {
-      clearAuthCookies(res);
+    const decoded = verifyJwt(incomingToken, 'academy');
+    if (!decoded || !decoded.id || decoded.tokenType !== 'refresh') {
+      clearAuthCookies(res, 'academy');
       return res.status(401).json({
         success: false,
         message: 'Invalid or expired refresh token.',
@@ -686,33 +654,26 @@ const refreshSession = async (req, res, next) => {
     let user = null;
     if (isDbConnected()) {
       user = await User.findById(decoded.id).select('-password');
-      if (!user && decoded.email) {
-        user = await User.findOne({ email: String(decoded.email).toLowerCase().trim() }).select('-password');
-      }
-    } else if (process.env.NODE_ENV !== 'production') {
+
+    } else if (!isProduction()) {
       user = mockStore.users.find(
         (u) =>
-          String(u._id || u.id) === String(decoded.id) ||
-          (decoded.email && u.email?.toLowerCase() === String(decoded.email).toLowerCase())
+          String(u._id || u.id) === decoded.id
       );
     }
 
-    if (!user) {
-      clearAuthCookies(res);
+    if (!user || (user.tokenVersion || 0) !== decoded.tokenVersion) {
+      clearAuthCookies(res, 'academy');
       return res.status(401).json({
         success: false,
         message: 'User account no longer exists.',
       });
     }
 
-    const token = generateToken(user);
-    const refreshToken = generateRefreshToken(user);
-    setAuthCookies(res, { accessToken: token, refreshToken });
+    if (!await sessions.refresh(req, res, user, decoded, 'academy')) return;
 
     return res.json({
       success: true,
-      token,
-      refreshToken,
       user: {
         id: user._id || user.id,
         _id: user._id || user.id,
@@ -731,12 +692,6 @@ const refreshSession = async (req, res, next) => {
 };
 
 // @desc    Clear httpOnly auth cookies and end Academy session
-const logout = async (req, res) => {
-  clearAuthCookies(res);
-  return res.json({
-    success: true,
-    message: 'Signed out successfully.',
-  });
-};
+const logout = sessions.logout('academy');
 
 module.exports = { register, login, getMe, updateProfile, changePassword, forgotPassword, verifyResetCode, resetPassword, refreshSession, logout };

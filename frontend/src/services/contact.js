@@ -17,10 +17,6 @@ const contactApi = axios.create({
 
 contactApi.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('trace_token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
     if (config.data instanceof FormData && config.headers) {
       delete config.headers['Content-Type'];
     }

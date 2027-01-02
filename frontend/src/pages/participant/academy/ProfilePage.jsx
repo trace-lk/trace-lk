@@ -1,3 +1,4 @@
+import DeviceSessions from '../../../components/DeviceSessions';
 import React, { useState } from 'react';
 import { useAuth } from '../../../features/academy/context/AuthContext';
 import { authService } from '../../../features/academy/services/api';
@@ -59,8 +60,8 @@ export default function ProfilePage() {
       toast.error('New passwords do not match');
       return;
     }
-    if (passwordData.newPassword.length < 6) {
-      toast.error('New password must be at least 6 characters');
+    if (passwordData.newPassword.length < 8) {
+      toast.error('New password must be at least 8 characters');
       return;
     }
 
@@ -227,7 +228,7 @@ export default function ProfilePage() {
                   required
                   value={passwordData.newPassword}
                   onChange={handlePwChange}
-                  placeholder="Min 6 characters"
+                  placeholder="Min 8 characters"
                   className="w-full h-10 px-3 rounded-lg border border-trace-border text-xs focus:border-trace-royal outline-none"
                 />
               </div>
@@ -254,6 +255,7 @@ export default function ProfilePage() {
                 <span>{pwLoading ? 'Updating Password...' : 'Update Password'}</span>
               </button>
             </form>
+            <DeviceSessions scope="academy" />
           </div>
         </div>
       </div>

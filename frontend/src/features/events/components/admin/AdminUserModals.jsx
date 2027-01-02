@@ -219,7 +219,7 @@ export default function AdminUserModals({
                 Assign Branch Admin & Grant Access
               </h2>
               <p className="modal-sub">
-                Assign an admin for a specific TRACE branch. Credentials and assigned permissions will be dispatched to their email inbox automatically.
+                Assign an admin for a specific TRACE branch. New admins must verify their email and set a password within 24 hours.
               </p>
             </div>
 
@@ -244,16 +244,6 @@ export default function AdminUserModals({
                     placeholder="kasun@trace.lk"
                     value={branchAdminForm.email}
                     onChange={(e) => setBranchAdminForm({ ...branchAdminForm, email: e.target.value })}
-                  />
-                </div>
-                <div className="form-group">
-                  <label>Assign Temporary Password *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. BranchAdmin@2026"
-                    value={branchAdminForm.password}
-                    onChange={(e) => setBranchAdminForm({ ...branchAdminForm, password: e.target.value })}
                   />
                 </div>
               </div>
@@ -325,7 +315,7 @@ export default function AdminUserModals({
                     </>
                   ) : (
                     <>
-                      <i className="fa-solid fa-paper-plane"></i> Assign & Dispatch Credentials Email
+                      <i className="fa-solid fa-paper-plane"></i> Send setup instructions
                     </>
                   )}
                 </button>
@@ -533,7 +523,7 @@ export default function AdminUserModals({
                 Email Notification Dispatched Successfully!
               </h2>
               <p style={{ fontSize: '0.86rem', color: '#64748b', marginTop: '0.25rem' }}>
-                A confirmation email with login credentials and permissions has been sent to the branch admin's inbox.
+                The recipient will receive setup instructions by email.
               </p>
             </div>
 
@@ -548,12 +538,11 @@ export default function AdminUserModals({
                   Hello <strong>{emailNotificationModalData.adminName}</strong>,
                 </div>
                 <p style={{ margin: '0 0 1rem 0' }}>
-                  You have been granted <strong>Branch Admin Access</strong> for <strong>{emailNotificationModalData.branchName}</strong> on the TRACE Event Hub platform.
+                  To activate new access, follow the email instructions and verify your address within 24 hours.
                 </p>
 
                 <div style={{ background: '#f8fafc', border: '1px border-dashed #cbd5e1', borderRadius: '8px', padding: '0.85rem 1rem', marginBottom: '1rem' }}>
                   <div style={{ marginBottom: '0.35rem' }}>📧 <strong>Login Email:</strong> <span style={{ color: '#5d4df6', fontWeight: '600' }}>{emailNotificationModalData.email}</span></div>
-                  <div style={{ marginBottom: '0.35rem' }}>🔑 <strong>Temporary Password:</strong> <code style={{ background: '#e2e8f0', padding: '2px 6px', borderRadius: '4px', color: '#0f172a' }}>{emailNotificationModalData.temporaryPassword}</code></div>
                   <div>🏢 <strong>Assigned Branch:</strong> {emailNotificationModalData.branchName}</div>
                 </div>
 

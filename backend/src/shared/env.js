@@ -1,7 +1,8 @@
 const path = require("path");
 
 const loadBackendEnv = () => {
-  require("dotenv").config({ path: path.resolve(__dirname, "..", "..", ".env") });
+  if (process.env.NODE_TEST_CONTEXT) return;
+  require("dotenv").config({ quiet: true, path: path.resolve(__dirname, "..", "..", ".env") });
 };
 
 module.exports = { loadSharedEnv: loadBackendEnv, loadBackendEnv };

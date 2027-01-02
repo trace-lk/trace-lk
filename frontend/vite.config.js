@@ -51,7 +51,7 @@ export default defineConfig(({ mode }) => {
         '/api': {
           target: backendTarget,
           changeOrigin: true,
-          secure: false,
+          secure: true,
           timeout: 300000,
           proxyTimeout: 300000,
         },
@@ -62,7 +62,7 @@ export default defineConfig(({ mode }) => {
             if (file) return '/static-media/' + file;
           },
           changeOrigin: true,
-          secure: false,
+          secure: true,
         },
       },
     },

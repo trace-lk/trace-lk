@@ -1,16 +1,17 @@
+import { sessionFetch } from '../../../services/session';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Eye, FilePenLine, Plus, Upload, X } from 'lucide-react';
 import { Article } from '../components/ArticlePage';
 import BlogContentEditor from './BlogContentEditor';
 import './AdminBlogTab.css';
-import { invalidateApiCache, resolveApiUrl } from '../../../services/apiCache';
+import { invalidateApiCache } from '../../../services/apiCache';
 import { BLOG_CATEGORIES, blogPhotoUrl, formatBlogCategory, articleHref } from '../data/blogData';
 import { fetchEventMeWithRefresh } from '../../admin/adminSession';
 import { useBlogPhotos } from '../components/useBlogPhotos';
 
 const BLOG_EDITOR_CATEGORIES = BLOG_CATEGORIES.slice(1);
-const blogsUrl = resolveApiUrl('/api/blogs');
+const blogsUrl = '/api/blogs';
 const EMPTY_PHOTOS = ['', '', '', ''];
 
 function EditorPhoto({ photo, index }) {
@@ -49,7 +50,7 @@ const buildEmptyForm = () => ({
   showOnHome: true,
 });
 
-export default function AdminBlogTab({ token, showToast }) {
+export default function AdminBlogTab({ showToast }) {
   const [blogs, setBlogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -68,11 +69,6 @@ export default function AdminBlogTab({ token, showToast }) {
   const managerRef = useRef(null);
   const batchFileInputRef = useRef(null);
 
-  const getAuthToken = useCallback(
-    () => localStorage.getItem('eventhub_token') || token || '',
-    [token]
-  );
-
   const notify = useCallback(
     (msg, type = 'success') => {
       if (showToast) {
@@ -85,9 +81,7 @@ export default function AdminBlogTab({ token, showToast }) {
   const fetchBlogs = useCallback(async () => {
     setLoading(true);
     try {
-      const authToken = getAuthToken();
-      const res = await fetch(blogsUrl + '?includeDrafts=true', {
-        headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+      const res = await sessionFetch(blogsUrl + '?includeDrafts=true', {
       });
       const json = await res.json();
       if (res.ok && json.success) {
@@ -101,30 +95,28 @@ export default function AdminBlogTab({ token, showToast }) {
     } finally {
       setLoading(false);
     }
-  }, [getAuthToken, notify]);
+  }, [notify]);
 
   useEffect(() => {
     fetchBlogs();
   }, [fetchBlogs]);
 
   const checkSession = async () => {
-    const session = await fetchEventMeWithRefresh(getAuthToken()).catch(() => {
+    const session = await fetchEventMeWithRefresh().catch(() => {
       throw new Error('Cannot reach the server. Check your connection and try again.');
     });
     if (!session) throw new Error('Session expired. Sign in again in another tab, then retry here.');
-    return session.token;
   };
 
-  const uploadSingleFile = async (file, authToken) => {
+  const uploadSingleFile = async (file) => {
     const MAX_BYTES = 10 * 1024 * 1024;
     if (file.size > MAX_BYTES) {
       throw new Error(`${file.name} exceeds the 10MB image limit.`);
     }
     const fd = new FormData();
     fd.append('file', file);
-    const res = await fetch(blogsUrl + '/images', {
+    const res = await sessionFetch(blogsUrl + '/images', {
       method: 'POST',
-      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
       body: fd,
     }).catch(() => {
       throw new Error('Photo upload interrupted. Check the server connection and retry this photo.');
@@ -144,7 +136,8 @@ export default function AdminBlogTab({ token, showToast }) {
 
     setUploadingSlot(slotIndex);
     try {
-      const url = await uploadSingleFile(file, await checkSession());
+      await checkSession();
+      const url = await uploadSingleFile(file);
       handlePhotoUrlChange(slotIndex, url);
       notify(`Photo ${slotIndex + 1} uploaded!`, 'success');
     } catch (err) {
@@ -169,10 +162,10 @@ export default function AdminBlogTab({ token, showToast }) {
 
     setUploadingSlot('batch');
     try {
-      const authToken = await checkSession();
+      await checkSession();
       for (const [index, file] of files.entries()) {
         setUploadingSlot(slots[index]);
-        handlePhotoUrlChange(slots[index], await uploadSingleFile(file, authToken));
+        handlePhotoUrlChange(slots[index], await uploadSingleFile(file));
       }
       notify('Photos uploaded', 'success');
     } catch (err) {
@@ -277,15 +270,14 @@ export default function AdminBlogTab({ token, showToast }) {
 
     setSaving(true);
     try {
-      const authToken = await checkSession();
+      await checkSession();
       const endpoint = editingId ? blogsUrl + '/' + editingId : blogsUrl;
       const method = editingId ? 'PUT' : 'POST';
 
-      const res = await fetch(endpoint, {
+      const res = await sessionFetch(endpoint, {
         method,
         headers: {
           'Content-Type': 'application/json',
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         },
         body: JSON.stringify({
           title: form.title.trim(),
@@ -329,10 +321,8 @@ export default function AdminBlogTab({ token, showToast }) {
   const handleDeleteBlog = async (blog) => {
     if (!window.confirm(`Delete "${blog.title}"?`)) return;
     try {
-      const authToken = getAuthToken();
-      const res = await fetch(blogsUrl + '/' + blog._id, {
+      const res = await sessionFetch(blogsUrl + '/' + blog._id, {
         method: 'DELETE',
-        headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
       });
       const json = await res.json();
       if (res.ok && json.success) {

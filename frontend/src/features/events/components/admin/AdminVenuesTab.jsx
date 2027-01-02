@@ -1,3 +1,4 @@
+import { sessionFetch } from '../../../../services/session';
 import React from 'react';
 import { notifyVenueUpdated, getSpaceTypes, getSpaceTypeIcon, AVAILABLE_SPACE_TYPES } from '../../utils/eventUtils';
 
@@ -17,7 +18,6 @@ export default function AdminVenuesTab({
   setVenueCapacityFilter,
   setShowAddVenueModal,
   setEditingVenue,
-  token,
   showToast,
 }) {
   return (
@@ -311,12 +311,8 @@ export default function AdminVenuesTab({
                         if (!venueId) return;
                         if (window.confirm(`Are you sure you want to delete venue "${v.name}"?`)) {
                           try {
-                            const authToken = localStorage.getItem('eventhub_token') || token;
-                            const res = await fetch(`/api/venues/${venueId}`, {
+                            const res = await sessionFetch(`/api/venues/${venueId}`, {
                               method: 'DELETE',
-                              headers: {
-                                ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-                              },
                             });
                             const data = await res.json();
                             if (data.success) {

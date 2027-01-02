@@ -107,6 +107,7 @@ export function stripHtml(html) {
  * @param {Object} detail - The updated/created event or { _id, deleted: true }
  */
 export function notifyEventUpdated(detail) {
+  if (detail?.status === 'draft') detail = { _id: detail._id || detail.id, deleted: true };
   if (!detail) return;
   try {
     invalidateApiCache('/api/events');

@@ -1,9 +1,10 @@
+const { branchFilter } = require("../branchAccess");
 const Event = require("../models/Event");
 const mongoose = require("mongoose");
 const logger = require("../../../shared/logger");
 const { parsePagination } = require("../../../shared/pagination");
 const { cloudinary, isCloudinaryConfigured } = require("../../../shared/cloudinary");
-const { pickFields, safeErrorDetail } = require("../../../shared/securityUtils");
+const { pickFields } = require("../../../shared/securityUtils");
 
 const ALLOWED_EVENT_FIELDS = [
   "title",
@@ -17,7 +18,6 @@ const ALLOWED_EVENT_FIELDS = [
   "coverImage",
   "videoUrl",
   "videoUrls",
-  "createdBy",
   "gallery",
   "highlights",
   "speaker",
@@ -129,7 +129,7 @@ const saveBackupAsync = () => {
       if (!fs.existsSync(dataDir)) {
         fs.mkdirSync(dataDir, { recursive: true });
       }
-      fs.writeFile(backupFilePath, JSON.stringify(eventsCache, null, 2), (err) => {
+      fs.writeFile(backupFilePath, JSON.stringify(eventsCache.filter(e => e.status !== "draft"), null, 2), (err) => {
         if (err) logger.warn({ err: err.message }, "Failed to save events backup");
       });
     } catch (err) {
@@ -142,17 +142,18 @@ const saveBackupAsync = () => {
 const { eventUploads: uploadsDir } = require("../../../shared/storage");
 
 // Helper to save base64 data to static upload file so API and cache remain ultra-lightweight
-const saveBase64ToFile = (dataUri, prefix) => {
+const saveBase64ToFile = (dataUri) => {
   if (!dataUri || typeof dataUri !== "string" || !dataUri.startsWith("data:image")) {
     return dataUri;
   }
-  const match = dataUri.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
+  const match = dataUri.match(/^data:image\/(png|jpe?g|gif|webp|avif);base64,(.+)$/);
   if (!match) return dataUri;
   let ext = match[1].toLowerCase();
   if (ext === "jpeg") ext = "jpg";
-  const filename = `${prefix}-${Date.now()}-${Math.floor(Math.random() * 100000)}.${ext}`;
+  const filename = require("node:crypto").randomUUID() + "." + ext;
   try {
     const buffer = Buffer.from(match[2], "base64");
+    if (!require("../../../shared/validation/media").matchesHeader(buffer, "image/" + ext)) return "";
     if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
     fs.writeFileSync(path.join(uploadsDir, filename), buffer);
     return `/uploads/${filename}`;
@@ -207,15 +208,13 @@ const sanitizeVideoUrls = (rawList, legacyUrl) => {
 // Ensure all event images are clean static URLs, not multi-megabyte base64 strings
 const sanitizeEvent = (evt) => {
   if (!evt) return evt;
-  let updated = false;
   let cover = evt.coverImage;
   let gallery = evt.gallery;
   const cleanVideoUrls = sanitizeVideoUrls(evt.videoUrls, evt.videoUrl);
   const primaryVideoUrl = cleanVideoUrls[0] || "";
 
   if (cover && cover.startsWith("data:image")) {
-    cover = saveBase64ToFile(cover, `event-cover-${evt._id || Date.now()}`);
-    updated = true;
+    cover = saveBase64ToFile(cover);
   }
 
   if (Array.isArray(gallery)) {
@@ -223,8 +222,7 @@ const sanitizeEvent = (evt) => {
       let url = typeof g === "string" ? g : (g?.url || "");
       const caption = (typeof g === "object" && g?.caption) ? g.caption : `Photo ${idx + 1}`;
       if (url && url.startsWith("data:image")) {
-        url = saveBase64ToFile(url, `event-gallery-${evt._id || "gal"}-${Date.now()}-${idx}`);
-        updated = true;
+        url = saveBase64ToFile(url);
       }
       return {
         _id: (typeof g === "object" && (g._id || g.id)) ? (g._id || g.id) : `g_${Date.now()}_${idx}`,
@@ -241,10 +239,6 @@ const sanitizeEvent = (evt) => {
     videoUrls: cleanVideoUrls,
     gallery: gallery || [],
   };
-
-  if (updated && evt._id && mongoose.connection.readyState === 1) {
-    Event.findByIdAndUpdate(evt._id, { coverImage: cover, gallery }).catch(() => {});
-  }
 
   return cleanEvt;
 };
@@ -286,7 +280,8 @@ const getEvents = async (req, res) => {
 
   // Format list: lightweight response with clean static URLs
   const formatList = (list) => {
-    return processEventsList(list, status, category).map((evt) => {
+    const visible = req.manageEvents ? list : list.filter(e => e.status !== "draft");
+    return processEventsList(visible, status, category).map((evt) => {
       let gallery = [];
       if (Array.isArray(evt.gallery) && evt.gallery.length > 0) {
         gallery = evt.gallery.map((g, idx) => ({
@@ -316,6 +311,12 @@ const getEvents = async (req, res) => {
   };
 
   // 1. If cache is loaded, return immediately for instant 0ms UI
+  if (req.manageEvents) {
+    res.setHeader("Cache-Control", "private, no-store");
+    const docs = await Event.find(branchFilter(req.user)).select("-__v").sort({ date: -1 })
+      .limit(500).lean().maxTimeMS(5000);
+    return sendPaginated(formatList(docs.map(sanitizeEvent)));
+  }
   if (isEventsCacheLoaded && eventsCache.length > 0) {
     sendPaginated(formatList(eventsCache));
 
@@ -369,30 +370,21 @@ const getEventById = async (req, res) => {
   res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
   const eventId = String(req.params.id);
 
-  // 1. First check in-memory cache: if found, return immediately for 0ms loading
-  const cached = eventsCache.find(e => String(e._id || e.id) === eventId);
-  if (cached) {
-    return res.json({ success: true, data: cached });
+  if (req.manageEvents) res.setHeader("Cache-Control", "private, no-store");
+  const scope = req.manageEvents ? branchFilter(req.user) : { status: { $ne: "draft" } };
+  if (!req.manageEvents) {
+    const cached = eventsCache.find(e => e.status !== "draft" && String(e._id || e.id) === eventId);
+    if (cached) return res.json({ success: true, data: cached });
   }
-
-  // 2. Query MongoDB if not found in cache
-  try {
-    const event = await Event.findById(eventId).lean().maxTimeMS(3000);
-    if (event) {
-      const sanitized = sanitizeEvent(event);
-      eventsCache.push(sanitized);
-      saveBackupAsync();
-      return res.json({ success: true, data: sanitized });
-    }
-  } catch (error) {
-    logger.warn({ err: error.message }, "Direct findById notice");
+  if (mongoose.isObjectIdOrHexString(eventId)) {
+    const event = await Event.findOne({ _id: eventId, ...scope }).lean().maxTimeMS(3000);
+    if (event) return res.json({ success: true, data: sanitizeEvent(event) });
   }
-
   return res.status(404).json({ success: false, message: "Event not found" });
 };
 
 // POST /api/events (Create Event)
-const createEvent = async (req, res) => {
+const createEvent = async (req, res, next) => {
   try {
     let eventData = pickFields(req.body, ALLOWED_EVENT_FIELDS);
     if (eventData.status !== "draft" && eventData.date) {
@@ -401,33 +393,27 @@ const createEvent = async (req, res) => {
       eventData.status = now > endDateTime ? "past" : "upcoming";
     }
 
+    eventData.branch = branchFilter(req.user).branch || req.body.branch;
+    eventData.createdBy = req.user.name || "TRACE";
     eventData._id = new mongoose.Types.ObjectId();
     eventData.registeredCount = 0;
     eventData.createdAt = new Date().toISOString();
     eventData.updatedAt = new Date().toISOString();
     eventData = sanitizeEvent(eventData);
 
-    // Update in-memory cache instantly
-    eventsCache = [eventData, ...eventsCache.filter(e => String(e._id || e.id) !== String(eventData._id))];
+    const saved = await new Event(eventData).save();
+    const data = saved.toObject();
+    eventsCache = [data, ...eventsCache];
     isEventsCacheLoaded = true;
     saveBackupAsync();
-
-    // Persist to MongoDB
-    const newEvent = new Event(eventData);
-    try {
-      await newEvent.save();
-    } catch (saveErr) {
-      logger.warn({ err: saveErr.message }, "MongoDB event save notice (cached in memory)");
-    }
-
-    res.status(201).json({ success: true, message: "Event created successfully", data: eventData });
+    return res.status(201).json({ success: true, message: "Event created successfully", data });
   } catch (error) {
-    res.status(400).json({ success: false, message: "Failed to create event", error: safeErrorDetail(error) });
+    return next(error);
   }
 };
 
 // PUT /api/events/:id (Update Event)
-const updateEvent = async (req, res) => {
+const updateEvent = async (req, res, next) => {
   try {
     const eventId = String(req.params.id);
     let eventData = pickFields(req.body, ALLOWED_EVENT_FIELDS);
@@ -443,80 +429,38 @@ const updateEvent = async (req, res) => {
     if (typeof eventData.videoUrl === "string") {
       eventData.videoUrl = eventData.videoUrl.trim();
     }
-    eventData = sanitizeEvent(eventData);
-
-    // Prepare clean MongoDB update document WITHOUT immutable _id / id / __v
-    const mongoUpdate = { ...eventData };
-    delete mongoUpdate._id;
-    delete mongoUpdate.id;
-    delete mongoUpdate.__v;
-    delete mongoUpdate.createdAt;
-
-    // Persist to MongoDB
-    let persistedDoc = null;
-    try {
-      if (mongoose.connection.readyState === 1) {
-        if (mongoose.Types.ObjectId.isValid(eventId)) {
-          persistedDoc = await Event.findByIdAndUpdate(
-            eventId,
-            { $set: mongoUpdate },
-            { new: true, runValidators: true }
-          ).lean();
-        }
-        if (!persistedDoc) {
-          await Event.updateOne({ _id: eventId }, { $set: mongoUpdate }, { runValidators: true });
-          persistedDoc = await Event.findOne({ _id: eventId }).lean();
-        }
-      }
-    } catch (updateErr) {
-      logger.warn({ err: updateErr.message }, "MongoDB update event notice");
+    const changes = sanitizeEvent(eventData);
+    if (eventData.gallery === undefined) delete changes.gallery;
+    if (eventData.coverImage === undefined) delete changes.coverImage;
+    if (eventData.videoUrls === undefined && eventData.videoUrl === undefined) {
+      delete changes.videoUrls;
+      delete changes.videoUrl;
     }
-
-    const mergedEvent = {
-      ...(persistedDoc || {}),
-      ...eventData,
-      _id: eventId,
-    };
-
-    // Update in-memory cache instantly
-    const exists = eventsCache.some(e => String(e._id || e.id) === eventId);
-    if (exists) {
-      eventsCache = eventsCache.map(e => {
-        if (String(e._id || e.id) === eventId) {
-          return { ...e, ...mergedEvent };
-        }
-        return e;
-      });
-    } else {
-      eventsCache = [mergedEvent, ...eventsCache];
-    }
+    const data = await Event.findOneAndUpdate(
+      { _id: eventId, ...branchFilter(req.user) }, { $set: changes },
+      { returnDocument: "after", runValidators: true }
+    ).lean();
+    if (!data) return res.status(404).json({ success: false, message: "Event not found" });
+    eventsCache = [data, ...eventsCache.filter(e => String(e._id || e.id) !== eventId)];
     saveBackupAsync();
-
-    return res.json({ success: true, message: "Event updated successfully", data: mergedEvent });
+    return res.json({ success: true, message: "Event updated successfully", data });
   } catch (error) {
-    logger.error({ err: error.message }, "Error in updateEvent");
-    res.status(500).json({ success: false, message: "Event updated error", data: req.body });
+    return next(error);
   }
 };
 
 // DELETE /api/events/:id (Delete Event)
-const deleteEvent = async (req, res) => {
+const deleteEvent = async (req, res, next) => {
   try {
-    eventsCache = eventsCache.filter(e => String(e._id || e.id) !== String(req.params.id));
+    const event = await Event.findOneAndDelete({ _id: req.params.id, ...branchFilter(req.user) });
+    if (!event) return res.status(404).json({ success: false, message: "Event not found" });
+    eventsCache = eventsCache.filter(e => String(e._id || e.id) !== req.params.id);
     saveBackupAsync();
-    try {
-      await Event.findByIdAndDelete(req.params.id);
-      const Registration = require("../models/Registration");
-      await Registration.deleteMany({ eventId: req.params.id });
-    } catch (delErr) {
-      logger.warn({ err: delErr.message }, "MongoDB delete event notice");
-    }
-
-    res.json({ success: true, message: "Event deleted successfully" });
+    const Registration = require("../models/Registration");
+    await Registration.deleteMany({ eventId: event._id });
+    return res.json({ success: true, message: "Event deleted successfully" });
   } catch (error) {
-    eventsCache = eventsCache.filter(e => String(e._id || e.id) !== String(req.params.id));
-    saveBackupAsync();
-    res.json({ success: true, message: "Event deleted successfully" });
+    return next(error);
   }
 };
 

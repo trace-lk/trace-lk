@@ -9,6 +9,7 @@ const cloudinaryModule = require('cloudinary');
 const cloudinary = cloudinaryModule.v2;
 const multerCloudinary = require('multer-storage-cloudinary');
 const multer = require('multer');
+const { checkedStorage } = require('./validation/media');
 const path = require('path');
 const fs = require('fs');
 const logger = require('./logger');
@@ -104,7 +105,7 @@ if (!storage) {
       cb(null, backendUploadDir);
     },
     filename: (req, file, cb) => {
-      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+      const uniqueSuffix = require('node:crypto').randomUUID();
       const ext = path.extname(file.originalname) || '.jpg';
       const fname = `${file.fieldname}-${uniqueSuffix}${ext}`;
       cb(null, fname);
@@ -122,13 +123,13 @@ const imageFileFilter = (req, file, cb) => {
 };
 
 const upload = multer({
-  storage,
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max limit for images
+  storage: checkedStorage(storage),
+  limits: { fileSize: 10 * 1024 * 1024, files: 10, fields: 20, fieldSize: 65536 }, // 10MB max limit for images
   fileFilter: imageFileFilter,
 });
 
 const uploadVideo = multer({
-  storage,
+  storage: checkedStorage(storage),
   limits: { fileSize: 100 * 1024 * 1024, files: 1, fields: 0 },
   fileFilter: (req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();

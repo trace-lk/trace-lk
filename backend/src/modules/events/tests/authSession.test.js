@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-process.env.JWT_SECRET = process.env.JWT_SECRET || "unit-test-jwt-secret-0123456789abcdef";
+process.env.JWT_SECRET = require("node:crypto").randomBytes(64).toString("hex");
 
 const {
   ACCESS_COOKIE_NAME,
@@ -75,13 +75,8 @@ test("getAccessTokenFromRequest & getRefreshTokenFromRequest support httpOnly co
   assert.equal(getAccessTokenFromRequest(bearerReq), "header-access-jwt");
 });
 
-test("protect accepts httpOnly access cookie, resolves cross-module email fallback, and rejects refresh tokens", async (t) => {
-  const accessToken = signAccessToken({
-    id: "507f1f77bcf86cd799439099",
-    email: "unified@trace.lk",
-    role: "admin",
-    tokenVersion: 0,
-  });
+test("protect accepts httpOnly access cookie, rejects email-only linking, and rejects refresh tokens", async (t) => {
+  const accessToken = await require("./sessionFixture").device("507f1f77bcf86cd799439099", "admin");
   const refreshToken = signRefreshToken({
     id: "507f1f77bcf86cd799439099",
     email: "unified@trace.lk",
@@ -103,13 +98,21 @@ test("protect accepts httpOnly access cookie, resolves cross-module email fallba
     }),
   }));
 
-  // 1. Access cookie passes via cross-module email fallback
+  // A missing id must fail even when the email matches a privileged user.
   let nextCalled = false;
   const req1 = { headers: { cookie: `${ACCESS_COOKIE_NAME}=${accessToken}` } };
   const res1 = { code: 200, status(c) { this.code = c; return this; }, json(d) { this.body = d; } };
   await protect(req1, res1, () => { nextCalled = true; });
+  assert.equal(nextCalled, false);
+  assert.equal(res1.code, 401);
+  assert.equal(User.findOne.mock.callCount(), 0);
+  User.findById.mock.mockImplementation(() => ({
+    select() { return this; },
+    maxTimeMS: async () => ({ _id: "507f1f77bcf86cd799439099", role: "admin", tokenVersion: 0 }),
+  }));
+  await protect(req1, res1, () => { nextCalled = true; });
   assert.equal(nextCalled, true);
-  assert.equal(req1.user.email, "unified@trace.lk");
+  assert.equal(req1.user.role, "admin");
 
   // 2. Refresh token rejected when sent as access cookie
   nextCalled = false;

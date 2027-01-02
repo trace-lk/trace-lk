@@ -37,6 +37,12 @@ const userSchema = new mongoose.Schema(
       default: "TRACE Main Branch (Colombo)",
     },
     permissions: [String],
+    branchInvite: {
+      type: new mongoose.Schema({
+        email: String, branch: String, permissions: [String], expiresAt: Date,
+      }, { _id: false }),
+      default: undefined,
+    },
     mustChangePassword: {
       type: Boolean,
       default: false,

@@ -1,3 +1,4 @@
+const { isProduction } = require("./config");
 const crypto = require("node:crypto");
 
 /**
@@ -65,7 +66,7 @@ function pickFields(source, allowedFields) {
  * Avoid leaking internal error details in production responses.
  */
 function safeErrorDetail(error) {
-  if (process.env.NODE_ENV === "production") return undefined;
+  if (isProduction()) return undefined;
   return error?.message;
 }
 

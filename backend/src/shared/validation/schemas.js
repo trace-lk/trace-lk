@@ -23,7 +23,9 @@ const phoneField = z
   });
 
 const optionalNumeric = z
-  .union([z.literal(""), z.null(), z.coerce.number().finite().nonnegative()])
+  .union([z.literal(""), z.null(), z.union([
+    z.number(), z.string().trim().regex(/^\d{1,12}(?:\.\d{1,4})?$/),
+  ]).pipe(z.coerce.number().finite().nonnegative())])
   .optional();
 
 const registrationCreateSchema = z
@@ -41,13 +43,13 @@ const registrationCreateSchema = z
       .max(150, "Name must be 150 characters or fewer."),
     email: emailField,
     contactNumber: phoneField,
+    source: z.string().max(100).optional(),
     notes: z
       .string({ message: "Notes must be text." })
       .max(2000, "Notes must be 2,000 characters or fewer.")
       .optional()
       .default(""),
-  })
-  .passthrough();
+  });
 
 const venueBookingCreateSchema = z
   .object({
@@ -79,8 +81,7 @@ const venueBookingCreateSchema = z
     guests: optionalNumeric,
     notes: z.string().max(2000, "Notes must be 2,000 characters or fewer.").optional().default(""),
     price: z.union([z.string().max(100), z.number()]).optional(),
-  })
-  .passthrough();
+  });
 
 const contactCreateSchema = z
   .object({
@@ -97,11 +98,10 @@ const contactCreateSchema = z
       .max(5000, "Message must be 5,000 characters or fewer."),
     subject: z.string().trim().max(250).optional(),
     programOfInterest: z.string().trim().max(250).optional(),
-    userId: z.union([z.string().max(100), z.null()]).optional(),
-  })
-  .passthrough();
+  });
 
 module.exports = {
+  emailField,
   registrationCreateSchema,
   venueBookingCreateSchema,
   contactCreateSchema,

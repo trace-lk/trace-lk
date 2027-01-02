@@ -1,3 +1,4 @@
+import { sessionFetch } from '../../../../services/session';
 import React, { useState, useEffect, useRef } from 'react';
 import RichTextEditor from '../RichTextEditor';
 import { notifyVenueUpdated, AVAILABLE_SPACE_TYPES, PRESET_BRANCHES, normalizeSingleSpaceType } from '../../utils/eventUtils';
@@ -11,7 +12,6 @@ export default function AddVenueModal({
   onVenueUpdated,
   editingVenue,
   showToast,
-  token,
 }) {
   const [name, setName] = useState('');
   const [branch, setBranch] = useState('TRACE Expert City Colombo 10');
@@ -274,23 +274,6 @@ export default function AddVenueModal({
     if (files.length === 0) return;
 
     setIsUploadingFiles(true);
-    let authToken = token || localStorage.getItem('eventhub_token');
-    const refreshToken = localStorage.getItem('eventhub_refresh_token');
-
-    if (!authToken && refreshToken) {
-      try {
-        const authRes = await fetch('/api/auth/refresh', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refreshToken }),
-        });
-        const authData = await authRes.json();
-        if (authData.success && authData.data?.token) {
-          authToken = authData.data.token;
-          localStorage.setItem('eventhub_token', authToken);
-        }
-      } catch { }
-    }
 
     const uploadedUrls = [];
 
@@ -301,11 +284,8 @@ export default function AddVenueModal({
       try {
         const formData = new FormData();
         formData.append('file', file);
-        const res = await fetch('/api/upload', {
+        const res = await sessionFetch('/api/upload', {
           method: 'POST',
-          headers: {
-            ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-          },
           body: formData,
         });
         const data = await res.json();
@@ -433,33 +413,12 @@ export default function AddVenueModal({
     };
 
     try {
-      let authToken = token || localStorage.getItem('eventhub_token');
-      const refreshToken = localStorage.getItem('eventhub_refresh_token');
-      if (!authToken && refreshToken) {
-        try {
-          const authRes = await fetch('/api/auth/refresh', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ refreshToken }),
-          });
-          const authData = await authRes.json();
-          if (authData.success && authData.data?.token) {
-            authToken = authData.data.token;
-            localStorage.setItem('eventhub_token', authToken);
-          }
-        } catch (authErr) {
-          console.warn('Token refresh error in venue modal:', authErr);
-        }
-      }
 
       const headers = {
         'Content-Type': 'application/json',
       };
-      if (authToken) {
-        headers['Authorization'] = `Bearer ${authToken}`;
-      }
 
-      let response = await fetch(url, {
+      const response = await sessionFetch(url, {
         method,
         headers,
         body: JSON.stringify(payload),
@@ -470,31 +429,6 @@ export default function AddVenueModal({
         result = await response.json();
       } catch {
         result = { success: false, message: 'Server returned an invalid response' };
-      }
-
-      // If token expired, refresh via refreshToken and retry once
-      if ((response.status === 401 || response.status === 403) && refreshToken) {
-        try {
-          const authRes = await fetch('/api/auth/refresh', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ refreshToken }),
-          });
-          const authData = await authRes.json();
-          if (authData.success && authData.data?.token) {
-            authToken = authData.data.token;
-            localStorage.setItem('eventhub_token', authToken);
-            headers['Authorization'] = `Bearer ${authToken}`;
-            response = await fetch(url, {
-              method,
-              headers,
-              body: JSON.stringify(payload),
-            });
-            result = await response.json();
-          }
-        } catch (retryErr) {
-          console.warn('Token refresh retry error:', retryErr);
-        }
       }
 
       if (result.success) {

@@ -1,11 +1,11 @@
+const { isProduction } = require("../../../shared/config");
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const User = require("../models/User");
-const { signToken, signRefreshToken, verifyToken } = require("../../../shared/middleware/authMiddleware");
+const sessions = require("../../../shared/auth/sessions");
 const {
-  setAuthCookies,
+  verifyJwt: verifyToken,
   clearAuthCookies,
-  getAccessTokenFromRequest,
   getRefreshTokenFromRequest,
 } = require("../../../shared/auth/sessionCookies");
 const crypto = require("crypto");
@@ -20,19 +20,18 @@ const {
 } = require("../../../shared/securityUtils");
 
 // Sync Event & Space user record to Innovation Academy users collection (unified single account)
-const syncToAcademyUser = async (userDoc, plainPassword = null) => {
+const syncToAcademyUser = async (userDoc, previousHash = null) => {
   try {
     if (mongoose.connection.readyState !== 1 || !userDoc?.email) return;
     const acadCol = mongoose.connection.collection("academy_users");
     const emailClean = userDoc.email.toLowerCase().trim();
-    const mappedRole = ["admin", "super_admin", "branch_admin"].includes(userDoc.role) ? "admin" : "participant";
+    const mappedRole = ["admin", "super_admin"].includes(userDoc.role) ? "admin" : "participant";
     const existing = await acadCol.findOne({ email: emailClean });
     if (!existing) {
-      const hashedPassword = plainPassword ? await bcrypt.hash(plainPassword, 10) : userDoc.password;
       await acadCol.insertOne({
         name: userDoc.name,
         email: emailClean,
-        password: hashedPassword,
+        password: userDoc.password,
         phone: userDoc.contactNumber || "",
         organization: "",
         bio: "",
@@ -41,9 +40,13 @@ const syncToAcademyUser = async (userDoc, plainPassword = null) => {
         createdAt: new Date(),
         updatedAt: new Date(),
       });
-    } else if (plainPassword) {
-      const hashedPassword = await bcrypt.hash(plainPassword, 10);
-      await acadCol.updateOne({ email: emailClean }, { $set: { password: hashedPassword, updatedAt: new Date() } });
+    } else if (previousHash && existing.password === previousHash) {
+      // Only propagate changes to a previously mirrored credential. Match the old
+      // hash atomically so a separate Academy password cannot be overwritten.
+      await acadCol.updateOne(
+        { _id: existing._id, password: previousHash },
+        { $set: { password: userDoc.password, updatedAt: new Date() }, $inc: { tokenVersion: 1 } }
+      );
     }
   } catch (err) {
     logger.warn({ err: err.message }, "Cross-module user sync notice");
@@ -107,10 +110,7 @@ const signupUser = async (req, res) => {
     await user.save();
     await syncToAcademyUser(user);
 
-    const tokenPayload = { id: user._id, email: user.email, role: user.role, tokenVersion: user.tokenVersion || 0 };
-    const token = signToken(tokenPayload);
-    const refreshToken = signRefreshToken(tokenPayload);
-    setAuthCookies(res, { accessToken: token, refreshToken });
+    if (!await sessions.start(req, res, user, "events")) return;
 
     res.status(201).json({
       success: true,
@@ -123,10 +123,9 @@ const signupUser = async (req, res) => {
           contactNumber: user.contactNumber,
           avatar: user.avatar || "",
           role: user.role,
+          branch: user.branch, permissions: user.permissions,
           mustChangePassword: Boolean(user.mustChangePassword),
         },
-        token,
-        refreshToken,
       },
     });
   } catch (error) {
@@ -164,7 +163,7 @@ const loginUser = async (req, res) => {
 
     if (!user) {
       logger.warn(
-        { event: "auth_login_failed", reason: "unknown_account", email: emailClean, ip: req.ip, requestId: req.id },
+        { event: "auth_login_failed", reason: "unknown_account", ip: req.ip, requestId: req.id },
         "[SECURITY] Failed login attempt"
       );
       return res.status(401).json({ success: false, message: "Invalid email or password." });
@@ -173,18 +172,14 @@ const loginUser = async (req, res) => {
     const isMatch = await user.comparePassword(password);
     if (!isMatch) {
       logger.warn(
-        { event: "auth_login_failed", reason: "invalid_password", email: emailClean, ip: req.ip, requestId: req.id },
+        { event: "auth_login_failed", reason: "invalid_password", ip: req.ip, requestId: req.id },
         "[SECURITY] Failed login attempt"
       );
       return res.status(401).json({ success: false, message: "Invalid email or password." });
     }
 
+    if (!await sessions.start(req, res, user, "events")) return;
     syncToAcademyUser(user).catch(() => {});
-
-    const tokenPayload = { id: user._id, email: user.email, role: user.role, tokenVersion: user.tokenVersion || 0 };
-    const token = signToken(tokenPayload);
-    const refreshToken = signRefreshToken(tokenPayload);
-    setAuthCookies(res, { accessToken: token, refreshToken });
 
     res.json({
       success: true,
@@ -199,14 +194,13 @@ const loginUser = async (req, res) => {
           contactNumber: user.contactNumber,
           avatar: user.avatar || "",
           role: user.role,
+          branch: user.branch, permissions: user.permissions,
           mustChangePassword: Boolean(user.mustChangePassword),
         },
-        token,
-        refreshToken,
       },
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Login failed", error: error.message });
+    res.status(500).json({ success: false, message: "Login failed" });
   }
 };
 
@@ -222,10 +216,11 @@ const getMe = async (req, res) => {
         contactNumber: req.user.contactNumber,
         avatar: req.user.avatar || "",
         role: req.user.role,
+        branch: req.user.branch, permissions: req.user.permissions,
       },
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Failed to fetch profile", error: error.message });
+    res.status(500).json({ success: false, message: "Failed to fetch profile" });
   }
 };
 
@@ -247,6 +242,9 @@ const updateUserProfile = async (req, res) => {
         if (existing) {
           return res.status(400).json({ success: false, message: "Email is already in use by another account." });
         }
+        user.branchInvite = undefined;
+        user.resetPasswordOtp = undefined;
+        user.resetPasswordOtpExpires = undefined;
         user.email = emailClean;
       }
     }
@@ -266,7 +264,7 @@ const updateUserProfile = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Failed to update profile", error: error.message });
+    res.status(500).json({ success: false, message: "Failed to update profile" });
   }
 };
 
@@ -294,25 +292,20 @@ const changePassword = async (req, res) => {
     }
 
     // Set new password (the pre-save hook in User.js automatically hashes it with bcrypt)
+    const previousHash = user.password;
     user.password = newPassword;
     user.mustChangePassword = false;
     user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
-    await syncToAcademyUser(user, newPassword);
+    await syncToAcademyUser(user, previousHash);
 
-    logger.info({ email: user.email }, "[AUTH] Password changed successfully");
+    logger.info({ event: "password_changed", requestId: req.id }, "[AUTH] Password changed successfully");
 
-    const tokenPayload = { id: user._id, email: user.email, role: user.role, tokenVersion: user.tokenVersion };
-    const newAccessToken = signToken(tokenPayload);
-    const newRefreshToken = signRefreshToken(tokenPayload);
-    setAuthCookies(res, { accessToken: newAccessToken, refreshToken: newRefreshToken });
+    if (!await sessions.start(req, res, user, "events")) return;
     res.json({
       success: true,
       message: "Password changed successfully!",
-      data: {
-        token: newAccessToken,
-        refreshToken: newRefreshToken,
-      },
+      data: { refreshed: true },
     });
   } catch (error) {
     logger.error({ err: error.message }, "Change password error");
@@ -330,57 +323,34 @@ const refreshTokenUser = async (req, res) => {
     }
 
     const decoded = verifyToken(incomingToken);
-    if (!decoded || !decoded.id || (decoded.tokenType && decoded.tokenType !== "refresh")) {
+    if (!decoded || !decoded.id || decoded.tokenType !== "refresh") {
       return res.status(401).json({ success: false, message: "Invalid or expired refresh token" });
     }
 
-    let user = await User.findById(decoded.id).select("-password");
-    if (!user && decoded.email) {
-      user = await User.findOne({ email: String(decoded.email).toLowerCase().trim() }).select("-password");
-    }
+    const user = await User.findById(decoded.id).select("-password");
     if (!user) {
       clearAuthCookies(res);
       return res.status(401).json({ success: false, message: "User account no longer exists" });
     }
 
-    if (typeof decoded.tokenVersion === "number" && (user.tokenVersion || 0) !== decoded.tokenVersion) {
+    if ((user.tokenVersion || 0) !== decoded.tokenVersion) {
       clearAuthCookies(res);
       return res.status(401).json({ success: false, message: "Refresh token has been revoked" });
     }
 
-    const tokenPayload = { id: user._id, email: user.email, role: user.role, tokenVersion: user.tokenVersion || 0 };
-    const newAccessToken = signToken(tokenPayload);
-    const newRefreshToken = signRefreshToken(tokenPayload);
-    setAuthCookies(res, { accessToken: newAccessToken, refreshToken: newRefreshToken });
+    if (!await sessions.refresh(req, res, user, decoded, "events")) return;
 
     return res.json({
       success: true,
-      data: {
-        token: newAccessToken,
-        refreshToken: newRefreshToken,
-      },
+      data: { refreshed: true },
     });
   } catch (error) {
-    return res.status(500).json({ success: false, message: "Failed to refresh token", error: error.message });
+    return res.status(500).json({ success: false, message: "Failed to refresh token" });
   }
 };
 
-// POST /api/auth/logout (Revoke active JWTs for the current user and clear httpOnly auth cookies)
-const logoutUser = async (req, res) => {
-  try {
-    const token = getAccessTokenFromRequest(req) || getRefreshTokenFromRequest(req);
-    const decoded = token ? verifyToken(token) : null;
-    const targetId = req.user?._id || decoded?.id;
-    if (targetId && mongoose.connection.readyState === 1) {
-      await User.findByIdAndUpdate(targetId, { $inc: { tokenVersion: 1 } }).catch(() => {});
-    }
-    clearAuthCookies(res);
-    return res.json({ success: true, message: "Logged out and active tokens revoked" });
-  } catch (error) {
-    clearAuthCookies(res);
-    return res.status(500).json({ success: false, message: "Logout failed", error: error.message });
-  }
-};
+// POST /api/auth/logout (Revoke the current device session and clear httpOnly auth cookies)
+const logoutUser = sessions.logout("events");
 
 // Seed default Admin User if none exists (reads password from ADMIN_SEED_PASSWORD env var and forces password change on first login)
 const seedAdminUser = async () => {
@@ -419,7 +389,7 @@ const getAllUsers = async (req, res) => {
   try {
     const [users, total] = await Promise.all([
       User.find()
-        .select("-password -resetPasswordOtp -resetPasswordOtpExpires")
+        .select("name email contactNumber role branch permissions avatar createdAt updatedAt mustChangePassword")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
@@ -435,7 +405,7 @@ const getAllUsers = async (req, res) => {
       data: users,
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Failed to fetch registered users", error: error.message });
+    res.status(500).json({ success: false, message: "Failed to fetch registered users" });
   }
 };
 
@@ -472,6 +442,7 @@ const updateUserAdminDetails = async (req, res) => {
     }
 
     if (req.body.name) user.name = req.body.name;
+    if (req.body.branch || req.body.permissions) user.tokenVersion = (user.tokenVersion || 0) + 1;
     if (req.body.branch) user.branch = req.body.branch;
     if (req.body.permissions) user.permissions = req.body.permissions;
     if (req.body.avatar !== undefined) user.avatar = req.body.avatar;
@@ -512,7 +483,7 @@ const sendRealEmail = async ({ to, subject, html }) => {
       !cleanUser.includes("your_gmail_address");
 
     if (isRealConfigured) {
-      logger.info({ to }, `Sending REAL email via Gmail SMTP (${cleanUser})`);
+      logger.info("Dispatching email via SMTP");
       transporter = nodemailer.createTransport({
         host: process.env.EMAIL_HOST || "smtp.gmail.com",
         port: parseInt(process.env.EMAIL_PORT || "587", 10),
@@ -523,6 +494,9 @@ const sendRealEmail = async ({ to, subject, html }) => {
         },
       });
     } else {
+      if (isProduction()) {
+        throw new Error("SMTP is not configured");
+      }
       logger.info({ to }, "Sending test email via Ethereal SMTP fallback");
       const testAccount = await nodemailer.createTestAccount();
       transporter = nodemailer.createTransport({
@@ -551,194 +525,84 @@ const sendRealEmail = async ({ to, subject, html }) => {
   }
 };
 
-// POST /api/auth/create-branch-admin (Assign new Branch Admin and send email notification)
-const createBranchAdmin = async (req, res) => {
+// Setup instructions contain no credentials or account identifiers in the URL.
+async function dispatchSetup(user, assignment) {
+  const subject = "TRACE Event Hub account setup";
+  const branch = assignment.branch;
+  const permissions = assignment.permissions || [];
+  const html = [
+    "<p>Hello " + escapeHtml(user.name) + ",</p>",
+    "<p>TRACE Event Hub access for " + escapeHtml(branch) + ".</p>",
+    "<p>Permissions: " + permissions.map(p => escapeHtml(p.replaceAll("_", " "))).join(", ") + "</p>",
+    '<p><a href="https://www.tracesrilanka.lk/events?forgot-password">Set up your password</a> using the code sent to this email address.</p>',
+    "<p>New invitations expire after 24 hours. If you did not expect this message, contact TRACE.</p>",
+  ].join("");
+  const result = await sendRealEmail({ to: user.email, subject, html });
+  if (!result.success) throw new Error("Setup email unavailable");
+  return {
+    recipient: user.email, subject, adminName: user.name, branchName: branch, email: user.email,
+    grantedPermissions: permissions, sentAt: new Date().toISOString(),
+  };
+}
+
+const createBranchAdmin = async (req, res, next) => {
   try {
-    const { name, email, password, branch, permissions } = req.body;
-
-    if (!name || !email || !password || !branch) {
-      return res.status(400).json({ success: false, message: "Please provide Name, Email, Password, and Branch." });
+    const { name, branch, permissions = ["manage_events", "manage_registrations"] } = req.body;
+    const email = req.body.email.toLowerCase();
+    let user = await User.findOne({ email });
+    if (user && !["user", "branch_admin"].includes(user.role)) {
+      return res.status(403).json({ success: false, message: "Cannot replace a central administrator." });
     }
-
-    if (password.length < 8) {
-      return res.status(400).json({ success: false, message: "Password must be at least 8 characters long." });
+    if (!user) {
+      user = new User({ name, email, role: "user", password: crypto.randomBytes(32).toString("base64url") });
     }
-
-    const emailClean = email.toLowerCase().trim();
-
-    // Check if user already exists
-    let user = await User.findOne({ email: emailClean });
-    if (user) {
-      user.role = "branch_admin";
+    // An existing account may never have verified its email address. Grant a
+    // new role only after mailbox verification and successful password setup.
+    const existingAdmin = user.role === "branch_admin";
+    if (!user.isNew) user.$where = { email, role: user.role };
+    if (existingAdmin) {
       user.branch = branch;
-      user.permissions = permissions || ["manage_events", "manage_registrations"];
-      if (password) user.password = password;
-      await user.save();
+      user.permissions = permissions;
+      user.tokenVersion = (user.tokenVersion || 0) + 1;
     } else {
-      user = new User({
-        name,
-        email: emailClean,
-        password,
-        role: "branch_admin",
-        branch,
-        permissions: permissions || ["manage_events", "manage_registrations"],
-      });
-      await user.save();
+      user.branchInvite = { email, branch, permissions, expiresAt: new Date(Date.now() + 86400000) };
+      user.resetPasswordOtp = undefined;
+      user.resetPasswordOtpExpires = undefined;
     }
-
-    const emailSubject = `🔐 Welcome to TRACE Event Hub - Your ${branch} Admin Credentials`;
-    const permissionsListHtml = (permissions || ["manage_events", "manage_registrations"])
-      .map((p) => `<li style="color:#059669;font-weight:600;margin-bottom:4px;">✓ ${escapeHtml(String(p).replace("_", " ").toUpperCase())}</li>`)
-      .join("");
-
-    const emailHtml = `
-      <!DOCTYPE html>
-      <html>
-      <body style="font-family: Arial, sans-serif; background-color: #f1f5f9; padding: 20px; color: #334155;">
-        <div style="max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #cbd5e1; box-shadow: 0 4px 12px rgba(0,0,0,0.08);">
-          <div style="background: #0f172a; color: #ffffff; padding: 20px; text-align: center;">
-            <h2 style="margin: 0; font-size: 20px;">🔐 TRACE Event Hub</h2>
-            <p style="margin: 4px 0 0 0; color: #94a3b8; font-size: 13px;">Branch Admin Access Credentials</p>
-          </div>
-          <div style="padding: 24px;">
-            <p>Hello <strong>${escapeHtml(name)}</strong>,</p>
-            <p>You have been officially granted <strong>Branch Admin Access</strong> for <strong>${escapeHtml(branch)}</strong> on the TRACE Event Hub enterprise platform.</p>
-
-            <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 16px; margin: 16px 0;">
-              <div style="margin-bottom: 8px;">📧 <strong>Login Email:</strong> <span style="color:#0052cc;font-weight:600;">${escapeHtml(emailClean)}</span></div>
-              <div style="margin-bottom: 8px;">🔑 <strong>Temporary Password:</strong> <code style="background:#e2e8f0;padding:3px 6px;border-radius:4px;color:#0f172a;">${escapeHtml(password)}</code></div>
-              <div>🏢 <strong>Assigned Branch:</strong> <strong>${escapeHtml(branch)}</strong></div>
-            </div>
-
-            <div style="margin-bottom: 16px;">
-              <strong>Granted Scope & Permissions:</strong>
-              <ul style="margin: 8px 0 0 18px; padding: 0;">
-                ${permissionsListHtml}
-              </ul>
-            </div>
-          </div>
-        </div>
-      </body>
-      </html>
-    `;
-
-    // Trigger real email dispatch via Nodemailer
-    const emailResult = await sendRealEmail({
-      to: emailClean,
-      subject: emailSubject,
-      html: emailHtml,
-    });
-
-    const emailContent = {
-      recipient: emailClean,
-      subject: emailSubject,
-      adminName: name,
-      branchName: branch,
-      email: emailClean,
-      grantedPermissions: permissions || ["manage_events", "manage_registrations"],
-      sentAt: new Date().toISOString(),
-      previewUrl: emailResult.previewUrl || null,
-    };
-
-    res.status(201).json({
+    const emailNotification = await dispatchSetup(user, { branch, permissions });
+    await user.save();
+    req.log?.info({ event: "branch_invitation", actorId: req.user._id, targetId: user._id }, "Branch assignment saved");
+    return res.status(201).json({
       success: true,
-      message: `Branch Admin assigned for ${branch}! Email sent to ${emailClean}.`,
-      data: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        branch: user.branch,
-        permissions: user.permissions,
-      },
-      emailNotification: emailContent,
+      message: existingAdmin ? "Branch access updated." : "Invitation sent. Access starts after email verification.",
+      data: { id: user._id, name: user.name, email, role: user.role, branch, permissions },
+      emailNotification,
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Failed to create branch admin", error: error.message });
+    next(error);
   }
 };
 
-// POST /api/auth/send-credentials-email (Send email credentials to existing user/admin on demand)
-const sendEmailCredentials = async (req, res) => {
+const sendEmailCredentials = async (req, res, next) => {
   try {
-    const { userId, email, password } = req.body;
-    const user = await User.findOne({ $or: [{ _id: userId }, { email: email?.toLowerCase().trim() }] });
-
-    if (!user) {
-      return res.status(404).json({ success: false, message: "User account not found." });
-    }
-
-    if (user.role === "super_admin" && req.user?.role !== "super_admin") {
-      return res.status(403).json({ success: false, message: "Only a super administrator can reset credentials for a super_admin account." });
-    }
-
-    let tempPass;
-    if (typeof password === "string" && password.trim().length > 0) {
-      if (password.trim().length < 8) {
-        return res.status(400).json({
-          success: false,
-          message: "Temporary password must be at least 8 characters long.",
-        });
-      }
-      tempPass = password.trim();
-    } else {
-      // Generate a unique, cryptographically secure one-time temporary password (no hardcoded fallback)
-      tempPass = `Tr#${crypto.randomBytes(9).toString("base64url")}`;
-    }
-
-    user.password = tempPass;
-    user.mustChangePassword = true;
-    user.tokenVersion = (user.tokenVersion || 0) + 1;
-    await user.save();
-    await syncToAcademyUser(user, tempPass);
-    const emailSubject = `🔐 TRACE Event Hub - Your Credentials for ${user.branch || "TRACE Main"}`;
-    const perms = user.permissions && user.permissions.length > 0 ? user.permissions : ["manage_events", "manage_registrations"];
-
-    const emailHtml = `
-      <!DOCTYPE html>
-      <html>
-      <body style="font-family: Arial, sans-serif; background-color: #f1f5f9; padding: 20px; color: #334155;">
-        <div style="max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #cbd5e1; box-shadow: 0 4px 12px rgba(0,0,0,0.08);">
-          <div style="background: #0f172a; color: #ffffff; padding: 20px; text-align: center;">
-            <h2 style="margin: 0; font-size: 20px;">🔐 TRACE Event Hub</h2>
-            <p style="margin: 4px 0 0 0; color: #94a3b8; font-size: 13px;">Admin Credentials Notification</p>
-          </div>
-          <div style="padding: 24px;">
-            <p>Hello <strong>${escapeHtml(user.name)}</strong>,</p>
-            <p>Here are your access details for <strong>${escapeHtml(user.branch || "TRACE Main")}</strong> on TRACE Event Hub:</p>
-            <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 16px; margin: 16px 0;">
-              <div style="margin-bottom: 8px;">📧 <strong>Login Email:</strong> <span style="color:#0052cc;font-weight:600;">${escapeHtml(user.email)}</span></div>
-              <div style="margin-bottom: 8px;">🔑 <strong>Password:</strong> <code style="background:#e2e8f0;padding:3px 6px;border-radius:4px;color:#0f172a;">${escapeHtml(tempPass)}</code></div>
-              <div>🏢 <strong>Branch:</strong> <strong>${escapeHtml(user.branch || "TRACE Main")}</strong></div>
-            </div>
-          </div>
-        </div>
-      </body>
-      </html>
-    `;
-
-    const emailResult = await sendRealEmail({
-      to: user.email,
-      subject: emailSubject,
-      html: emailHtml,
+    const { userId, email } = req.body;
+    if (!userId && !email) return res.status(400).json({ success: false, message: "Account required." });
+    const user = await User.findOne({
+      ...(userId && { _id: userId }),
+      ...(email && { email: email.toLowerCase() }),
     });
-
-    res.json({
-      success: true,
-      message: `Credentials email dispatched to ${user.email}!`,
-      previewUrl: emailResult.previewUrl || null,
-      emailNotification: {
-        recipient: user.email,
-        subject: emailSubject,
-        adminName: user.name,
-        branchName: user.branch || "TRACE Main",
-        email: user.email,
-        grantedPermissions: perms,
-        sentAt: new Date().toISOString(),
-      },
-    });
+    if (!user) return res.status(404).json({ success: false, message: "User account not found." });
+    if (user.role === "super_admin" && req.user.role !== "super_admin") {
+      return res.status(403).json({ success: false, message: "Permission denied." });
+    }
+    const pending = user.branchInvite;
+    if (pending && (pending.email !== user.email || !(pending.expiresAt > new Date()))) {
+      return res.status(409).json({ success: false, message: "Please issue a new branch invitation." });
+    }
+    const emailNotification = await dispatchSetup(user, pending || user);
+    return res.json({ success: true, message: "Setup instructions sent.", emailNotification });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Failed to dispatch email", error: safeErrorDetail(error) });
+    next(error);
   }
 };
 
@@ -752,9 +616,8 @@ const forgotPassword = async (req, res) => {
 
     const emailClean = email.toLowerCase().trim();
     const user = await User.findOne({ email: emailClean });
-    if (!user) {
-      return res.status(404).json({ success: false, message: "No registered account found with this email address." });
-    }
+    const response = { success: true, message: "If the account exists, a reset code will be sent." };
+    if (!user) return res.json(response);
 
     // Generate cryptographically secure 6-digit numeric OTP code
     const otp = generateSecureOtp();
@@ -814,14 +677,11 @@ const forgotPassword = async (req, res) => {
       html: emailHtml,
     });
 
-    res.json({
-      success: true,
-      message: `A 6-digit verification code has been sent to ${user.email}.`,
-      previewUrl: emailResult.previewUrl || null,
-    });
+    if (!emailResult.success) logger.error({ event: "password_reset_mail_failed" }, "Reset dispatch failed");
+    res.json(response);
   } catch (error) {
     logger.error({ err: error.message }, "Forgot password error");
-    res.status(500).json({ success: false, message: "Failed to send password reset code.", error: error.message });
+    res.status(500).json({ success: false, message: "Failed to send password reset code." });
   }
 };
 
@@ -888,13 +748,26 @@ const resetPassword = async (req, res) => {
     }
 
     // Set new password (the pre-save hook will automatically hash with bcrypt)
+    const previousHash = user.password;
+    // Only the request which consumes this exact, unexpired code can commit.
+    user.$where = {
+      email: emailClean, resetPasswordOtp: user.resetPasswordOtp,
+      resetPasswordOtpExpires: { $gt: new Date() }, role: user.role,
+    };
+    const invite = user.branchInvite;
+    if (user.role === "user" && invite?.email === emailClean && invite.expiresAt > new Date()) {
+      user.role = "branch_admin";
+      user.branch = invite.branch;
+      user.permissions = [...invite.permissions];
+    }
+    user.branchInvite = undefined;
     user.password = newPassword;
     user.mustChangePassword = false;
     user.tokenVersion = (user.tokenVersion || 0) + 1;
     user.resetPasswordOtp = undefined;
     user.resetPasswordOtpExpires = undefined;
     await user.save();
-    await syncToAcademyUser(user, newPassword);
+    await syncToAcademyUser(user, previousHash);
 
     logger.info({ email: user.email }, "[AUTH] Password successfully reset for user");
 
@@ -903,8 +776,9 @@ const resetPassword = async (req, res) => {
       message: "Your password has been successfully reset! You can now log in with your new password.",
     });
   } catch (error) {
+    if (error.name === "DocumentNotFoundError") return res.status(400).json({ success: false, message: "Request a new verification code." });
     logger.error({ err: error.message }, "Reset password error");
-    res.status(500).json({ success: false, message: "Failed to reset password.", error: error.message });
+    res.status(500).json({ success: false, message: "Failed to reset password." });
   }
 };
 

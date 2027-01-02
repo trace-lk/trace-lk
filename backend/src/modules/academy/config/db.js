@@ -1,4 +1,5 @@
 'use strict';
+const { databaseOptions } = require('../../../shared/config');
 const mongoose = require('mongoose');
 const logger = require('../../../shared/logger.js');
 
@@ -22,11 +23,11 @@ const connectDB = async () => {
 
   cachedPromise = mongoose
     .connect(effectiveURI, {
+      ...databaseOptions(),
       serverSelectionTimeoutMS: 15000,
     })
     .then((conn) => {
       logger.info(
-        { host: conn.connection.host, db: conn.connection.name },
         '[MongoDB] Academy connected to unified database'
       );
       return conn;

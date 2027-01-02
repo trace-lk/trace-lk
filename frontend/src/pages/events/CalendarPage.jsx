@@ -1,3 +1,4 @@
+import { sessionFetch } from '../../services/session';
 import React, { useState, useEffect } from 'react';
 import { stripHtml } from '../../features/events/utils/eventUtils';
 
@@ -23,9 +24,8 @@ export default function CalendarPage({
 
       if (userEmail) {
         try {
-          const authToken = localStorage.getItem('eventhub_token');
-          const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
-          const res = await fetch(`/api/registrations/user/${encodeURIComponent(userEmail.trim())}`, { headers });
+          const headers = {};
+          const res = await sessionFetch(`/api/registrations/user/${encodeURIComponent(userEmail.trim())}`, { headers });
           const data = await res.json();
 
           if (data.success && data.data) {

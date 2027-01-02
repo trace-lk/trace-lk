@@ -102,14 +102,8 @@ export default function SignupModal({
 
       if (result.success && result.data) {
         // Direct automatic login immediately upon signup
-        if (result.data.token) {
-          localStorage.setItem('eventhub_token', result.data.token);
-        }
-        if (result.data.refreshToken) {
-          localStorage.setItem('eventhub_refresh_token', result.data.refreshToken);
-        }
         if (result.data.user) {
-          localStorage.setItem('eventhub_user', JSON.stringify(result.data.user));
+          localStorage.setItem('eventhub_user', JSON.stringify({ role: result.data.user.role }));
         }
 
         setName('');

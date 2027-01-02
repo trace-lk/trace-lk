@@ -11,7 +11,7 @@ process.env.CLOUDINARY_CLOUD_NAME = ' RoOt ';
 process.env.CLOUDINARY_API_KEY = randomUUID();
 process.env.CLOUDINARY_API_SECRET = randomUUID();
 const storage = require('../../../shared/cloudinary');
-const { signToken } = require('../../../shared/middleware/authMiddleware');
+const { device } = require('../../events/tests/sessionFixture');
 const User = require('../../events/models/User');
 const BlogImage = require('../models/BlogImage');
 const Blog = require('../models/Blog');
@@ -31,11 +31,11 @@ async function setup(t) {
     select() { return this; },
     async maxTimeMS() { return { _id: id, role: id }; },
   }));
-  const headers = role => ({ Authorization: 'Bearer ' + signToken({ id: role }) });
-  const upload = (bytes = png, role = 'admin', name = 'cover.png') => {
+  const headers = async role => ({ Authorization: 'Bearer ' + await device(role, role) });
+  const upload = async (bytes = png, role = 'admin', name = 'cover.png') => {
     const body = new FormData();
     body.append('file', new Blob([bytes], { type: 'image/png' }), name);
-    return fetch(origin + '/api/blogs/images', { method: 'POST', headers: role ? headers(role) : {}, body });
+    return fetch(origin + '/api/blogs/images', { method: 'POST', headers: role ? await headers(role) : {}, body });
   };
   return { origin, upload, headers };
 }
@@ -72,7 +72,7 @@ test('Root skips Cloudinary and all four photos survive a published article upda
   t.mock.method(Blog, 'findById', async () => article);
   t.mock.method(Blog.prototype, 'save', async function () { await this.validate(); });
   const update = await fetch(origin + '/api/blogs/' + article.id, {
-    method: 'PUT', headers: { ...headers('admin'), 'Content-Type': 'application/json' },
+    method: 'PUT', headers: { ...await headers('admin'), 'Content-Type': 'application/json' },
     body: JSON.stringify({ title: 'Updated', images: urls }),
   });
   assert.equal(update.status, 200);

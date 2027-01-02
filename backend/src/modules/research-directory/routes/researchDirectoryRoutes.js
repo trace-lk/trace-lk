@@ -4,6 +4,7 @@ const {
   queryProposals,
 } = require('../services/sheetsService');
 
+const { protect, authorize } = require('../../../shared/middleware/authMiddleware');
 const router = express.Router();
 
 router.get('/health', async (_req, res, next) => {
@@ -21,8 +22,7 @@ router.get('/health', async (_req, res, next) => {
 
 router.get('/filters', async (req, res, next) => {
   try {
-    const forceRefresh = req.query.refresh === 'true';
-    const dataset = await getProposalsDataset({ forceRefresh });
+    const dataset = await getProposalsDataset();
     res.json({
       ...dataset.filtersMeta,
       source: dataset.sourceInfo,
@@ -46,8 +46,7 @@ router.get('/researchers', async (req, res, next) => {
       });
     }
 
-    const forceRefresh = req.query.refresh === 'true';
-    const dataset = await getProposalsDataset({ forceRefresh });
+    const dataset = await getProposalsDataset();
     const result = queryProposals(dataset.records, req.query);
 
     return res.json({
@@ -59,7 +58,7 @@ router.get('/researchers', async (req, res, next) => {
   }
 });
 
-router.post('/cache/refresh', async (_req, res, next) => {
+router.post('/cache/refresh', protect, authorize('admin', 'super_admin'), async (_req, res, next) => {
   try {
     const dataset = await getProposalsDataset({ forceRefresh: true });
     res.json({

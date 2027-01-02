@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 
 const eventSchema = new mongoose.Schema(
   {
+    branch: { type: String, trim: true, maxlength: 200 },
     title: {
       type: String,
       required: true,

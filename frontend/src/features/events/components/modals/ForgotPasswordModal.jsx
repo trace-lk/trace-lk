@@ -132,8 +132,8 @@ export default function ForgotPasswordModal({
   const handleResetPassword = async (e) => {
     e.preventDefault();
 
-    if (!newPassword || newPassword.length < 6) {
-      showToast('New password must be at least 6 characters long.', 'error');
+    if (!newPassword || newPassword.length < 8) {
+      showToast('New password must be at least 8 characters long.', 'error');
       return;
     }
 
@@ -575,7 +575,7 @@ export default function ForgotPasswordModal({
                 htmlFor="reset-new-password"
                 style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: 'var(--trace-slate-700)', marginBottom: '0.4rem' }}
               >
-                New Password * <span style={{ fontSize: '0.75rem', fontWeight: '400', color: 'var(--trace-slate-500)' }}>(min. 6 characters)</span>
+                New Password * <span style={{ fontSize: '0.75rem', fontWeight: '400', color: 'var(--trace-slate-500)' }}>(min. 8 characters)</span>
               </label>
               <div style={{ position: 'relative' }}>
                 <i

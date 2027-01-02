@@ -1,3 +1,12 @@
+const { branchFilter, canManage } = require("../branchAccess");
+
+async function registrationFilter(user) {
+  const scope = branchFilter(user);
+  if (!scope.branch) return {};
+  const eventIds = await Event.distinct("_id", scope);
+  return { eventId: { $in: eventIds } };
+}
+
 const Registration = require("../models/Registration");
 const Event = require("../models/Event");
 const { isObjectIdOrHexString } = require("mongoose");
@@ -132,13 +141,13 @@ const getUserRegistrations = async (req, res) => {
     const email = req.params.email.toLowerCase().trim();
 
     // Verify caller identity: user can only view their own registrations unless they are an admin
-    const isAdmin = req.user && ["admin", "super_admin", "branch_admin"].includes(req.user.role);
+    const isAdmin = canManage(req.user, "manage_registrations");
     if (!isAdmin && (!req.user || req.user.email.toLowerCase() !== email)) {
       return res.status(403).json({ success: false, message: "Access denied. You can only view your own event registrations." });
     }
 
     const { page, limit, skip } = parsePagination(req.query);
-    const registrations = await Registration.find({ email })
+    const registrations = await Registration.find({ email, ...(isAdmin ? await registrationFilter(req.user) : {}) })
       .select("-__v")
       .populate("eventId", "title date time location status coverImage")
       .sort({ createdAt: -1 })
@@ -155,7 +164,7 @@ const getUserRegistrations = async (req, res) => {
 const getEventRegistrations = async (req, res) => {
   try {
     const { page, limit, skip } = parsePagination(req.query);
-    const registrations = await Registration.find({ eventId: req.params.eventId })
+    const registrations = await Registration.find({ $and: [{ eventId: req.params.eventId }, await registrationFilter(req.user)] })
       .select("-__v")
       .sort({ createdAt: -1 })
       .skip(skip)
@@ -173,15 +182,16 @@ const getAllRegistrations = async (req, res) => {
   const { page, limit, skip } = parsePagination(req.query);
 
   try {
+    const filter = await registrationFilter(req.user);
     const [registrations, total] = await Promise.all([
-      Registration.find()
+      Registration.find(filter)
         .select("-__v")
         .populate("eventId", "title date time location status coverImage")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .lean(),
-      Registration.countDocuments(),
+      Registration.countDocuments(filter),
     ]);
     res.json({
       success: true,
@@ -200,7 +210,7 @@ const getAllRegistrations = async (req, res) => {
 const updateRegistration = async (req, res) => {
   try {
     const { status, notes } = req.body;
-    const registration = await Registration.findById(req.params.id);
+    const registration = await Registration.findOne({ _id: req.params.id, ...await registrationFilter(req.user) });
     if (!registration) {
       return res.status(404).json({ success: false, message: "Registration not found" });
     }
@@ -219,22 +229,18 @@ const updateRegistration = async (req, res) => {
 // DELETE /api/registrations/:id (Cancel registration)
 const deleteRegistration = async (req, res) => {
   try {
-    const registration = await Registration.findById(req.params.id);
+    const scope = canManage(req.user, "manage_registrations")
+      ? await registrationFilter(req.user)
+      : { email: req.user.email.trim().toLowerCase() };
+    const registration = await Registration.findOneAndDelete({ _id: req.params.id, ...scope });
     if (!registration) {
       return res.status(404).json({ success: false, message: "Registration not found" });
     }
-
-    const isAdmin = req.user && ["admin", "super_admin", "branch_admin"].includes(req.user.role);
-    if (!isAdmin && (!req.user || req.user.email.toLowerCase() !== registration.email.toLowerCase())) {
-      return res.status(403).json({ success: false, message: "Not authorized to cancel this registration" });
-    }
-
-    await Registration.findByIdAndDelete(req.params.id);
     if (registration.eventId) {
       await Event.findOneAndUpdate(
         { _id: registration.eventId, registeredCount: { $gt: 0 } },
         { $inc: { registeredCount: -1 } }
-      ).catch(() => {});
+      ).catch(() => req.log?.error({ event: "registration_count_failed" }, "Registration count needs reconciliation"));
     }
 
     res.json({ success: true, message: "Registration cancelled successfully" });

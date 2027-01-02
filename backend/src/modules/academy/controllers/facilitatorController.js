@@ -136,7 +136,7 @@ const createFacilitator = async (req, res, next) => {
     });
   } catch (error) {
     if (error.name === 'ValidationError' || error.name === 'CastError') {
-      return res.status(400).json({ success: false, message: error.message });
+      return res.status(400).json({ success: false, message: "Invalid facilitator details." });
     }
     next(error);
   }
@@ -179,7 +179,7 @@ const updateFacilitator = async (req, res, next) => {
     return res.json({ success: true, data: list[idx], message: 'Facilitator updated successfully' });
   } catch (error) {
     if (error.name === 'ValidationError' || error.name === 'CastError') {
-      return res.status(400).json({ success: false, message: error.message });
+      return res.status(400).json({ success: false, message: "Invalid facilitator details." });
     }
     next(error);
   }

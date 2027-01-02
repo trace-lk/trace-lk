@@ -5,18 +5,53 @@
 }
 
 .trace-admin-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 24px;
-  padding: 16px clamp(16px, 3vw, 36px);
-  border-bottom: 1px solid var(--trace-slate-200);
-  background: var(--trace-white);
+  padding: 14px clamp(16px, 3vw, 36px);
+  border-bottom: 1px solid color-mix(in srgb, var(--trace-slate-200) 85%, transparent);
+  background: rgb(255 255 255 / 88%);
+  backdrop-filter: blur(12px);
 }
 
 .trace-admin-header .trace-admin-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
   margin-right: auto;
-  font: 700 20px var(--font-display);
+  font: 700 1.02rem var(--font-display);
+  color: var(--trace-ink);
+  text-decoration: none;
+}
+
+.trace-admin-header .trace-admin-brand span {
+  padding-inline-start: 0.75rem;
+  border-inline-start: 1px solid var(--trace-slate-300);
+}
+
+.trace-admin-site-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 8px 14px;
+  border: 1px solid var(--trace-slate-200);
+  border-radius: 10px;
+  background: var(--trace-white);
+  color: var(--trace-slate-700);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease;
+}
+
+.trace-admin-site-link:hover {
+  border-color: var(--trace-iris-300);
+  background: var(--trace-iris-50);
+  color: var(--trace-iris-700);
 }
 
 .trace-admin-header nav {
@@ -41,8 +76,13 @@
 }
 
 .trace-admin-header button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   border: 1px solid var(--trace-slate-200);
+  background: var(--trace-white);
   cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease;
 }
 
 .trace-admin-content {
@@ -51,31 +91,8 @@
   padding: clamp(20px, 4vw, 48px);
 }
 
-.trace-admin-sign-in h2 {
-  margin: 0 0 22px;
-  font: 700 clamp(25px, 3vw, 36px) var(--font-display);
-}
-
 .trace-admin-header--overview {
   padding-inline: max(clamp(16px, 4vw, 40px), calc((100% - 1200px) / 2));
-}
-
-.trace-admin-header--overview .trace-admin-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.8rem;
-  font-size: 1.05rem;
-}
-
-.trace-admin-header--overview .trace-admin-brand span {
-  padding-inline-start: 0.8rem;
-  border-inline-start: 1px solid var(--trace-slate-300);
-}
-
-.trace-admin-header--overview button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
 }
 
 .trace-admin-overview {
@@ -235,48 +252,251 @@
   }
 }
 
+.trace-admin-auth-stage {
+  display: grid;
+  place-items: center;
+  min-height: calc(100dvh - 73px);
+  padding: clamp(24px, 5vw, 56px) 16px;
+  background:
+    radial-gradient(640px circle at 18% 12%, color-mix(in srgb, var(--trace-iris) 14%, transparent), transparent 65%),
+    radial-gradient(560px circle at 84% 85%, color-mix(in srgb, var(--trace-royal) 11%, transparent), transparent 65%),
+    var(--trace-slate-100);
+}
+
+.trace-admin-sign-in-card {
+  width: min(460px, 100%);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--trace-slate-200) 90%, var(--trace-iris-100));
+  border-radius: 22px;
+  background: var(--trace-white);
+  box-shadow:
+    0 24px 56px -18px rgb(11 13 31 / 14%),
+    0 4px 14px -4px rgb(17 38 188 / 6%);
+}
+
 .trace-admin-sign-in {
   display: grid;
-  gap: 10px;
-  width: min(460px, calc(100% - 32px));
-  margin: clamp(28px, 8vw, 96px) auto;
-  padding: clamp(20px, 4vw, 36px);
-  border: 1px solid var(--trace-slate-200);
-  border-radius: 16px;
-  background: var(--trace-white);
+  gap: 16px;
+  padding: clamp(26px, 4vw, 38px) clamp(22px, 4vw, 36px) clamp(22px, 3.5vw, 32px);
 }
 
-.trace-admin-sign-in label {
-  font-size: 14px;
+.trace-admin-sign-in h2 {
+  margin: 0;
+  font: 700 clamp(22px, 2.6vw, 26px) / 1.2 var(--font-display);
+  letter-spacing: -0.03em;
+  color: var(--trace-ink);
+}
+
+.trace-admin-field {
+  display: grid;
+  gap: 7px;
+}
+
+.trace-admin-field[hidden] {
+  display: none;
+}
+
+.trace-admin-field label {
+  font-size: 13.5px;
   font-weight: 700;
+  color: var(--trace-slate-900);
 }
 
-.trace-admin-sign-in input,
-.trace-admin-sign-in button {
-  min-height: 44px;
-  padding: 9px 12px;
+.trace-admin-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.trace-admin-input-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--trace-slate-500);
+  pointer-events: none;
+  transition: color 160ms ease;
+}
+
+.trace-admin-input-wrap:focus-within .trace-admin-input-icon {
+  color: var(--trace-iris);
+}
+
+.trace-admin-sign-in input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 42px 10px 42px;
   border: 1px solid var(--trace-slate-300);
+  border-radius: 12px;
+  background: var(--trace-slate-100);
+  color: var(--trace-ink);
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.trace-admin-sign-in input::placeholder {
+  color: var(--trace-slate-500);
+  opacity: 0.75;
+}
+
+.trace-admin-sign-in input:hover:not(:read-only) {
+  border-color: var(--trace-iris-300);
+}
+
+.trace-admin-sign-in input:focus {
+  outline: none;
+  border-color: var(--trace-iris);
+  background: var(--trace-white);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--trace-iris) 15%, transparent);
+}
+
+.trace-admin-password-toggle {
+  position: absolute;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
   border-radius: 8px;
-}
-
-.trace-admin-sign-in button {
-  margin-top: 8px;
-  border-color: transparent;
-  background: var(--trace-iris-700);
-  color: var(--trace-white);
-  font-weight: 700;
+  background: transparent;
+  color: var(--trace-slate-500);
   cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease;
 }
 
-.trace-admin-sign-in button:disabled {
-  opacity: 0.7;
+.trace-admin-password-toggle:hover {
+  background: var(--trace-slate-200);
+  color: var(--trace-ink);
+}
+
+.trace-admin-mfa-wrap input {
+  padding-inline: 14px;
+  text-align: center;
+  letter-spacing: 0.22em;
+  font-weight: 700;
+}
+
+.trace-admin-sign-in__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 13px;
+  border: 1px solid #fecdd3;
+  border-radius: 12px;
+  background: #fff1f2;
+  color: #9f1239;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.trace-admin-sign-in__error svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.trace-admin-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--trace-royal) 0%, var(--trace-iris) 60%, var(--trace-violet) 100%);
+  color: var(--trace-white);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  box-shadow: 0 12px 24px -8px color-mix(in srgb, var(--trace-iris) 55%, transparent);
+  cursor: pointer;
+  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+
+.trace-admin-submit-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 16px 30px -8px color-mix(in srgb, var(--trace-iris) 68%, transparent);
+}
+
+.trace-admin-submit-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.trace-admin-submit-btn:disabled {
+  opacity: 0.72;
   cursor: wait;
 }
 
-.trace-admin-sign-in p {
-  margin: 0;
-  color: #a11d39;
+.trace-admin-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--trace-slate-200);
+  border-radius: 12px;
+  background: var(--trace-white);
+  color: var(--trace-slate-700);
   font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.trace-admin-secondary-btn:hover:not(:disabled) {
+  border-color: var(--trace-iris-300);
+  background: var(--trace-iris-50);
+  color: var(--trace-iris-700);
+}
+
+.trace-admin-sign-in__footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 14px;
+  margin-top: 4px;
+  border-top: 1px solid var(--trace-slate-200);
+}
+
+.trace-admin-security-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--trace-slate-500);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.trace-admin-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--trace-iris-700);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.trace-admin-back-link:hover {
+  text-decoration: underline;
+}
+
+.trace-admin-spin {
+  animation: traceAdminSpin 0.8s linear infinite;
+}
+
+@keyframes traceAdminSpin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .trace-admin-loading {

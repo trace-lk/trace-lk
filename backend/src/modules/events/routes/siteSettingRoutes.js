@@ -45,7 +45,7 @@ router.get("/hero", async (req, res) => {
 });
 
 // PUT /api/settings/hero - Admin endpoint to update hero media & banner
-router.put("/hero", protect, authorize("admin", "super_admin", "branch_admin"), async (req, res) => {
+router.put("/hero", protect, authorize("admin", "super_admin"), async (req, res) => {
   try {
     const { heroMediaType, heroImageUrl, heroImages, heroVideoUrl, heroBadge, heroTitle, heroSubtitle } = req.body;
 
@@ -118,7 +118,7 @@ async function hasVideoHeader(file) {
   }
 }
 
-router.post("/young-innovators/video", protect, authorize("admin", "super_admin", "branch_admin"), (req, res) => {
+router.post("/young-innovators/video", protect, authorize("admin", "super_admin"), (req, res) => {
   uploadVideo.single("file")(req, res, async (err) => {
     if (err || !req.file) {
       const message = err?.code === "LIMIT_FILE_SIZE"
@@ -174,7 +174,7 @@ router.get("/content/:key", async (req, res) => {
 });
 
 // PUT /api/settings/content/:key - Admin endpoint to update Community or Projects data in DB
-router.put("/content/:key", protect, authorize("admin", "super_admin", "branch_admin"), async (req, res) => {
+router.put("/content/:key", protect, authorize("admin", "super_admin"), async (req, res) => {
   try {
     const cleanKey = `content_${String(req.params.key || "").toLowerCase().trim()}`;
     const payload = req.body?.data !== undefined ? req.body.data : req.body;

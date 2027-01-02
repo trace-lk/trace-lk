@@ -3,6 +3,7 @@
   "private": true,
   "workspaces": ["backend", "frontend"],
   "scripts": {
+    "security:check": "node backend/scripts/checkSecurity.js",
     "dev": "node start-all.mjs",
     "start": "npm start --workspace backend",
     "test": "npm test --workspaces",

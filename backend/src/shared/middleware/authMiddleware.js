@@ -1,3 +1,4 @@
+const sessions = require("../auth/sessions");
 const User = require("../../modules/events/models/User");
 const logger = require("../logger");
 const {
@@ -20,22 +21,13 @@ const protect = async (req, res, next) => {
   const token = getAccessTokenFromRequest(req);
   const decoded = token ? verifyToken(token) : null;
 
-  if (decoded && decoded.id && decoded.tokenType !== "refresh") {
+  if (decoded && decoded.id && decoded.tokenType === "access") {
     try {
-      let user = await User.findById(decoded.id).select("-password").maxTimeMS(2500);
-      // Unified cross-module fallback: if token came from Academy collection, resolve by email
-      if (!user && decoded.email) {
-        user = await User.findOne({ email: String(decoded.email).toLowerCase().trim() })
-          .select("-password")
-          .maxTimeMS(2500);
-      }
+      const user = await User.findById(decoded.id).select("-password -branchInvite -resetPasswordOtp -resetPasswordOtpExpires").maxTimeMS(2500);
       if (!user) {
         return res.status(401).json({ success: false, message: "Not authorized, user no longer exists" });
       }
-      if (
-        typeof decoded.tokenVersion === "number" &&
-        (user.tokenVersion || 0) !== decoded.tokenVersion
-      ) {
+      if (!await sessions.authenticate(req, user, decoded, "events")) {
         return res.status(401).json({ success: false, message: "Session expired or revoked, please log in again" });
       }
       req.user = user;
@@ -49,7 +41,7 @@ const protect = async (req, res, next) => {
   }
 
   logger.warn(
-    { event: "auth_unauthorized", method: req.method, path: req.originalUrl, ip: req.ip, requestId: req.id },
+    { event: "auth_unauthorized", method: req.method, path: req.path, ip: req.ip, requestId: req.id },
     "[SECURITY] Rejected unauthenticated or invalid token request"
   );
   return res.status(401).json({ success: false, message: "Not authorized, please log in" });
@@ -64,7 +56,7 @@ const authorize = (...roles) => {
         {
           event: "auth_forbidden",
           method: req.method,
-          path: req.originalUrl,
+          path: req.path,
           ip: req.ip,
           role: userRole || "unauthenticated",
           requiredRoles: roles,

@@ -1,4 +1,5 @@
 'use strict';
+const { escapeRegex } = require('../../../shared/securityUtils');
 const mongoose = require('mongoose');
 const ProgramRegistration = require('../models/ProgramRegistration.js');
 const Program = require('../models/Program.js');
@@ -207,10 +208,11 @@ const getAllRegistrations = async (req, res, next) => {
       if (programSlug) query.programSlug = programSlug;
       if (status) query.status = status;
       if (search) {
+        const literal = escapeRegex(search, 150);
         query.$or = [
-          { fullName: { $regex: search, $options: 'i' } },
-          { email: { $regex: search, $options: 'i' } },
-          { referenceNumber: { $regex: search, $options: 'i' } },
+          { fullName: { $regex: literal, $options: 'i' } },
+          { email: { $regex: literal, $options: 'i' } },
+          { referenceNumber: { $regex: literal, $options: 'i' } },
         ];
       }
       const [registrations, total] = await Promise.all([

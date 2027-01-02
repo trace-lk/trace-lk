@@ -1,4 +1,5 @@
 'use strict';
+const { validate } = require("../../../shared/middleware/validate");
 const express = require('express');
 const {
   submitContactMessage,
@@ -8,7 +9,7 @@ const {
   getMyContactMessages,
   participantReplyContactMessage,
 } = require('../controllers/contactController.js');
-const { protect, adminOnly } = require('../middleware/auth.js');
+const { protect, adminOnly, optionalAuth } = require('../middleware/auth.js');
 const validateModule = require('../../../shared/middleware/validate.js');
 const schemasModule = require('../../../shared/validation/schemas.js');
 
@@ -17,11 +18,11 @@ const { contactCreateSchema } = schemasModule;
 
 const router = express.Router();
 
-router.post('/', validateBody(contactCreateSchema), submitContactMessage);
+router.post('/', optionalAuth, validateBody(contactCreateSchema), submitContactMessage);
 router.get('/my-messages', protect, getMyContactMessages);
-router.post('/:id/reply', protect, participantReplyContactMessage);
+router.post('/:id/reply', protect, validate("contactReply"), participantReplyContactMessage);
 router.get('/', protect, adminOnly, getAllContactMessages);
-router.put('/:id', protect, adminOnly, updateContactMessageStatus);
+router.put('/:id', protect, adminOnly, validate("contactStatus"), updateContactMessageStatus);
 router.delete('/:id', protect, adminOnly, deleteContactMessage);
 
 module.exports = router;

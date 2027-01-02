@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const http = require("node:http");
 
-process.env.JWT_SECRET = process.env.JWT_SECRET || "security-test-secret-0123456789abcdef";
+process.env.JWT_SECRET = require("node:crypto").randomBytes(64).toString("hex");
 
 // Keep test requests from connecting to or seeding a database from the local .env.
 process.env.MONGO_URI = "";

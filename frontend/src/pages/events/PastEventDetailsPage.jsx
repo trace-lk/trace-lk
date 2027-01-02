@@ -30,7 +30,7 @@ export default function PastEventDetailsPage({
       const match = hash.match(/[?&]id=([^&]+)/);
       const eventId = urlId || (match ? match[1] : sessionStorage.getItem('eventhub_past_event_id'));
       if (eventId) {
-        const cached = localStorage.getItem('eventhub_cached_events') || sessionStorage.getItem('eventhub_cached_events');
+        const cached = localStorage.getItem('eventhub_public_events_v2') || sessionStorage.getItem('eventhub_public_events_v2');
         if (cached) {
           const list = JSON.parse(cached);
           const found = list.find(e => String(e._id || e.id) === String(eventId));
@@ -60,7 +60,7 @@ export default function PastEventDetailsPage({
     if (eventId) {
       // Check local cache first for instant 0ms rendering
       try {
-        const cachedStr = localStorage.getItem('eventhub_cached_events') || sessionStorage.getItem('eventhub_cached_events');
+        const cachedStr = localStorage.getItem('eventhub_public_events_v2') || sessionStorage.getItem('eventhub_public_events_v2');
         if (cachedStr) {
           const list = JSON.parse(cachedStr);
           const found = list.find(e => String(e._id || e.id) === String(eventId));

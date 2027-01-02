@@ -1,3 +1,4 @@
+const { requirePermission } = require("../branchAccess");
 const express = require('express');
 const router = express.Router();
 const { upload } = require('../../../shared/cloudinary');
@@ -11,7 +12,7 @@ const handleSingleUpload = (req, res, next) => {
     upload.single('file')(req, res, (err) => {
         if (err) {
             logger.error({ err: err.message }, 'Multer single upload error');
-            let msg = err.message || 'File upload error';
+            let msg = 'File upload error';
             if (err.code === 'LIMIT_FILE_SIZE') {
                 msg = 'File too large. Maximum supported image size is 10MB.';
             }
@@ -26,7 +27,7 @@ const handleArrayUpload = (req, res, next) => {
     upload.array('files', 10)(req, res, (err) => {
         if (err) {
             logger.error({ err: err.message }, 'Multer array upload error');
-            let msg = err.message || 'Gallery upload error';
+            let msg = 'Gallery upload error';
             if (err.code === 'LIMIT_FILE_SIZE') {
                 msg = 'One or more files are too large. Maximum supported image size is 10MB.';
             }
@@ -54,7 +55,7 @@ const resolveUploadedFile = (file) => {
 };
 
 // POST /api/upload - Single Image File (Admin users only)
-router.post('/', protect, authorize('admin', 'super_admin', 'branch_admin'), handleSingleUpload, (req, res) => {
+router.post('/', protect, authorize('admin', 'super_admin', 'branch_admin'), requirePermission("manage_events", "manage_spaces"), handleSingleUpload, (req, res) => {
     try {
         if (!req.file) {
             return res.status(400).json({ success: false, message: 'No image file provided' });
@@ -78,7 +79,7 @@ router.post('/', protect, authorize('admin', 'super_admin', 'branch_admin'), han
 });
 
 // POST /api/upload/gallery - Multiple Image Files Upload (Admin users only)
-router.post('/gallery', protect, authorize('admin', 'super_admin', 'branch_admin'), handleArrayUpload, (req, res) => {
+router.post('/gallery', protect, authorize('admin', 'super_admin', 'branch_admin'), requirePermission("manage_events", "manage_spaces"), handleArrayUpload, (req, res) => {
     try {
         const uploadedFiles = (req.files || []).map(resolveUploadedFile);
 

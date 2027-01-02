@@ -1,9 +1,12 @@
+import { removeLegacyTokens } from './services/session';
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './assets/brand/tokens/trace-brand-tokens.css'
 import './styles/trace-theme.css'
 import traceIcon from './assets/brand/assets/logos/svg/trace-hologram.svg'
 import App from './routes/AppRoutes.jsx'
+
+try { removeLegacyTokens(window.localStorage); } catch { /* Storage disabled by browser. */ }
 
 const faviconLink = document.querySelector('link[rel="icon"]')
 if (faviconLink) {

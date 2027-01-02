@@ -339,10 +339,13 @@ export default function AcademyLayoutSync() {
 
               <div className="pt-1 border-t border-trace-line">
                 <button
-                  onClick={() => {
+                  onClick={async () => {
+                    if (!await logout()) {
+                      toast.error('Sign-out could not be confirmed. Please retry.');
+                      return;
+                    }
                     setProfileMenuOpen(false);
                     navigate('/', { replace: true });
-                    logout();
                     toast.success('Signed out successfully');
                   }}
                   className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-[#ba1a1a] hover:bg-red-50 transition-colors text-left cursor-pointer"

@@ -1,7 +1,18 @@
+const { isProduction } = require("./config");
 const logger = require("./logger");
 
 let sentryClient = null;
 let sentryInitialized = false;
+
+// Keep correlation metadata only. Exception messages can include database values.
+function sanitizeEvent(event) {
+  const { event_id, timestamp, environment, release, level, extra } = event;
+  return {
+    event_id, timestamp, environment, release, level,
+    message: "Backend request failed",
+    extra: { requestId: extra?.requestId, method: extra?.method },
+  };
+}
 
 function initErrorTracker() {
   if (sentryInitialized) return;
@@ -15,7 +26,10 @@ function initErrorTracker() {
     const Sentry = require("@sentry/node");
     Sentry.init({
       dsn,
-      environment: process.env.NODE_ENV || "development",
+      sendDefaultPii: false,
+      beforeSend: sanitizeEvent,
+      beforeSendTransaction: () => null,
+      environment: isProduction() ? "production" : (process.env.NODE_ENV || "development"),
       tracesSampleRate: Number(process.env.SENTRY_TRACES_SAMPLE_RATE || 0.1),
     });
     sentryClient = Sentry;
@@ -32,4 +46,4 @@ function captureException(err, context = {}) {
   }
 }
 
-module.exports = { initErrorTracker, captureException };
+module.exports = { initErrorTracker, captureException, sanitizeEvent };

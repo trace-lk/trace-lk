@@ -1,3 +1,4 @@
+const { isProduction } = require("./config");
 const nodemailer = require("nodemailer");
 const logger = require("./logger");
 
@@ -32,6 +33,9 @@ const sendEmail = async ({ to, subject, html, text, replyTo, allowTestFallback =
         },
       });
     } else if (allowTestFallback) {
+      if (isProduction()) {
+        throw new Error("SMTP is not configured");
+      }
       logger.info({ to }, "[SMTP Test] Dispatching test email via Ethereal");
       const testAccount = await nodemailer.createTestAccount();
       transporter = nodemailer.createTransport({

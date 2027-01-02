@@ -452,7 +452,7 @@ const updateWorkshop = async (req, res, next) => {
     res.json({ success: true, data: mockStore.workshops[idx], message: 'Workshop updated successfully' });
   } catch (error) {
     if (error.name === 'ValidationError' || error.name === 'CastError') {
-      return res.status(400).json({ success: false, message: error.message });
+      return res.status(400).json({ success: false, message: "Invalid workshop details." });
     }
     next(error);
   }
