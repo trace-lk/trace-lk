@@ -6,7 +6,8 @@ const bcrypt = require('bcryptjs');
 
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = require('node:crypto').randomBytes(64).toString('hex');
-process.env.CORS_ORIGINS = '';
+const workerOrigin = 'https://trace-lk.programs-296.workers.dev';
+process.env.CORS_ORIGINS = workerOrigin;
 process.env.MONGO_URI = '';
 process.env.MONGODB_URI = '';
 process.env.MONGO_DIRECT_URI = '';
@@ -112,6 +113,25 @@ test('production only accepts approved browser origins and rejects missing cooki
   assert.equal(allowed.headers.get('access-control-allow-origin'), origin);
   assert.match(allowed.headers.get('content-security-policy'), /script-src 'self';/);
   assert.match(allowed.headers.get('set-cookie'), /Secure/);
+});
+
+test('only the configured workers.dev origin can make credentialed browser requests', async t => {
+  const request = await start(t);
+  const previous = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  t.after(() => { process.env.NODE_ENV = previous; });
+  const send = origin => request('auth/logout', {
+    method: 'POST', headers: { origin, cookie: 'trace_access_token=invalid' },
+  });
+  const allowed = await send(workerOrigin);
+  assert.equal(allowed.status, 200);
+  assert.equal(allowed.headers.get('access-control-allow-origin'), workerOrigin);
+  assert.equal(allowed.headers.get('access-control-allow-credentials'), 'true');
+  for (const other of ['https://other.programs-296.workers.dev', 'https://trace-lk.other.workers.dev']) {
+    const denied = await send(other);
+    assert.equal(denied.status, 403);
+    assert.equal(denied.headers.get('set-cookie'), null);
+  }
 });
 
 test('server exceptions return a safe error with a correlation id', async t => {

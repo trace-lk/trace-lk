@@ -6,6 +6,7 @@ import vercel from './vercel.json' with { type: 'json' };
 import { publicPages, SITE_ORIGIN } from './src/seo/metadata.js';
 
 const site = 'https://www.tracesrilanka.lk';
+const workerOrigin = 'https://trace-lk.example.workers.dev';
 const render = 'https://eventhub-kyn9.onrender.com';
 const assets = {
   async fetch(request) {
@@ -17,16 +18,29 @@ const assets = {
 };
 const visit = (path, init) => worker.fetch(new Request(site + path, init), { ASSETS: assets });
 
-test('Cloudflare and the public metadata use the same domain and API destination', () => {
+test('workers.dev deployment leaves custom domains and public metadata alone', () => {
   const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
   const config = JSON.parse(read('./wrangler.jsonc'));
   assert.equal(SITE_ORIGIN, site);
-  assert.ok(config.routes.some(route => route.custom_domain && route.pattern === new URL(site).hostname));
+  assert.equal(config.routes, undefined);
+  assert.equal(config.route, undefined);
+  assert.equal(config.workers_dev, true);
+  assert.equal(config.preview_urls, false);
   assert.ok(read('./public/robots.txt').includes('Sitemap: ' + site + '/sitemap.xml'));
   assert.ok(read('./index.html').includes('rel="canonical" href="' + site + '/"'));
   for (const path of ['/api/', '/uploads/']) {
     assert.ok(vercel.rewrites.some(rule => rule.destination === render + path + '$1'));
   }
+});
+
+test('workers.dev forwards health checks to Render and keeps test pages out of search', async t => {
+  const upstream = t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 'ok' }));
+  const get = path => worker.fetch(new Request(workerOrigin + path), { ASSETS: assets });
+  const health = await get('/api/health');
+  assert.equal(upstream.mock.calls[0].arguments[0].url, render + '/api/health');
+  assert.deepEqual(await health.json(), { status: 'ok' });
+  assert.equal((await get('/projects')).headers.get('x-robots-tag'), 'noindex, nofollow');
+  assert.equal((await visit('/projects')).headers.has('x-robots-tag'), false);
 });
 
 test('public metadata routes, SPA navigation and static files retain security headers', async () => {
@@ -56,15 +70,15 @@ test('Render receives the original body, query, cookies and browser origin only 
     return response;
   });
   const path = '/api/academy/auth/login?return=%2Fabout';
-  const response = await visit(path, {
+  const response = await worker.fetch(new Request(workerOrigin + path, {
     method: 'POST', body: 'sample',
-    headers: { Origin: site, Cookie: 'access=a', 'X-Forwarded-For': '192.0.2.10' },
-  });
+    headers: { Origin: workerOrigin, Cookie: 'access=a', 'X-Forwarded-For': '192.0.2.10' },
+  }), { ASSETS: assets });
   const [request, options] = upstream.mock.calls[0].arguments;
   assert.equal(request.url, render + path);
   assert.equal(request.method, 'POST');
   assert.equal(await request.text(), 'sample');
-  assert.equal(request.headers.get('origin'), site);
+  assert.equal(request.headers.get('origin'), workerOrigin);
   assert.equal(request.headers.get('cookie'), 'access=a');
   assert.equal(request.headers.has('x-forwarded-for'), false);
   assert.equal(options.redirect, 'manual');

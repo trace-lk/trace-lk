@@ -8,7 +8,7 @@ const cacheRules = new Map(vercel.headers.flatMap(rule => rule.headers
   .map(header => [rule.source, header.value])));
 const bundledUpload = /^\/uploads\/(?:venues\/)?[\w-]+\.(?:jpe?g|png|webp)$/i;
 
-function secure(response, path, isApi) {
+function secure(response, { pathname: path, hostname }, isApi) {
   // Copy the response directly so separate Set-Cookie fields stay separate.
   const result = new Response(response.body, response);
   const headers = result.headers;
@@ -19,7 +19,9 @@ function secure(response, path, isApi) {
     headers.set('Content-Security-Policy', "default-src 'none'; sandbox");
   }
   const privatePage = isPrivatePath(path);
-  if (privatePage) headers.set('X-Robots-Tag', 'noindex, nofollow');
+  if (privatePage || hostname.endsWith('.workers.dev')) {
+    headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
   if (isApi || privatePage || headers.has('Set-Cookie') || response.status >= 400) {
     headers.set('Cache-Control', 'private, no-store');
   } else {
@@ -74,12 +76,12 @@ export default {
     try {
       const response = remote
         ? await proxy(request, url, env.ASSETS)
-        : await frontend(request, url, env.ASSETS);
-      return secure(response, path, isApi);
+        : await frontend(request, new URL(url), env.ASSETS);
+      return secure(response, url, isApi);
     } catch {
       console.error(remote ? 'Render request failed' : 'Static asset request failed');
       return secure(Response.json({ success: false, message: 'Service temporarily unavailable' },
-        { status: remote ? 502 : 503 }), path, isApi);
+        { status: remote ? 502 : 503 }), url, isApi);
     }
   },
 };

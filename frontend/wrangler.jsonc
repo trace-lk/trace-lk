@@ -2,9 +2,8 @@
   "name": "trace-lk",
   "main": "worker.js",
   "compatibility_date": "2026-06-01",
-  "routes": [
-    { "pattern": "www.tracesrilanka.lk", "custom_domain": true }
-  ],
+  "workers_dev": true,
+  "preview_urls": false,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
