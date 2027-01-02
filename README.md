@@ -184,6 +184,16 @@ Or run them separately (`npm run dev` inside `backend/` and `frontend/`).
 - **Start Command:** npm start
 - **Environment Variables:** Configure all variables from `backend/.env.example` in the Render dashboard.
 
+### Frontend on Cloudflare Workers
+
+Connect the repository to a Worker named `trace-lk`. Use `frontend` as the root directory, `npm run build` as the build command and `npx wrangler deploy` as the deploy command. Leave `VITE_API_BASE_URL` unset. The Worker serves `dist` and forwards same-origin API and upload requests to `https://eventhub-kyn9.onrender.com`.
+
+The production configuration attaches `www.tracesrilanka.lk` as a Cloudflare custom domain. Review the existing DNS record and the previous hosting configuration before deploying. An existing CNAME on that hostname conflicts with a custom domain. Keep the old service available until you have verified the cutover.
+
+The API already trusts `https://www.tracesrilanka.lk`. For a separate testing Worker, add only the exact HTTPS origin of a Worker you control to the Render backend's comma-separated `CORS_ORIGINS` and redeploy the API. Preserve existing entries and omit trailing slashes. Remove testing origins when they are no longer used.
+
+Run `npm test`, `npm run build` and `npx wrangler deploy --dry-run` from `frontend` before publishing. Verify `/api/health` returns JSON, `/projects` has the correct canonical link, and a direct navigation to `/projects/unicorn` loads the app. Check sign-in, refresh and sign-out with a test account before moving traffic.
+
 ### Frontend (Vercel)
 - **Root Directory:** `frontend`
 - **Build Command:** `npm run build`

@@ -1,4 +1,4 @@
-export const SITE_ORIGIN = 'https://www.traceprojects.org.lk';
+export const SITE_ORIGIN = 'https://www.tracesrilanka.lk';
 
 export const MODULE_LAYOUT_CONFIG = {
   home: {

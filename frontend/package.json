@@ -7,7 +7,7 @@
     "dev": "vite --host",
     "build": "vite build",
     "lint": "oxlint --deny-warnings",
-    "test": "node --test \"src/**/*.test.js\"",
+    "test": "node --test \"src/**/*.test.js\" worker.test.js",
     "preview": "vite preview --host --port 4000"
   },
   "dependencies": {
